@@ -2,301 +2,640 @@ package com.example.dj_ms.ui.strings
 
 import com.example.dj_ms.model.GuestLanguage
 
-data class DjStrings(
-    val hostSetup: String,
-    val openPartySetup: String,
-    val startPartyNow: String,
-    val partyTimeLaunch: String,
-    val standbySubtitle: String,
-    val spotifyNotConnected: String,
-    val partyLiveBadge: String,
-    val nowPlayingSpotify: String,
-    val nowPlayingFaded: String,
-    val pressPlayInSpotify: String,
-    val waitingForTrack: String,
-    val upNextSuffix: String,
-    val tapToJoinParty: String,
-    val requestSongTitle: String,
-    val requestSongSub: String,
-    val playingAndQueueTitle: String,
-    val songsInLineSuffix: String,
-    val shareWordsTitle: String,
-    val shareWordsSub: String,
-    val shoutoutTitle: String,
-    val shoutoutSub: String,
-    val orTextFromPhone: (String) -> String,
-    val fadeOutAndEndParty: String,
-    val fadingOutAndStopping: String,
-    val closingBannerText: String,
-    val hasTheFloor: (String) -> String,
-    val musicFadedTapDone: String,
-    val finishedBringMusicBack: String,
-    val requestDialogDesc: String,
-    val songNameLabel: String,
-    val shareWordsDialogDesc: String,
-    val fadeMusicGrabMic: String,
-    val shoutoutDialogDesc: String,
-    val shoutoutMsgLabel: String,
-    val announceMyShoutout: String,
-    val yourNameLabel: String,
-    val thisIsMyRequest: String,
-    val close: String,
-    val yes: String,
-    val no: String,
-    val smsPermissionDialogTitle: String,
-    val smsPermissionDialogMessage: String,
-    val openAppSettings: String,
-    val tryAgain: String,
-    val startPartyHeroCta: String,
-    val readyToKickOff: (String) -> String,
-    val previewIntroSpeech: String,
-    val setupCardTitle: String,
-    val liveSmsTitle: String,
-    val liveSmsSubtitle: String,
-    val contactsLookupTitle: String,
-    val contactsLookupSub: String,
-    val guestDjToggleTitle: String,
-    val guestDjToggleSub: String,
-    val djDeckButtonTitle: String,
-    val djDeckButtonSub: String,
-    val djDeckScreenTitle: String,
-    val holdToDropTitle: String,
-    val holdToDropSub: String,
-    val crowdHeyActive: String,
-    val releaseToReturn: String,
-    val volumeFaderLabel: String,
-    val rewind10s: String,
-    val pauseLabel: String,
-    val resumeLabel: String,
-    val nextTrackLabel: String,
-    val mixQueueHeader: String,
-    val mixQueueHint: String,
-    val mixQueueEmpty: String,
-    val playNowLabel: String,
-    val speakersButton: String,
-    val speakersSheetTitle: String,
-    val localOutputSection: String,
-    val openBluetoothSettings: String,
-    val spotifySpeakersSection: String,
-    val noSpotifySpeakersFound: String,
-    val activeSpeakerBadge: String,
-    val refreshLabel: String,
-    val soundtracksSectionTitle: String,
-    val dinnerEnabledTitle: String,
-    val dinnerEnabledSub: String,
-    val dinnerStartsAtLabel: String,
-    val dinnerEndsAtLabel: String,
-    val dinnerSoundtrackLabel: String,
-    val dinnerDurationLabel: String,
-    val dinnerOffLabel: String,
-    val dinnerHourBadge: String,
-    val dinnerHourCardTitle: String,
-    val dinnerHourCardDesc: String,
-    val startPartyTimeNowCta: String,
-    val earlyWishesWaitingBanner: (Int) -> String,
-    val hostReplyNeededTitle: String,
-    val hostReplyNeededSub: String,
-    val replyInSmsCta: String,
-    val welcomeSoundtrackLabel: String,
-    val wrapUpSoundtrackLabel: String,
-    val playClosingSongAndWrapUp: String,
-    val wrapUpBadge: String,
-    val wrapUpCardTitle: String,
-    val wrapUpCardDesc: String,
-    val fadeOutNowCta: String,
-    val calloutLatestWishes: String,
-    val recapTitle: String,
-    val recapSongsRequested: String,
-    val recapGuestsJoined: String,
-    val recapTotalWishes: String,
-    val recapMvpLabel: String,
-    val recapTracklistHeader: String,
-    val recapShoutoutsHeader: String,
-    val recapMicHeader: String,
-    val recapNoSongsYet: String,
-    val prepareNextPartyCta: String,
-    val billboardButton: String,
-    val exitBillboard: String,
-    val billboardTextToRequest: String,
-    val billboardCommandsTitle: String,
-    val billboardCmdSong: String,
-    val billboardCmdShoutout: String,
-    val billboardCmdTalk: String,
-    val billboardCmdQueue: String,
-    val billboardUpNext: String,
-    val billboardUpNextEmpty: String,
-    val billboardLatestShoutout: String,
-    val billboardWalkUpCta: String,
-    val billboardStandbyBadge: String,
-    val billboardHostedBy: (String) -> String,
-    val billboardScheduleTitle: String,
-    val billboardScheduleDinner: String,
-    val billboardSchedulePartyStarts: String,
-    val billboardSchedulePartyEnds: String,
-    val billboardLinkDialogTitle: String,
-    val billboardHostSectionTitle: String,
-    val billboardHostSectionSub: String,
-    val billboardHostBroadcasting: String,
-    val billboardHostAddressHint: String,
-    val billboardHostConnectedCount: (Int) -> String,
-    val billboardTabletSectionTitle: String,
-    val billboardTabletSectionSub: String,
-    val billboardScanningHosts: String,
-    val billboardNoHostsFound: String,
-    val billboardManualIpLabel: String,
-    val billboardConnectAndOpen: String,
-    val billboardStandaloneCta: String,
-    val billboardSyncedWith: (String) -> String,
-    val billboardReconnecting: String,
-    val billboardConnectingToHost: String,
-    val billboardHostBannerText: (String, Int) -> String,
-    val guideButton: String,
-    val guideTitle: String,
-    val guideSubtitle: String,
-    val guideReadyBadge: String,
-    val guideStep1Title: String,
-    val guideStep1Desc: String,
-    val guideStep2Title: String,
-    val guideStep2Desc: String,
-    val guideStep3Title: String,
-    val guideStep3Desc: String,
-    val guideStep4Title: String,
-    val guideStep4Desc: String,
-    val guideStep5Title: String,
-    val guideStep5Desc: String,
-    val guideTipTitle: String,
-    val guideTipBody: String,
-    val billboardTop3UpNext: String,
-    val billboardMoreInQueue: (Int) -> String,
-    val billboardMenuTitle: String,
-    val billboardMenuEmpty: String,
-    val billboardControlsCardTitle: String,
-    val billboardControlsCardSub: String,
-    val billboardMenuFieldLabel: String,
-    val billboardMenuFieldPlaceholder: String,
-    val billboardToggleNowPlaying: String,
-    val billboardToggleTop3: String,
-    val billboardToggleMenu: String,
-    val billboardToggleSchedule: String,
-    val billboardToggleHostNumber: String,
-    val billboardToggleShoutout: String,
-    val billboardToggleWalkUpWishes: String,
-    val billboardToggleWalkUpWishesSub: String,
-    val billboardSlideNowPlaying: String,
-    val billboardSlideTop3: String,
-    val billboardSlideMenu: String,
-    val billboardSlideSchedule: String,
-    val billboardSlideRequests: String,
-    val billboardSlideShoutout: String,
-    val billboardPauseSlideshow: String,
-    val billboardResumeSlideshow: String,
-    val billboardQuickWishCta: String,
-    val wizardButtonTitle: String,
-    val wizardButtonSub: String,
-    val wizardTitle: String,
-    val wizardStepCounter: (Int, Int) -> String,
-    val wizardStep1Title: String,
-    val wizardStep1Sub: String,
-    val wizardRolePhoneTitle: String,
-    val wizardRolePhoneSub: String,
-    val wizardRoleTabletTitle: String,
-    val wizardRoleTabletSub: String,
-    val wizardRecommendedBadge: String,
-    val wizardPhoneStep2Title: String,
-    val wizardPhoneStep2Desc: String,
-    val wizardPhoneTurnOnCta: String,
-    val wizardPhoneSharingActive: String,
-    val wizardPhoneIpCaption: String,
-    val wizardPhoneWaitingForTablet: String,
-    val wizardPhoneTabletConnected: (Int) -> String,
-    val wizardPhoneStep3Title: String,
-    val wizardPhoneStep3Sub: String,
-    val wizardPhoneDoneCta: String,
-    val wizardTabletStep2Title: String,
-    val wizardTabletStep2Desc: String,
-    val wizardTabletFoundHost: String,
-    val wizardTabletStartSlideshowCta: String,
-    val wizardTabletManualTitle: String,
-    val wizardTabletManualHint: String,
-    val wizardOpenStandaloneCta: String,
-    val wizardBack: String,
-    val wizardNext: String,
-    val wizardConnectionEstablished: String,
-    val wizardSpeakerStepTitle: String,
-    val wizardSpeakerStepDesc: String,
-    val wizardSpeakerWaiting: String,
-    val wizardSpeakerBluetoothBtn: String,
-    val wizardSpeakerWifiBtn: String,
-    val wizardSpeakerUseDeviceLink: String,
-    val wizardWifiStepTitle: String,
-    val wizardWifiStepDesc: String,
-    val wizardWifiTabletDesc: String,
-    val wizardWifiWaiting: String,
-    val wizardWifiSettingsBtn: String,
-    val wizardSpotifyStepTitle: String,
-    val wizardSpotifyStepDesc: String,
-    val wizardSpotifyWaiting: String,
-    val wizardSpotifyConnectBtn: String,
-    val wizardSpotifyDemoBtn: String,
-    val wizardPhonePairTitle: String,
-    val wizardPhonePairDesc: String,
-    val wizardPhoneSkipTabletLink: String,
-    val wizardPhoneAllSetTitle: String,
-    val wizardPhoneAllSetDesc: String,
-    val wizardPhoneOpenSetupCta: String,
-    val wizardTabletLinkTitle: String,
-    val wizardTabletLinkDesc: String,
-    val wizardTabletManualToggle: String,
-    val wizardTabletConnecting: String,
-    val wizardLaunchBillboardCta: String,
-    val wizardSkipStep: String,
-    val billboardSpeechesFieldLabel: String,
-    val billboardSpeechesFieldPlaceholder: String,
-    val billboardSpeechesSectionTitle: String,
-    val billboardSpeechesEmpty: String,
-    val billboardSpeakingNowBadge: String,
-    val billboardSpeechScheduledBadge: String,
-    val billboardSpeechDoneBadge: String,
-    val billboardWrapUpSoonBanner: (Int) -> String,
-    val billboardWrapUpFinalBanner: String,
-    val billboardWalkUpSongTab: String,
-    val billboardWalkUpSpeechTab: String,
-    val billboardWalkUpSpeechBtn: String
+data class GeneralStrings(
+    val hostSetup: String = "",
+    val openPartySetup: String = "",
+    val startPartyNow: String = "",
+    val partyTimeLaunch: String = "",
+    val standbySubtitle: String = "",
+    val spotifyNotConnected: String = "",
+    val partyLiveBadge: String = "",
+    val nowPlayingSpotify: String = "",
+    val nowPlayingFaded: String = "",
+    val pressPlayInSpotify: String = "",
+    val waitingForTrack: String = "",
+    val upNextSuffix: String = "",
+    val tapToJoinParty: String = "",
+    val requestSongTitle: String = "",
+    val requestSongSub: String = "",
+    val playingAndQueueTitle: String = "",
+    val songsInLineSuffix: String = "",
+    val shareWordsTitle: String = "",
+    val shareWordsSub: String = "",
+    val shoutoutTitle: String = "",
+    val shoutoutSub: String = "",
+    val orTextFromPhone: (String) -> String = { "" },
+    val fadeOutAndEndParty: String = "",
+    val fadingOutAndStopping: String = "",
+    val closingBannerText: String = "",
+    val hasTheFloor: (String) -> String = { "" },
+    val musicFadedTapDone: String = "",
+    val finishedBringMusicBack: String = "",
+    val requestDialogDesc: String = "",
+    val songNameLabel: String = "",
+    val shareWordsDialogDesc: String = "",
+    val fadeMusicGrabMic: String = "",
+    val shoutoutDialogDesc: String = "",
+    val shoutoutMsgLabel: String = "",
+    val announceMyShoutout: String = "",
+    val yourNameLabel: String = "",
+    val thisIsMyRequest: String = "",
+    val close: String = "",
+    val yes: String = "",
+    val no: String = "",
+    val smsPermissionDialogTitle: String = "",
+    val smsPermissionDialogMessage: String = "",
+    val openAppSettings: String = "",
+    val tryAgain: String = "",
+    val startPartyHeroCta: String = "",
+    val readyToKickOff: (String) -> String = { "" },
+    val previewIntroSpeech: String = "",
+    val setupCardTitle: String = "",
+    val liveSmsTitle: String = "",
+    val liveSmsSubtitle: String = "",
+    val contactsLookupTitle: String = "",
+    val contactsLookupSub: String = "",
+    val guestDjToggleTitle: String = "",
+    val guestDjToggleSub: String = "",
+    val soundtracksSectionTitle: String = "",
+    val dinnerEnabledTitle: String = "",
+    val dinnerEnabledSub: String = "",
+    val dinnerStartsAtLabel: String = "",
+    val dinnerEndsAtLabel: String = "",
+    val dinnerSoundtrackLabel: String = "",
+    val dinnerDurationLabel: String = "",
+    val dinnerOffLabel: String = "",
+    val dinnerHourBadge: String = "",
+    val dinnerHourCardTitle: String = "",
+    val dinnerHourCardDesc: String = "",
+    val startPartyTimeNowCta: String = "",
+    val earlyWishesWaitingBanner: (Int) -> String = { "" },
+    val hostReplyNeededTitle: String = "",
+    val hostReplyNeededSub: String = "",
+    val replyInSmsCta: String = "",
+    val welcomeSoundtrackLabel: String = "",
+    val wrapUpSoundtrackLabel: String = "",
+    val tonightMenuLabel: String = "",
+    val scheduledSpeechesLabel: String = "",
+    val partyRecapTitle: String = "",
+    val partyRecapSub: String = "",
+    val partyRecapStats: String = "",
+    val partyRecapClose: String = "",
+    val guestRequestsHeader: String = "",
+    val guestRequestsEmpty: String = "",
+    val replySmsAction: String = "",
+    val markRepliedAction: String = "",
+    val dinnerCountdownBadge: String = "",
+    val dinnerTimeBanner: (String) -> String = { "" },
+    val wrapUpTimeBanner: (String) -> String = { "" },
+    val partyTimeBanner: (String) -> String = { "" },
+    val standbyBanner: (String) -> String = { "" },
+    val endPartyConfirmTitle: String = "",
+    val endPartyConfirmMessage: String = "",
+    val endPartyConfirmYes: String = "",
+    val endPartyConfirmNo: String = "",
+    val guideButton: String = "",
+    val guideTitle: String = "",
+    val guideSubtitle: String = "",
+    val guideReadyBadge: String = "",
+    val guideStep1Title: String = "",
+    val guideStep1Desc: String = "",
+    val guideStep2Title: String = "",
+    val guideStep2Desc: String = "",
+    val guideStep3Title: String = "",
+    val guideStep3Desc: String = "",
+    val guideStep4Title: String = "",
+    val guideStep4Desc: String = "",
+    val guideStep5Title: String = "",
+    val guideStep5Desc: String = "",
+    val guideTipTitle: String = "",
+    val guideTipBody: String = "",
+    val billboardTop3UpNext: String = "",
+    val billboardMoreInQueue: (Int) -> String = { "" },
+    val billboardMenuTitle: String = "",
+    val billboardMenuEmpty: String = "",
+    val billboardControlsCardTitle: String = "",
+    val billboardControlsCardSub: String = "",
+    val billboardMenuFieldLabel: String = "",
+    val billboardMenuFieldPlaceholder: String = "",
+    val billboardToggleNowPlaying: String = "",
+    val billboardToggleTop3: String = "",
+    val billboardToggleMenu: String = "",
+    val billboardToggleSchedule: String = "",
+    val billboardToggleHostNumber: String = "",
+    val billboardToggleShoutout: String = "",
+    val billboardToggleWalkUpWishes: String = "",
+    val billboardToggleWalkUpWishesSub: String = "",
+    val billboardSlideNowPlaying: String = "",
+    val billboardSlideTop3: String = "",
+    val billboardSlideMenu: String = "",
+    val billboardSlideSchedule: String = "",
+    val billboardSlideRequests: String = "",
+    val billboardSlideShoutout: String = "",
+    val billboardPauseSlideshow: String = "",
+    val billboardResumeSlideshow: String = "",
+    val billboardQuickWishCta: String = "",
+    val billboardSpeechesFieldLabel: String = "",
+    val billboardSpeechesFieldPlaceholder: String = "",
+    val billboardSpeechesSectionTitle: String = "",
+    val billboardSpeechesEmpty: String = "",
+    val billboardSpeakingNowBadge: String = "",
+    val billboardSpeechScheduledBadge: String = "",
+    val billboardSpeechDoneBadge: String = "",
+    val billboardWrapUpSoonBanner: (Int) -> String = { "" },
+    val billboardWrapUpFinalBanner: String = "",
+    val billboardWalkUpSongTab: String = "",
+    val billboardWalkUpSpeechTab: String = "",
+    val billboardWalkUpSpeechBtn: String = "",
+    val recapTitle: String = "",
+    val recapSongsRequested: String = "",
+    val recapGuestsJoined: String = "",
+    val recapTotalWishes: String = "",
+    val recapMvpLabel: String = "",
+    val recapTracklistHeader: String = "",
+    val recapShoutoutsHeader: String = "",
+    val recapMicHeader: String = "",
+    val recapNoSongsYet: String = "",
+    val prepareNextPartyCta: String = "",
+    val billboardButton: String = "",
+    val exitBillboard: String = "",
+    val billboardTextToRequest: String = "",
+    val billboardCommandsTitle: String = "",
+    val billboardCmdSong: String = "",
+    val billboardCmdShoutout: String = "",
+    val billboardCmdTalk: String = "",
+    val billboardCmdQueue: String = "",
+    val billboardUpNext: String = "",
+    val billboardUpNextEmpty: String = "",
+    val billboardLatestShoutout: String = "",
+    val billboardWalkUpCta: String = "",
+    val billboardStandbyBadge: String = "",
+    val billboardHostedBy: (String) -> String = { "" },
+    val billboardScheduleTitle: String = "",
+    val billboardScheduleDinner: String = "",
+    val billboardSchedulePartyStarts: String = "",
+    val billboardSchedulePartyEnds: String = "",
+    val billboardLinkDialogTitle: String = "",
+    val playClosingSongAndWrapUp: String = "",
+    val wrapUpBadge: String = "",
+    val wrapUpCardTitle: String = "",
+    val wrapUpCardDesc: String = "",
+    val fadeOutNowCta: String = "",
+    val calloutLatestWishes: String = "",
+    val billboardHostBroadcasting: String = "",
+    val billboardHostConnectedCount: (Int) -> String = { _ -> "" },
+    val barMenuTitle: String = "",
+    val barMenuSubtitle: String = "",
+    val barItemNameLabel: String = "",
+    val barItemPriceLabel: String = "",
+    val barPaymentLabel: String = "",
+    val addBarItemCta: String = "",
+    val barMenuEmpty: String = "",
+    val billboardToggleBar: String = "",
+    val billboardSlideBar: String = ""
 )
 
-fun djStrings(language: GuestLanguage): DjStrings = when (language) {
-    GuestLanguage.DANISH -> DjStrings(
-        hostSetup = "Opsætning",
+data class MixDeckStrings(
+    val djDeckButtonTitle: String = "",
+    val djDeckButtonSub: String = "",
+    val djDeckScreenTitle: String = "",
+    val holdToDropTitle: String = "",
+    val holdToDropSub: String = "",
+    val crowdHeyActive: String = "",
+    val releaseToReturn: String = "",
+    val volumeFaderLabel: String = "",
+    val rewind10s: String = "",
+    val pauseLabel: String = "",
+    val resumeLabel: String = "",
+    val nextTrackLabel: String = "",
+    val mixQueueHeader: String = "",
+    val mixQueueHint: String = "",
+    val mixQueueEmpty: String = "",
+    val playNowLabel: String = ""
+)
+
+data class SpeakerStrings(
+    val speakersButton: String = "",
+    val speakersSheetTitle: String = "",
+    val localOutputSection: String = "",
+    val openBluetoothSettings: String = "",
+    val spotifySpeakersSection: String = "",
+    val noSpotifySpeakersFound: String = "",
+    val activeSpeakerBadge: String = "",
+    val refreshLabel: String = ""
+)
+
+data class WizardStrings(
+    val wizardButtonTitle: String = "",
+    val wizardButtonSub: String = "",
+    val wizardTitle: String = "",
+    val wizardStepCounter: (Int, Int) -> String = { _, _ -> "" },
+    val wizardStep1Title: String = "",
+    val wizardStep1Sub: String = "",
+    val wizardRolePhoneTitle: String = "",
+    val wizardRolePhoneSub: String = "",
+    val wizardRoleTabletTitle: String = "",
+    val wizardRoleTabletSub: String = "",
+    val wizardRecommendedBadge: String = "",
+    val wizardPhoneStep2Title: String = "",
+    val wizardPhoneStep2Desc: String = "",
+    val wizardPhoneTurnOnCta: String = "",
+    val wizardPhoneSharingActive: String = "",
+    val wizardPhoneIpCaption: String = "",
+    val wizardPhoneWaitingForTablet: String = "",
+    val wizardPhoneTabletConnected: (Int) -> String = { "" },
+    val wizardPhoneStep3Title: String = "",
+    val wizardPhoneStep3Sub: String = "",
+    val wizardPhoneDoneCta: String = "",
+    val wizardTabletStep2Title: String = "",
+    val wizardTabletStep2Desc: String = "",
+    val wizardTabletFoundHost: String = "",
+    val wizardTabletStartSlideshowCta: String = "",
+    val wizardTabletManualTitle: String = "",
+    val wizardTabletManualHint: String = "",
+    val wizardOpenStandaloneCta: String = "",
+    val wizardBack: String = "",
+    val wizardNext: String = "",
+    val wizardConnectionEstablished: String = "",
+    val wizardSpeakerStepTitle: String = "",
+    val wizardSpeakerStepDesc: String = "",
+    val wizardSpeakerWaiting: String = "",
+    val wizardSpeakerBluetoothBtn: String = "",
+    val wizardSpeakerWifiBtn: String = "",
+    val wizardSpeakerUseDeviceLink: String = "",
+    val wizardWifiStepTitle: String = "",
+    val wizardWifiStepDesc: String = "",
+    val wizardWifiTabletDesc: String = "",
+    val wizardWifiWaiting: String = "",
+    val wizardWifiSettingsBtn: String = "",
+    val wizardSpotifyStepTitle: String = "",
+    val wizardSpotifyStepDesc: String = "",
+    val wizardSpotifyWaiting: String = "",
+    val wizardSpotifyConnectBtn: String = "",
+    val wizardSpotifyDemoBtn: String = "",
+    val wizardPhonePairTitle: String = "",
+    val wizardPhonePairDesc: String = "",
+    val wizardPhoneSkipTabletLink: String = "",
+    val wizardPhoneAllSetTitle: String = "",
+    val wizardPhoneAllSetDesc: String = "",
+    val wizardPhoneOpenSetupCta: String = "",
+    val wizardTabletLinkTitle: String = "",
+    val wizardTabletLinkDesc: String = "",
+    val wizardTabletManualToggle: String = "",
+    val wizardTabletConnecting: String = "",
+    val wizardLaunchBillboardCta: String = "",
+    val wizardSkipStep: String = ""
+)
+
+data class BillboardNetworkStrings(
+    val billboardHostSectionTitle: String = "",
+    val billboardHostSectionSub: String = "",
+    val billboardHostAddressHint: String = "",
+    val billboardTabletSectionTitle: String = "",
+    val billboardTabletSectionSub: String = "",
+    val billboardScanningHosts: String = "",
+    val billboardNoHostsFound: String = "",
+    val billboardManualIpLabel: String = "",
+    val billboardConnectAndOpen: String = "",
+    val billboardStandaloneCta: String = "",
+    val billboardSyncedWith: (String) -> String = { "" },
+    val billboardReconnecting: String = "",
+    val billboardConnectingToHost: String = "",
+    val billboardHostBannerText: (String, Int) -> String = { _, _ -> "" }
+)
+
+class DjStrings(
+    val general: GeneralStrings = GeneralStrings(),
+    val mixDeck: MixDeckStrings = MixDeckStrings(),
+    val speakers: SpeakerStrings = SpeakerStrings(),
+    val wizard: WizardStrings = WizardStrings(),
+    val billboardNetwork: BillboardNetworkStrings = BillboardNetworkStrings()
+) {
+    val hostSetup: String get() = general.hostSetup
+    val openPartySetup: String get() = general.openPartySetup
+    val startPartyNow: String get() = general.startPartyNow
+    val partyTimeLaunch: String get() = general.partyTimeLaunch
+    val standbySubtitle: String get() = general.standbySubtitle
+    val spotifyNotConnected: String get() = general.spotifyNotConnected
+    val partyLiveBadge: String get() = general.partyLiveBadge
+    val nowPlayingSpotify: String get() = general.nowPlayingSpotify
+    val nowPlayingFaded: String get() = general.nowPlayingFaded
+    val pressPlayInSpotify: String get() = general.pressPlayInSpotify
+    val waitingForTrack: String get() = general.waitingForTrack
+    val upNextSuffix: String get() = general.upNextSuffix
+    val tapToJoinParty: String get() = general.tapToJoinParty
+    val requestSongTitle: String get() = general.requestSongTitle
+    val requestSongSub: String get() = general.requestSongSub
+    val playingAndQueueTitle: String get() = general.playingAndQueueTitle
+    val songsInLineSuffix: String get() = general.songsInLineSuffix
+    val shareWordsTitle: String get() = general.shareWordsTitle
+    val shareWordsSub: String get() = general.shareWordsSub
+    val shoutoutTitle: String get() = general.shoutoutTitle
+    val shoutoutSub: String get() = general.shoutoutSub
+    val orTextFromPhone: (String) -> String get() = general.orTextFromPhone
+    val fadeOutAndEndParty: String get() = general.fadeOutAndEndParty
+    val fadingOutAndStopping: String get() = general.fadingOutAndStopping
+    val closingBannerText: String get() = general.closingBannerText
+    val hasTheFloor: (String) -> String get() = general.hasTheFloor
+    val musicFadedTapDone: String get() = general.musicFadedTapDone
+    val finishedBringMusicBack: String get() = general.finishedBringMusicBack
+    val requestDialogDesc: String get() = general.requestDialogDesc
+    val songNameLabel: String get() = general.songNameLabel
+    val shareWordsDialogDesc: String get() = general.shareWordsDialogDesc
+    val fadeMusicGrabMic: String get() = general.fadeMusicGrabMic
+    val shoutoutDialogDesc: String get() = general.shoutoutDialogDesc
+    val shoutoutMsgLabel: String get() = general.shoutoutMsgLabel
+    val announceMyShoutout: String get() = general.announceMyShoutout
+    val yourNameLabel: String get() = general.yourNameLabel
+    val thisIsMyRequest: String get() = general.thisIsMyRequest
+    val close: String get() = general.close
+    val yes: String get() = general.yes
+    val no: String get() = general.no
+    val smsPermissionDialogTitle: String get() = general.smsPermissionDialogTitle
+    val smsPermissionDialogMessage: String get() = general.smsPermissionDialogMessage
+    val openAppSettings: String get() = general.openAppSettings
+    val tryAgain: String get() = general.tryAgain
+    val startPartyHeroCta: String get() = general.startPartyHeroCta
+    val readyToKickOff: (String) -> String get() = general.readyToKickOff
+    val previewIntroSpeech: String get() = general.previewIntroSpeech
+    val setupCardTitle: String get() = general.setupCardTitle
+    val liveSmsTitle: String get() = general.liveSmsTitle
+    val liveSmsSubtitle: String get() = general.liveSmsSubtitle
+    val contactsLookupTitle: String get() = general.contactsLookupTitle
+    val contactsLookupSub: String get() = general.contactsLookupSub
+    val guestDjToggleTitle: String get() = general.guestDjToggleTitle
+    val guestDjToggleSub: String get() = general.guestDjToggleSub
+
+    val djDeckButtonTitle: String get() = mixDeck.djDeckButtonTitle
+    val djDeckButtonSub: String get() = mixDeck.djDeckButtonSub
+    val djDeckScreenTitle: String get() = mixDeck.djDeckScreenTitle
+    val holdToDropTitle: String get() = mixDeck.holdToDropTitle
+    val holdToDropSub: String get() = mixDeck.holdToDropSub
+    val crowdHeyActive: String get() = mixDeck.crowdHeyActive
+    val releaseToReturn: String get() = mixDeck.releaseToReturn
+    val volumeFaderLabel: String get() = mixDeck.volumeFaderLabel
+    val rewind10s: String get() = mixDeck.rewind10s
+    val pauseLabel: String get() = mixDeck.pauseLabel
+    val resumeLabel: String get() = mixDeck.resumeLabel
+    val nextTrackLabel: String get() = mixDeck.nextTrackLabel
+    val mixQueueHeader: String get() = mixDeck.mixQueueHeader
+    val mixQueueHint: String get() = mixDeck.mixQueueHint
+    val mixQueueEmpty: String get() = mixDeck.mixQueueEmpty
+    val playNowLabel: String get() = mixDeck.playNowLabel
+
+    val speakersButton: String get() = speakers.speakersButton
+    val speakersSheetTitle: String get() = speakers.speakersSheetTitle
+    val localOutputSection: String get() = speakers.localOutputSection
+    val openBluetoothSettings: String get() = speakers.openBluetoothSettings
+    val spotifySpeakersSection: String get() = speakers.spotifySpeakersSection
+    val noSpotifySpeakersFound: String get() = speakers.noSpotifySpeakersFound
+    val activeSpeakerBadge: String get() = speakers.activeSpeakerBadge
+    val refreshLabel: String get() = speakers.refreshLabel
+
+    val soundtracksSectionTitle: String get() = general.soundtracksSectionTitle
+    val dinnerEnabledTitle: String get() = general.dinnerEnabledTitle
+    val dinnerEnabledSub: String get() = general.dinnerEnabledSub
+    val dinnerStartsAtLabel: String get() = general.dinnerStartsAtLabel
+    val dinnerEndsAtLabel: String get() = general.dinnerEndsAtLabel
+    val dinnerSoundtrackLabel: String get() = general.dinnerSoundtrackLabel
+    val dinnerDurationLabel: String get() = general.dinnerDurationLabel
+    val dinnerOffLabel: String get() = general.dinnerOffLabel
+    val dinnerHourBadge: String get() = general.dinnerHourBadge
+    val dinnerHourCardTitle: String get() = general.dinnerHourCardTitle
+    val dinnerHourCardDesc: String get() = general.dinnerHourCardDesc
+    val startPartyTimeNowCta: String get() = general.startPartyTimeNowCta
+    val earlyWishesWaitingBanner: (Int) -> String get() = general.earlyWishesWaitingBanner
+    val hostReplyNeededTitle: String get() = general.hostReplyNeededTitle
+    val hostReplyNeededSub: String get() = general.hostReplyNeededSub
+    val replyInSmsCta: String get() = general.replyInSmsCta
+    val welcomeSoundtrackLabel: String get() = general.welcomeSoundtrackLabel
+    val wrapUpSoundtrackLabel: String get() = general.wrapUpSoundtrackLabel
+    val tonightMenuLabel: String get() = general.tonightMenuLabel
+    val scheduledSpeechesLabel: String get() = general.scheduledSpeechesLabel
+    val partyRecapTitle: String get() = general.partyRecapTitle
+    val partyRecapSub: String get() = general.partyRecapSub
+    val partyRecapStats: String get() = general.partyRecapStats
+    val partyRecapClose: String get() = general.partyRecapClose
+    val guestRequestsHeader: String get() = general.guestRequestsHeader
+    val guestRequestsEmpty: String get() = general.guestRequestsEmpty
+    val replySmsAction: String get() = general.replySmsAction
+    val markRepliedAction: String get() = general.markRepliedAction
+    val dinnerCountdownBadge: String get() = general.dinnerCountdownBadge
+    val dinnerTimeBanner: (String) -> String get() = general.dinnerTimeBanner
+    val wrapUpTimeBanner: (String) -> String get() = general.wrapUpTimeBanner
+    val partyTimeBanner: (String) -> String get() = general.partyTimeBanner
+    val standbyBanner: (String) -> String get() = general.standbyBanner
+    val endPartyConfirmTitle: String get() = general.endPartyConfirmTitle
+    val endPartyConfirmMessage: String get() = general.endPartyConfirmMessage
+    val endPartyConfirmYes: String get() = general.endPartyConfirmYes
+    val endPartyConfirmNo: String get() = general.endPartyConfirmNo
+
+    val guideButton: String get() = general.guideButton
+    val guideTitle: String get() = general.guideTitle
+    val guideSubtitle: String get() = general.guideSubtitle
+    val guideReadyBadge: String get() = general.guideReadyBadge
+    val guideStep1Title: String get() = general.guideStep1Title
+    val guideStep1Desc: String get() = general.guideStep1Desc
+    val guideStep2Title: String get() = general.guideStep2Title
+    val guideStep2Desc: String get() = general.guideStep2Desc
+    val guideStep3Title: String get() = general.guideStep3Title
+    val guideStep3Desc: String get() = general.guideStep3Desc
+    val guideStep4Title: String get() = general.guideStep4Title
+    val guideStep4Desc: String get() = general.guideStep4Desc
+    val guideStep5Title: String get() = general.guideStep5Title
+    val guideStep5Desc: String get() = general.guideStep5Desc
+    val guideTipTitle: String get() = general.guideTipTitle
+    val guideTipBody: String get() = general.guideTipBody
+
+    val billboardTop3UpNext: String get() = general.billboardTop3UpNext
+    val billboardMoreInQueue: (Int) -> String get() = general.billboardMoreInQueue
+    val billboardMenuTitle: String get() = general.billboardMenuTitle
+    val billboardMenuEmpty: String get() = general.billboardMenuEmpty
+    val billboardControlsCardTitle: String get() = general.billboardControlsCardTitle
+    val billboardControlsCardSub: String get() = general.billboardControlsCardSub
+    val billboardMenuFieldLabel: String get() = general.billboardMenuFieldLabel
+    val billboardMenuFieldPlaceholder: String get() = general.billboardMenuFieldPlaceholder
+    val billboardToggleNowPlaying: String get() = general.billboardToggleNowPlaying
+    val billboardToggleTop3: String get() = general.billboardToggleTop3
+    val billboardToggleMenu: String get() = general.billboardToggleMenu
+    val billboardToggleSchedule: String get() = general.billboardToggleSchedule
+    val billboardToggleHostNumber: String get() = general.billboardToggleHostNumber
+    val billboardToggleShoutout: String get() = general.billboardToggleShoutout
+    val billboardToggleWalkUpWishes: String get() = general.billboardToggleWalkUpWishes
+    val billboardToggleWalkUpWishesSub: String get() = general.billboardToggleWalkUpWishesSub
+    val billboardSlideNowPlaying: String get() = general.billboardSlideNowPlaying
+    val billboardSlideTop3: String get() = general.billboardSlideTop3
+    val billboardSlideMenu: String get() = general.billboardSlideMenu
+    val billboardSlideSchedule: String get() = general.billboardSlideSchedule
+    val billboardSlideRequests: String get() = general.billboardSlideRequests
+    val billboardSlideShoutout: String get() = general.billboardSlideShoutout
+    val billboardPauseSlideshow: String get() = general.billboardPauseSlideshow
+    val billboardResumeSlideshow: String get() = general.billboardResumeSlideshow
+    val billboardQuickWishCta: String get() = general.billboardQuickWishCta
+    val billboardSpeechesFieldLabel: String get() = general.billboardSpeechesFieldLabel
+    val billboardSpeechesFieldPlaceholder: String get() = general.billboardSpeechesFieldPlaceholder
+    val billboardSpeechesSectionTitle: String get() = general.billboardSpeechesSectionTitle
+    val billboardSpeechesEmpty: String get() = general.billboardSpeechesEmpty
+    val billboardSpeakingNowBadge: String get() = general.billboardSpeakingNowBadge
+    val billboardSpeechScheduledBadge: String get() = general.billboardSpeechScheduledBadge
+    val billboardSpeechDoneBadge: String get() = general.billboardSpeechDoneBadge
+    val billboardWrapUpSoonBanner: (Int) -> String get() = general.billboardWrapUpSoonBanner
+    val billboardWrapUpFinalBanner: String get() = general.billboardWrapUpFinalBanner
+    val billboardWalkUpSongTab: String get() = general.billboardWalkUpSongTab
+    val billboardWalkUpSpeechTab: String get() = general.billboardWalkUpSpeechTab
+    val billboardWalkUpSpeechBtn: String get() = general.billboardWalkUpSpeechBtn
+
+    val wizardButtonTitle: String get() = wizard.wizardButtonTitle
+    val wizardButtonSub: String get() = wizard.wizardButtonSub
+    val wizardTitle: String get() = wizard.wizardTitle
+    val wizardStepCounter: (Int, Int) -> String get() = wizard.wizardStepCounter
+    val wizardStep1Title: String get() = wizard.wizardStep1Title
+    val wizardStep1Sub: String get() = wizard.wizardStep1Sub
+    val wizardRolePhoneTitle: String get() = wizard.wizardRolePhoneTitle
+    val wizardRolePhoneSub: String get() = wizard.wizardRolePhoneSub
+    val wizardRoleTabletTitle: String get() = wizard.wizardRoleTabletTitle
+    val wizardRoleTabletSub: String get() = wizard.wizardRoleTabletSub
+    val wizardRecommendedBadge: String get() = wizard.wizardRecommendedBadge
+    val wizardPhoneStep2Title: String get() = wizard.wizardPhoneStep2Title
+    val wizardPhoneStep2Desc: String get() = wizard.wizardPhoneStep2Desc
+    val wizardPhoneTurnOnCta: String get() = wizard.wizardPhoneTurnOnCta
+    val wizardPhoneSharingActive: String get() = wizard.wizardPhoneSharingActive
+    val wizardPhoneIpCaption: String get() = wizard.wizardPhoneIpCaption
+    val wizardPhoneWaitingForTablet: String get() = wizard.wizardPhoneWaitingForTablet
+    val wizardPhoneTabletConnected: (Int) -> String get() = wizard.wizardPhoneTabletConnected
+    val wizardPhoneStep3Title: String get() = wizard.wizardPhoneStep3Title
+    val wizardPhoneStep3Sub: String get() = wizard.wizardPhoneStep3Sub
+    val wizardPhoneDoneCta: String get() = wizard.wizardPhoneDoneCta
+    val wizardTabletStep2Title: String get() = wizard.wizardTabletStep2Title
+    val wizardTabletStep2Desc: String get() = wizard.wizardTabletStep2Desc
+    val wizardTabletFoundHost: String get() = wizard.wizardTabletFoundHost
+    val wizardTabletStartSlideshowCta: String get() = wizard.wizardTabletStartSlideshowCta
+    val wizardTabletManualTitle: String get() = wizard.wizardTabletManualTitle
+    val wizardTabletManualHint: String get() = wizard.wizardTabletManualHint
+    val wizardOpenStandaloneCta: String get() = wizard.wizardOpenStandaloneCta
+    val wizardBack: String get() = wizard.wizardBack
+    val wizardNext: String get() = wizard.wizardNext
+    val wizardConnectionEstablished: String get() = wizard.wizardConnectionEstablished
+    val wizardSpeakerStepTitle: String get() = wizard.wizardSpeakerStepTitle
+    val wizardSpeakerStepDesc: String get() = wizard.wizardSpeakerStepDesc
+    val wizardSpeakerWaiting: String get() = wizard.wizardSpeakerWaiting
+    val wizardSpeakerBluetoothBtn: String get() = wizard.wizardSpeakerBluetoothBtn
+    val wizardSpeakerWifiBtn: String get() = wizard.wizardSpeakerWifiBtn
+    val wizardSpeakerUseDeviceLink: String get() = wizard.wizardSpeakerUseDeviceLink
+    val wizardWifiStepTitle: String get() = wizard.wizardWifiStepTitle
+    val wizardWifiStepDesc: String get() = wizard.wizardWifiStepDesc
+    val wizardWifiTabletDesc: String get() = wizard.wizardWifiTabletDesc
+    val wizardWifiWaiting: String get() = wizard.wizardWifiWaiting
+    val wizardWifiSettingsBtn: String get() = wizard.wizardWifiSettingsBtn
+    val wizardSpotifyStepTitle: String get() = wizard.wizardSpotifyStepTitle
+    val wizardSpotifyStepDesc: String get() = wizard.wizardSpotifyStepDesc
+    val wizardSpotifyWaiting: String get() = wizard.wizardSpotifyWaiting
+    val wizardSpotifyConnectBtn: String get() = wizard.wizardSpotifyConnectBtn
+    val wizardSpotifyDemoBtn: String get() = wizard.wizardSpotifyDemoBtn
+    val wizardPhonePairTitle: String get() = wizard.wizardPhonePairTitle
+    val wizardPhonePairDesc: String get() = wizard.wizardPhonePairDesc
+    val wizardPhoneSkipTabletLink: String get() = wizard.wizardPhoneSkipTabletLink
+    val wizardPhoneAllSetTitle: String get() = wizard.wizardPhoneAllSetTitle
+    val wizardPhoneAllSetDesc: String get() = wizard.wizardPhoneAllSetDesc
+    val wizardPhoneOpenSetupCta: String get() = wizard.wizardPhoneOpenSetupCta
+    val wizardTabletLinkTitle: String get() = wizard.wizardTabletLinkTitle
+    val wizardTabletLinkDesc: String get() = wizard.wizardTabletLinkDesc
+    val wizardTabletManualToggle: String get() = wizard.wizardTabletManualToggle
+    val wizardTabletConnecting: String get() = wizard.wizardTabletConnecting
+    val wizardLaunchBillboardCta: String get() = wizard.wizardLaunchBillboardCta
+    val wizardSkipStep: String get() = wizard.wizardSkipStep
+
+    val billboardHostSectionTitle: String get() = billboardNetwork.billboardHostSectionTitle
+    val billboardHostSectionSub: String get() = billboardNetwork.billboardHostSectionSub
+    val billboardHostAddressHint: String get() = billboardNetwork.billboardHostAddressHint
+    val billboardTabletSectionTitle: String get() = billboardNetwork.billboardTabletSectionTitle
+    val billboardTabletSectionSub: String get() = billboardNetwork.billboardTabletSectionSub
+    val billboardScanningHosts: String get() = billboardNetwork.billboardScanningHosts
+    val billboardNoHostsFound: String get() = billboardNetwork.billboardNoHostsFound
+    val billboardManualIpLabel: String get() = billboardNetwork.billboardManualIpLabel
+    val billboardConnectAndOpen: String get() = billboardNetwork.billboardConnectAndOpen
+    val billboardStandaloneCta: String get() = billboardNetwork.billboardStandaloneCta
+    val billboardSyncedWith: (String) -> String get() = billboardNetwork.billboardSyncedWith
+    val billboardReconnecting: String get() = billboardNetwork.billboardReconnecting
+    val billboardConnectingToHost: String get() = billboardNetwork.billboardConnectingToHost
+    val billboardHostBannerText: (String, Int) -> String get() = billboardNetwork.billboardHostBannerText
+
+    val recapTitle: String get() = general.recapTitle
+    val recapSongsRequested: String get() = general.recapSongsRequested
+    val recapGuestsJoined: String get() = general.recapGuestsJoined
+    val recapTotalWishes: String get() = general.recapTotalWishes
+    val recapMvpLabel: String get() = general.recapMvpLabel
+    val recapTracklistHeader: String get() = general.recapTracklistHeader
+    val recapShoutoutsHeader: String get() = general.recapShoutoutsHeader
+    val recapMicHeader: String get() = general.recapMicHeader
+    val recapNoSongsYet: String get() = general.recapNoSongsYet
+    val prepareNextPartyCta: String get() = general.prepareNextPartyCta
+    val billboardButton: String get() = general.billboardButton
+    val exitBillboard: String get() = general.exitBillboard
+    val billboardTextToRequest: String get() = general.billboardTextToRequest
+    val billboardCommandsTitle: String get() = general.billboardCommandsTitle
+    val billboardCmdSong: String get() = general.billboardCmdSong
+    val billboardCmdShoutout: String get() = general.billboardCmdShoutout
+    val billboardCmdTalk: String get() = general.billboardCmdTalk
+    val billboardCmdQueue: String get() = general.billboardCmdQueue
+    val billboardUpNext: String get() = general.billboardUpNext
+    val billboardUpNextEmpty: String get() = general.billboardUpNextEmpty
+    val billboardLatestShoutout: String get() = general.billboardLatestShoutout
+    val billboardWalkUpCta: String get() = general.billboardWalkUpCta
+    val billboardStandbyBadge: String get() = general.billboardStandbyBadge
+    val billboardHostedBy: (String) -> String get() = general.billboardHostedBy
+    val billboardScheduleTitle: String get() = general.billboardScheduleTitle
+    val billboardScheduleDinner: String get() = general.billboardScheduleDinner
+    val billboardSchedulePartyStarts: String get() = general.billboardSchedulePartyStarts
+    val billboardSchedulePartyEnds: String get() = general.billboardSchedulePartyEnds
+    val billboardLinkDialogTitle: String get() = general.billboardLinkDialogTitle
+    val playClosingSongAndWrapUp: String get() = general.playClosingSongAndWrapUp
+    val wrapUpBadge: String get() = general.wrapUpBadge
+    val wrapUpCardTitle: String get() = general.wrapUpCardTitle
+    val wrapUpCardDesc: String get() = general.wrapUpCardDesc
+    val fadeOutNowCta: String get() = general.fadeOutNowCta
+    val calloutLatestWishes: String get() = general.calloutLatestWishes
+    val billboardHostBroadcasting: String get() = general.billboardHostBroadcasting
+    val billboardHostConnectedCount: (Int) -> String get() = general.billboardHostConnectedCount
+
+    val barMenuTitle: String get() = general.barMenuTitle
+    val barMenuSubtitle: String get() = general.barMenuSubtitle
+    val barItemNameLabel: String get() = general.barItemNameLabel
+    val barItemPriceLabel: String get() = general.barItemPriceLabel
+    val barPaymentLabel: String get() = general.barPaymentLabel
+    val addBarItemCta: String get() = general.addBarItemCta
+    val barMenuEmpty: String get() = general.barMenuEmpty
+    val billboardToggleBar: String get() = general.billboardToggleBar
+    val billboardSlideBar: String get() = general.billboardSlideBar
+}
+
+private val danishStrings = DjStrings(
+    general = GeneralStrings(
+        hostSetup = "Værtshovedmenu & Opsætning",
         openPartySetup = "Åbn Festopsætning",
-        startPartyNow = "Start Festen Nu",
-        partyTimeLaunch = "Det er festtid! Start DJ-MS",
-        standbySubtitle = "Forbind Spotify, vælg hvornår festen starter og slutter, og lad DJ-MS styre ønskerne og stemningen.",
-        spotifyNotConnected = "Spotify ikke forbundet endnu — åbn Opsætning",
-        partyLiveBadge = "FESTEN ER LIVE",
+        startPartyNow = "START FESTEN NU",
+        partyTimeLaunch = "FESTEN ER I GANG!",
+        standbySubtitle = "Venter på at festen går i gang...",
+        spotifyNotConnected = "Spotify er ikke forbundet endnu",
+        partyLiveBadge = "FESTEN ER LIVE!",
         nowPlayingSpotify = "SPILLER NU PÅ SPOTIFY",
-        nowPlayingFaded = "SPILLER NU • MUSIK DÆMPET",
-        pressPlayInSpotify = "Tryk play i Spotify",
-        waitingForTrack = "Venter på aktiv sang",
-        upNextSuffix = "i kø",
-        tapToJoinParty = "Tryk for at være med",
-        requestSongTitle = "Ønsk en sang",
-        requestSongSub = "Sæt din sang på Spotify",
-        playingAndQueueTitle = "Spiller & Kø",
-        songsInLineSuffix = "sange i køen",
-        shareWordsTitle = "Del et par ord",
-        shareWordsSub = "Dæmp musikken & tag ordet",
-        shoutoutTitle = "Send hilsen",
-        shoutoutSub = "DJ-MS råber den op live",
-        orTextFromPhone = { phone ->
-            if (phone.isBlank()) {
-                "Eller send en SMS til værtens nummer (Dansk eller English)!"
-            } else {
-                "Eller send en SMS til $phone (Dansk eller English)!"
-            }
-        },
-        fadeOutAndEndParty = "Fad musikken ud & Afslut festen",
-        fadingOutAndStopping = "Fader ud & stopper musikken...",
-        closingBannerText = "Fader musikken ud og afslutter festen...",
+        nowPlayingFaded = "MUSIKKEN ER DÆMPET (TALE/MIDDAG)",
+        pressPlayInSpotify = "Tryk Play i Spotify på en enhed...",
+        waitingForTrack = "Venter på aktiv sang...",
+        upNextSuffix = "Næste:",
+        tapToJoinParty = "Tryk for at være med til festen",
+        requestSongTitle = "Ønsk en Sang",
+        requestSongSub = "Sæt en sang i kø på Spotify med det samme",
+        playingAndQueueTitle = "Spiller Nu & Køen",
+        songsInLineSuffix = "sange i kø",
+        shareWordsTitle = "Del et Ord / Mikrofon",
+        shareWordsSub = "Bed DJ-MS om at dæmpe musikken og tage ordet",
+        shoutoutTitle = "Send en Hilsen",
+        shoutoutSub = "Få DJ-MS til at læse din hilsen højt for hele festen",
+        orTextFromPhone = { phone -> "Eller send SMS til $phone" },
+        fadeOutAndEndParty = "Fad Ud & Luk Festen",
+        fadingOutAndStopping = "Dæmper musik og runder af...",
+        closingBannerText = "Tak for i aften — Festen er slut!",
         hasTheFloor = { name -> "$name har ordet!" },
         musicFadedTapDone = "Musikken er dæmpet. Tryk herunder når du er færdig!",
         finishedBringMusicBack = "Jeg er færdig — Skru op for musikken!",
@@ -326,30 +665,6 @@ fun djStrings(language: GuestLanguage): DjStrings = when (language) {
         contactsLookupSub = "Slå SMS-afsendere op i dine kontakter, så DJ-MS svarer og råber dem op ved navn!",
         guestDjToggleTitle = "Tillad Gæste-DJ Pult",
         guestDjToggleSub = "Lad gæster mixe køen og bruge 'HEY!' mute-drop knappen under festen.",
-        djDeckButtonTitle = "Gæste-DJ Pult & Crowd Drop",
-        djDeckButtonSub = "Hold for 'HEY!' mute-drop, skru faderen & vælg næste sang i køen",
-        djDeckScreenTitle = "Live DJ Pult",
-        holdToDropTitle = "HOLD FOR DROP / MUTE",
-        holdToDropSub = "Hold nede for publikum 'HEY!' — slip for at smide sangen tilbage!",
-        crowdHeyActive = "PUBLIKUM: HEY!!",
-        releaseToReturn = "Slip fingeren for at smide musikken tilbage!",
-        volumeFaderLabel = "Live DJ Volume Fader",
-        rewind10s = "-10s",
-        pauseLabel = "Pause",
-        resumeLabel = "Afspil",
-        nextTrackLabel = "Næste",
-        mixQueueHeader = "Mix & Vælg Sange i Køen",
-        mixQueueHint = "Flyt sange op/ned eller tryk Spil Nu for at droppe direkte ind i et nummer",
-        mixQueueEmpty = "Ingen sange i køen endnu — ønsk en sang først!",
-        playNowLabel = "Spil nu",
-        speakersButton = "Højtalere",
-        speakersSheetTitle = "Højtalere & Lydoutput",
-        localOutputSection = "Lokal højtaler (Bluetooth / USB / Enhed)",
-        openBluetoothSettings = "Bluetooth / Lydindstillinger",
-        spotifySpeakersSection = "Spotify Connect & Cast Højtalere",
-        noSpotifySpeakersFound = "Ingen aktive Spotify-enheder fundet. Åbn Spotify på din højtaler eller enhed og tryk Opdater.",
-        activeSpeakerBadge = "AKTIV",
-        refreshLabel = "Opdater",
         soundtracksSectionTitle = "Værtens Signatur-Soundtracks",
         dinnerEnabledTitle = "Planlagt Middagstid før den store fest",
         dinnerEnabledSub = "Spil lav, hyggelig musik mens I spiser — og saml de første sangønsker op til festen starter!",
@@ -371,66 +686,25 @@ fun djStrings(language: GuestLanguage): DjStrings = when (language) {
         replyInSmsCta = "Svar på SMS",
         welcomeSoundtrackLabel = "Velkomst-soundtrack (spilles ved feststart)",
         wrapUpSoundtrackLabel = "Afslutnings-soundtrack (spilles ved lukketid)",
-        playClosingSongAndWrapUp = "Spil Afslutningssang & Rund Af",
-        wrapUpBadge = "SIDSTE SANG • RUNDER AF",
-        wrapUpCardTitle = "Afslutningssangen spiller",
-        wrapUpCardDesc = "Sangen får lov at spille helt til ende — eller tryk på knappen herunder når du vil fade ud og sige godnat!",
-        fadeOutNowCta = "Fad Ud Nu & Sig Godnat!",
-        calloutLatestWishes = "Råb seneste ønsker op over højtaleren",
-        recapTitle = "Fest-Recap",
-        recapSongsRequested = "Ønskede sange",
-        recapGuestsJoined = "Gæster med",
-        recapTotalWishes = "Ønsker i alt",
-        recapMvpLabel = "Aftenens Største Ønsker",
-        recapTracklistHeader = "Aftenens Ønskeliste",
-        recapShoutoutsHeader = "Hilsner fra Festen",
-        recapMicHeader = "På Mikrofonen i Aften",
-        recapNoSongsYet = "Ingen gæsteønsker registreret til denne fest.",
-        prepareNextPartyCta = "Gør klar til næste fest",
-        billboardButton = "Storskærm / Billboard",
-        exitBillboard = "Luk",
-        billboardTextToRequest = "SEND EN SMS MED DIT SANGØNSKE!",
-        billboardCommandsTitle = "SÅDAN KAN DU SENDE ØNSKER VIA SMS:",
-        billboardCmdSong = "🎵 SPIL <artist - titel> — Sæt sang i kø",
-        billboardCmdShoutout = "💬 HILSEN <besked> — Råb hilsen højt",
-        billboardCmdTalk = "🎤 TAL — Bed om mikrofonen",
-        billboardCmdQueue = "📋 KØ — Se næste sange",
-        billboardUpNext = "Næste i Køen",
-        billboardUpNextEmpty = "Køen er klar til dit første ønske — send en SMS eller tryk på knappen!",
-        billboardLatestShoutout = "SENESTE HILSEN",
-        billboardWalkUpCta = "Står du her? Tryk for at ønske en sang!",
-        billboardStandbyBadge = "KOMMER SNART",
-        billboardHostedBy = { host -> "Vært / DJ: $host" },
-        billboardScheduleTitle = "Aftenens Program",
-        billboardScheduleDinner = "Middagstid",
-        billboardSchedulePartyStarts = "Festen starter",
-        billboardSchedulePartyEnds = "Afslutning",
-        billboardLinkDialogTitle = "Storskærm & Enheds-link",
-        billboardHostSectionTitle = "Del til Tablet-Billboard (Værtstelefon)",
-        billboardHostSectionSub = "Send festinfo, tidsplan, kø og nu-afspiller over Wi-Fi til din tablet.",
-        billboardHostBroadcasting = "Deler live på Wi-Fi",
-        billboardHostAddressHint = "Skriv evt. denne adresse på tabletten hvis den ikke findes automatisk:",
-        billboardHostConnectedCount = { count ->
-            when (count) {
-                0 -> "Venter på tablet..."
-                1 -> "1 tablet forbundet"
-                else -> "$count tablets forbundet"
-            }
-        },
-        billboardTabletSectionTitle = "Forbind som Tablet-Billboard",
-        billboardTabletSectionSub = "Vis festen live fra din værtstelefon — gæster ved tabletten kan også ønske sange!",
-        billboardScanningHosts = "Søger efter værtstelefon på Wi-Fi...",
-        billboardNoHostsFound = "Ingen værtstelefon fundet endnu. Slå deling til på telefonen eller indtast IP herunder.",
-        billboardManualIpLabel = "Værtstelefon IP (f.eks. 192.168.1.42:8765)",
-        billboardConnectAndOpen = "Forbind & Åbn Billboard",
-        billboardStandaloneCta = "Åbn lokal Billboard (kun denne enhed)",
-        billboardSyncedWith = { host -> "Synkroniseret • $host" },
-        billboardReconnecting = "Genopretter forbindelse...",
-        billboardConnectingToHost = "Forbinder til værtstelefon...",
-        billboardHostBannerText = { addr, count ->
-            val tablets = if (count == 1) "1 tablet" else "$count tablets"
-            "Deler til Billboard • $addr • $tablets"
-        },
+        tonightMenuLabel = "Aftenens Menu",
+        scheduledSpeechesLabel = "Aftenens Program",
+        partyRecapTitle = "Fest-Recap",
+        partyRecapSub = "Oversigt over aftenens musik, hilsner og gæster",
+        partyRecapStats = "Statistik",
+        partyRecapClose = "Luk",
+        guestRequestsHeader = "Gæsteønsker",
+        guestRequestsEmpty = "Ingen ønsker endnu",
+        replySmsAction = "Svar",
+        markRepliedAction = "Marker som besvaret",
+        dinnerCountdownBadge = "MIDDAG",
+        dinnerTimeBanner = { time -> "Middag på gang indtil kl. $time" },
+        wrapUpTimeBanner = { time -> "Runder af kl. $time" },
+        partyTimeBanner = { time -> "Festen kører til kl. $time" },
+        standbyBanner = { time -> "Festen starter kl. $time" },
+        endPartyConfirmTitle = "Vil du lukke festen?",
+        endPartyConfirmMessage = "Dette stopper fest-tilstanden og spiller afslutningssangen.",
+        endPartyConfirmYes = "Luk fest",
+        endPartyConfirmNo = "Fortsæt festen",
         guideButton = "Opsætningsguide",
         guideTitle = "Sådan forbinder du alt",
         guideSubtitle = "Trin-for-trin guide til værtstelefon, Spotify, højtaler og Tablet-Billboard.",
@@ -442,7 +716,7 @@ fun djStrings(language: GuestLanguage): DjStrings = when (language) {
         guideStep3Title = "3. Udfyld festinfo, tidsplan & Live SMS",
         guideStep3Desc = "I Opsætning: skriv festens navn, dit navn og telefonnummer, og slå Live SMS Auto-DJ (og evt. Kontakter) til. Du kan også vælge Middagstid, Velkomst-soundtrack og Afslutningssang.",
         guideStep4Title = "4. Forbind din Tablet som Billboard (valgfrit)",
-        guideStep4Desc = "Sæt telefon og tablet på samme Wi-Fi (eller tænd internetdeling på telefonen og forbind tabletten).\n• På telefonen: tryk på TV-ikonet → slå 'Del til Tablet-Billboard' til.\n• På tabletten: tryk på TV-ikonet → vælg din telefon på listen (eller indtast IP-adressen)!",
+        guideStep4Desc = "Sæt telefon og tablet på samme Wi-Fi (or tænd internetdeling på telefonen og forbind tabletten).\n• På telefonen: tryk på TV-ikonet → slå 'Del til Tablet-Billboard' til.\n• På tabletten: tryk på TV-ikonet → vælg din telefon på listen (eller indtast IP-adressen)!",
         guideStep5Title = "5. Start festen & nyd aftenen!",
         guideStep5Desc = "Tryk på Start Festen! Tidlige SMS-ønsker gemmes automatisk til den store fest, personlige 'undskyld jeg er forsinket'-SMS'er ignoreres så du selv kan svare, og ved lukketid spiller afslutningssangen helt færdig (eller fad ud med ét tryk).",
         guideTipTitle = "Godt tip til DJ / Vært",
@@ -472,6 +746,100 @@ fun djStrings(language: GuestLanguage): DjStrings = when (language) {
         billboardPauseSlideshow = "Pause slideshow",
         billboardResumeSlideshow = "Genoptag slideshow",
         billboardQuickWishCta = "Ønsk sang",
+        billboardSpeechesFieldLabel = "Aftenens Program (én per linje)",
+        billboardSpeechesFieldPlaceholder = "19:30 - Velkomsttale (Vært)\n21:00 - Fødselsdagssang",
+        billboardSpeechesSectionTitle = "Taler & Program",
+        billboardSpeechesEmpty = "Ingen taler oprettet endnu.",
+        billboardSpeakingNowBadge = "TALER NU",
+        billboardSpeechScheduledBadge = "PLANLAGT",
+        billboardSpeechDoneBadge = "OVERSTÅET",
+        billboardWrapUpSoonBanner = { mins -> "Festen runder af om ca. $mins minutter!" },
+        billboardWrapUpFinalBanner = "Sidste sang spiller nu — tak for i aften!",
+        billboardWalkUpSongTab = "Ønsk Sang",
+        billboardWalkUpSpeechTab = "Bed om Mikrofon",
+        billboardWalkUpSpeechBtn = "Bed om mikrofonen",
+        recapTitle = "Fest-Recap",
+        recapSongsRequested = "Ønskede sange",
+        recapGuestsJoined = "Gæster",
+        recapTotalWishes = "Ønsker",
+        recapMvpLabel = "Top Ønske",
+        recapTracklistHeader = "Ønskeliste",
+        recapShoutoutsHeader = "Hilsner",
+        recapMicHeader = "Mikrofon",
+        recapNoSongsYet = "Ingen sange endnu",
+        prepareNextPartyCta = "Næste fest",
+        billboardButton = "Billboard",
+        exitBillboard = "Luk",
+        billboardTextToRequest = "SEND SMS MED ØNSKE",
+        billboardCommandsTitle = "SMS-Kommandoer",
+        billboardCmdSong = "SPIL <sang>",
+        billboardCmdShoutout = "HILSEN <tekst>",
+        billboardCmdTalk = "TAL",
+        billboardCmdQueue = "KØ",
+        billboardUpNext = "Næste",
+        billboardUpNextEmpty = "Ingen",
+        billboardLatestShoutout = "Seneste hilsen",
+        billboardWalkUpCta = "Tryk her",
+        billboardStandbyBadge = "STANDBY",
+        billboardHostedBy = { host -> "Vært: $host" },
+        billboardScheduleTitle = "Program",
+        billboardScheduleDinner = "Middag",
+        billboardSchedulePartyStarts = "Start",
+        billboardSchedulePartyEnds = "Slut",
+        billboardLinkDialogTitle = "Enheds-link",
+        playClosingSongAndWrapUp = "Spil afslutningssang",
+        wrapUpBadge = "SIDSTE SANG",
+        wrapUpCardTitle = "Runder af",
+        wrapUpCardDesc = "Sidste sang spiller",
+        fadeOutNowCta = "Fad ud nu",
+        calloutLatestWishes = "Råb op",
+        billboardHostBroadcasting = "Deler live på Wi-Fi",
+        billboardHostConnectedCount = { count ->
+            when (count) {
+                0 -> "Venter på tablet..."
+                1 -> "1 tablet forbundet"
+                else -> "$count tablets forbundet"
+            }
+        },
+        barMenuTitle = "Bar & Priser (Kioskvogn)",
+        barMenuSubtitle = "Tilføj drikkevarer, priser og betalingsmetode (MobilePay eller kontant)",
+        barItemNameLabel = "Varenavn (f.eks. Tequila Shot, Sodavand, Øl)",
+        barItemPriceLabel = "Pris (f.eks. 20 kr)",
+        barPaymentLabel = "Betaling",
+        addBarItemCta = "Tilføj vare til bar",
+        barMenuEmpty = "Ingen varer tilføjet til baren endnu.",
+        billboardToggleBar = "Vis Bar & Priser på Storskærm/Tablet",
+        billboardSlideBar = "Bar"
+    ),
+    mixDeck = MixDeckStrings(
+        djDeckButtonTitle = "Gæste-DJ Pult & Crowd Drop",
+        djDeckButtonSub = "Hold for 'HEY!' mute-drop, skru faderen & vælg næste sang i køen",
+        djDeckScreenTitle = "Live DJ Pult",
+        holdToDropTitle = "HOLD FOR DROP / MUTE",
+        holdToDropSub = "Hold nede for publikum 'HEY!' — slip for at smide sangen tilbage!",
+        crowdHeyActive = "PUBLIKUM: HEY!!",
+        releaseToReturn = "Slip fingeren for at smide musikken tilbage!",
+        volumeFaderLabel = "Live DJ Volume Fader",
+        rewind10s = "-10s",
+        pauseLabel = "Pause",
+        resumeLabel = "Afspil",
+        nextTrackLabel = "Næste",
+        mixQueueHeader = "Mix & Vælg Sange i Køen",
+        mixQueueHint = "Flyt sange op/ned eller tryk Spil Nu for at droppe direkte ind i et nummer",
+        mixQueueEmpty = "Ingen sange i køen endnu — ønsk en sang først!",
+        playNowLabel = "Spil nu"
+    ),
+    speakers = SpeakerStrings(
+        speakersButton = "Højtalere",
+        speakersSheetTitle = "Højtalere & Lydoutput",
+        localOutputSection = "Lokal højtaler (Bluetooth / USB / Enhed)",
+        openBluetoothSettings = "Bluetooth / Lydindstillinger",
+        spotifySpeakersSection = "Spotify Connect & Cast Højtalere",
+        noSpotifySpeakersFound = "Ingen aktive Spotify-enheder fundet. Åbn Spotify på din højtaler eller enhed og tryk Opdater.",
+        activeSpeakerBadge = "AKTIV",
+        refreshLabel = "Opdater"
+    ),
+    wizard = WizardStrings(
         wizardButtonTitle = "Forbind Telefon & Tablet (Guide)",
         wizardButtonSub = "Trin-for-trin opsætning af værtstelefon + Tablet-Billboard",
         wizardTitle = "Enheds-guide: Telefon + Tablet",
@@ -506,216 +874,152 @@ fun djStrings(language: GuestLanguage): DjStrings = when (language) {
         wizardBack = "Tilbage",
         wizardNext = "Næste",
         wizardConnectionEstablished = "Forbindelse oprettet — tryk Næste for at fortsætte",
-        wizardSpeakerStepTitle = "Forbind din højtaler",
-        wizardSpeakerStepDesc = "Forbind via Bluetooth, AUX-kabel, USB eller Wi-Fi-højtaler. Så snart vi registrerer din højtaler, vises det store flueben automatisk!",
+        wizardSpeakerStepTitle = "Forbind din Højtaler",
+        wizardSpeakerStepDesc = "Tilslut via Bluetooth, AUX, USB eller Wi-Fi højtaler. Så snart højtaleren er forbundet, kommer det store flueben automatisk frem!",
         wizardSpeakerWaiting = "Venter på Bluetooth, AUX, USB eller Wi-Fi højtaler...",
         wizardSpeakerBluetoothBtn = "Åbn Bluetooth / Lydindstillinger",
-        wizardSpeakerWifiBtn = "Vælg Wi-Fi / Spotify-højtaler",
-        wizardSpeakerUseDeviceLink = "Brug telefonens egen højtaler (spring over)",
+        wizardSpeakerWifiBtn = "Vælg Wi-Fi / Spotify Højtaler",
+        wizardSpeakerUseDeviceLink = "Brug indbygget højtaler (spring over)",
         wizardWifiStepTitle = "Forbind til Wi-Fi",
-        wizardWifiStepDesc = "Sæt din telefon på Wi-Fi (eller tænd internetdeling/hotspot), så din tablet kan opfange live-opdateringer.",
-        wizardWifiTabletDesc = "Forbind denne tablet til det samme Wi-Fi (eller hotspot) som din værtstelefon.",
-        wizardWifiWaiting = "Ingen Wi-Fi-forbindelse fundet endnu...",
+        wizardWifiStepDesc = "Sæt din telefon på Wi-Fi (eller tænd telefonens hotspot), så din tablet kan modtage live-opdateringer.",
+        wizardWifiTabletDesc = "Forbind denne tablet til nøjagtig samme Wi-Fi (or hotspot) som din værtstelefon.",
+        wizardWifiWaiting = "Ingen Wi-Fi-forbindelse registreret endnu...",
         wizardWifiSettingsBtn = "Åbn Wi-Fi-indstillinger",
         wizardSpotifyStepTitle = "Forbind Spotify",
-        wizardSpotifyStepDesc = "Log ind med Spotify så DJ-MS kan styre køen, musikken og dæmpe volumen til taler.",
+        wizardSpotifyStepDesc = "Log ind på Spotify, så DJ-MS kan sætte ønsker i kø, styre afspilning og dæmpe musikken til taler.",
         wizardSpotifyWaiting = "Spotify er ikke forbundet endnu",
         wizardSpotifyConnectBtn = "Log ind med Spotify",
-        wizardSpotifyDemoBtn = "Prøv i Demo-tilstand",
+        wizardSpotifyDemoBtn = "Prøv Demo-tilstand",
         wizardPhonePairTitle = "Forbind din Tablet-Billboard",
-        wizardPhonePairDesc = "Tag nu din tablet, åbn DJ-MS, vælg 'Tablet-Billboard' i guiden — den finder denne telefon automatisk!",
+        wizardPhonePairDesc = "Tag nu din tablet, åbn DJ-MS, og vælg 'Tablet-Billboard' i guiden — din telefon dukker automatisk op!",
         wizardPhoneSkipTabletLink = "Spring tablet over indtil videre",
-        wizardPhoneAllSetTitle = "Alt er klar!",
-        wizardPhoneAllSetDesc = "Din telefon er nu master-controller for musik, taler, menu og Tablet-Billboardet i realtid.",
+        wizardPhoneAllSetTitle = "Du er klar til fest!",
+        wizardPhoneAllSetDesc = "Din telefon er nu klar som Master Controller for musik, taler, menu og live-opdateringer til tabletten.",
         wizardPhoneOpenSetupCta = "Åbn Festopsætning (Menu, Taler & Toggles)",
         wizardTabletLinkTitle = "Forbind til din Værtstelefon",
-        wizardTabletLinkDesc = "Sørg for at din telefon er på trinnet 'Forbind din Tablet-Billboard' — så dukker den op lige herunder.",
+        wizardTabletLinkDesc = "Sørg for at din telefon er på trinnet 'Forbind din Tablet-Billboard' — så dukker den op herunder med det samme.",
         wizardTabletManualToggle = "Indtast IP-adresse manuelt",
-        wizardTabletConnecting = "Opretter live-forbindelse til telefonen...",
-        wizardLaunchBillboardCta = "Start Event Billboard!",
-        wizardSkipStep = "Spring over",
-        billboardSpeechesFieldLabel = "Planlagte Taler (én pr. linje — opdateres live)",
-        billboardSpeechesFieldPlaceholder = "19:30 - Velkomsttale (Vært)\n21:00 - Fødselsdagstale (Sofie)",
-        billboardSpeechesSectionTitle = "Taler & Indslag",
-        billboardSpeechesEmpty = "Vil du sige et par ord? Send TAL til DJ-MS — så holder DJ-MS øje med tiden!",
-        billboardSpeakingNowBadge = "TALER NU",
-        billboardSpeechScheduledBadge = "PLANLAGT",
-        billboardSpeechDoneBadge = "AFHOLDT",
-        billboardWrapUpSoonBanner = { mins ->
-            "Festen runder af om ca. $mins min — begrænset tid tilbage til nye taler og ønsker!"
-        },
-        billboardWrapUpFinalBanner = "Festen runder af lige nu — sidste toner spilles!",
-        billboardWalkUpSongTab = "Ønsk en sang",
-        billboardWalkUpSpeechTab = "Hold en tale",
-        billboardWalkUpSpeechBtn = "Bed DJ-MS om ordet"
+        wizardTabletConnecting = "Etablerer live-forbindelse til værtstelefon...",
+        wizardLaunchBillboardCta = "Start Storskærm / Billboard!",
+        wizardSkipStep = "Spring over"
+    ),
+    billboardNetwork = BillboardNetworkStrings(
+        billboardHostSectionTitle = "Del til Tablet-Billboard (Værtstelefon)",
+        billboardHostSectionSub = "Send festinfo, tidsplan, kø og nu-afspiller over Wi-Fi til din tablet.",
+        billboardHostAddressHint = "Skriv evt. denne adresse på tabletten hvis den ikke findes automatisk:",
+        billboardTabletSectionTitle = "Forbind som Tablet-Billboard",
+        billboardTabletSectionSub = "Vis festen live fra din værtstelefon — gæster ved tabletten kan også ønske sange!",
+        billboardScanningHosts = "Søger efter værtstelefon på Wi-Fi...",
+        billboardNoHostsFound = "Ingen værtstelefon fundet endnu. Slå deling til på telefonen eller indtast IP herunder.",
+        billboardManualIpLabel = "Værtstelefon IP (f.eks. 192.168.1.42:8765)",
+        billboardConnectAndOpen = "Forbind & Åbn Billboard",
+        billboardStandaloneCta = "Åbn lokal Billboard (kun denne enhed)",
+        billboardSyncedWith = { host -> "Synkroniseret • $host" },
+        billboardReconnecting = "Genopretter forbindelse...",
+        billboardConnectingToHost = "Forbinder til værtstelefon...",
+        billboardHostBannerText = { addr, count ->
+            val tablets = if (count == 1) "1 tablet" else "$count tablets"
+            "Deler til Billboard • $addr • $tablets"
+        }
     )
+)
 
-    GuestLanguage.ENGLISH -> DjStrings(
-        hostSetup = "Host Setup",
+private val englishStrings = DjStrings(
+    general = GeneralStrings(
+        hostSetup = "Host Dashboard & Setup",
         openPartySetup = "Open Party Setup",
-        startPartyNow = "Start Party Now",
-        partyTimeLaunch = "It's Party Time! Launch DJ-MS",
-        standbySubtitle = "Set up Spotify, choose your party hours, and let DJ-MS spin requests & hype the crowd.",
-        spotifyNotConnected = "Spotify not connected yet — open Host Setup",
-        partyLiveBadge = "PARTY LIVE",
+        startPartyNow = "START PARTY NOW",
+        partyTimeLaunch = "PARTY IS LIVE!",
+        standbySubtitle = "Waiting for the party to kick off...",
+        spotifyNotConnected = "Spotify is not connected yet",
+        partyLiveBadge = "PARTY IS LIVE!",
         nowPlayingSpotify = "NOW PLAYING ON SPOTIFY",
-        nowPlayingFaded = "NOW PLAYING • MUSIC FADED",
-        pressPlayInSpotify = "Press play in Spotify",
-        waitingForTrack = "Waiting for active track",
-        upNextSuffix = "up next",
-        tapToJoinParty = "Tap to Join the Party",
+        nowPlayingFaded = "MUSIC FADED (SPEECH / DINNER)",
+        pressPlayInSpotify = "Press Play in Spotify on any device...",
+        waitingForTrack = "Waiting for active track...",
+        upNextSuffix = "Up next:",
+        tapToJoinParty = "Tap to join the party",
         requestSongTitle = "Request a Song",
-        requestSongSub = "Add your track to Spotify",
-        playingAndQueueTitle = "Playing & Queue",
+        requestSongSub = "Queue up a track on Spotify instantly",
+        playingAndQueueTitle = "Now Playing & Queue",
         songsInLineSuffix = "songs in line",
-        shareWordsTitle = "Share Words",
-        shareWordsSub = "Fade music & grab the mic",
-        shoutoutTitle = "Shoutout",
-        shoutoutSub = "DJ-MS reads it aloud",
-        orTextFromPhone = { phone ->
-            if (phone.isBlank()) {
-                "Or text the host's number (English or Dansk)!"
-            } else {
-                "Or text $phone (English or Dansk)!"
-            }
-        },
-        fadeOutAndEndParty = "Fade Out Music & End Party",
-        fadingOutAndStopping = "Fading Out & Stopping...",
-        closingBannerText = "Fading out & stopping music for closing time...",
+        shareWordsTitle = "Share Words / Mic",
+        shareWordsSub = "Ask DJ-MS to fade the music and take the floor",
+        shoutoutTitle = "Send a Shoutout",
+        shoutoutSub = "Have DJ-MS read your message aloud to the party",
+        orTextFromPhone = { phone -> "Or text to $phone" },
+        fadeOutAndEndParty = "Fade Out & End Party",
+        fadingOutAndStopping = "Fading music and wrapping up...",
+        closingBannerText = "Thanks for tonight — Party is over!",
         hasTheFloor = { name -> "$name has the floor!" },
-        musicFadedTapDone = "Music is faded. Tap below when you're finished!",
-        finishedBringMusicBack = "I'm Finished — Bring Music Back!",
-        requestDialogDesc = "Tell DJ-MS what song you want queued right after the currently playing track on Spotify!",
-        songNameLabel = "Song Name (and Artist)",
-        shareWordsDialogDesc = "DJ-MS will announce your name and fade the music until you tap finished!",
-        fadeMusicGrabMic = "Fade Music & Grab the Mic",
-        shoutoutDialogDesc = "DJ-MS will fade the music and announce your shoutout live to the party!",
-        shoutoutMsgLabel = "Your Shoutout Message",
+        musicFadedTapDone = "Music is faded. Tap below when finished!",
+        finishedBringMusicBack = "I'm finished — Bring back the music!",
+        requestDialogDesc = "Tell DJ-MS what song you want queued right after what's playing on Spotify!",
+        songNameLabel = "Song name (and artist)",
+        shareWordsDialogDesc = "DJ-MS announces your name and fades the music until you tap finished!",
+        fadeMusicGrabMic = "Fade Music & Grab Mic",
+        shoutoutDialogDesc = "DJ-MS fades the music and reads your shoutout aloud to the party!",
+        shoutoutMsgLabel = "Your shoutout",
         announceMyShoutout = "Announce My Shoutout",
-        yourNameLabel = "Your Name",
+        yourNameLabel = "Your name",
         thisIsMyRequest = "This is my request",
         close = "Close",
         yes = "YES",
         no = "NO",
         smsPermissionDialogTitle = "SMS Permission Required",
-        smsPermissionDialogMessage = "For Live SMS Auto-DJ to receive and send SMS replies for guest song wishes, the app needs permission to send and receive SMS messages. You can grant permission below or open app settings.",
+        smsPermissionDialogMessage = "For Live SMS Auto-DJ to receive and reply to guest song requests, the app needs permission to send and receive SMS. You can grant permission below or open app settings.",
         openAppSettings = "Open Settings",
         tryAgain = "Try Again",
         startPartyHeroCta = "START PARTY",
         readyToKickOff = { title -> "Ready to kick off $title?" },
-        previewIntroSpeech = "Preview DJ-MS Intro Speech",
+        previewIntroSpeech = "Play DJ-MS Intro Speech",
         setupCardTitle = "Party Setup & Schedule",
-        liveSmsTitle = "Live SMS Auto-DJ Mode",
-        liveSmsSubtitle = "Listen for real incoming texts & auto-reply in English/Danish while party is live.",
+        liveSmsTitle = "Live SMS Auto-DJ",
+        liveSmsSubtitle = "Listen for real texts and auto-reply in English/Danish while the party runs.",
         contactsLookupTitle = "Use Contacts for Guest Names",
-        contactsLookupSub = "Match texting phone numbers to your Contacts so DJ-MS replies & announces them by name!",
-        guestDjToggleTitle = "Allow Guest DJ Mix Deck",
-        guestDjToggleSub = "Let party guests mix the upcoming queue & hit the 'HEY!' mute-drop pad.",
-        djDeckButtonTitle = "Guest DJ Deck & Crowd Drop",
-        djDeckButtonSub = "Hold for 'HEY!' mute-drop, ride the fader & mix upcoming songs",
-        djDeckScreenTitle = "Live DJ Mix Deck",
-        holdToDropTitle = "HOLD TO MUTE / DROP",
-        holdToDropSub = "Press & hold for crowd 'HEY!' — release to slam the music back in!",
-        crowdHeyActive = "CROWD: HEY!!",
-        releaseToReturn = "Release your finger to drop the beat back in!",
-        volumeFaderLabel = "Live DJ Volume Fader",
-        rewind10s = "-10s",
-        pauseLabel = "Pause",
-        resumeLabel = "Play",
-        nextTrackLabel = "Next",
-        mixQueueHeader = "Mix & Pick Upcoming Songs",
-        mixQueueHint = "Reorder tracks up/down or tap Play Now to jump straight into a track",
-        mixQueueEmpty = "No upcoming tracks in line yet — request a song first!",
-        playNowLabel = "Play Now",
-        speakersButton = "Speakers",
-        speakersSheetTitle = "Speakers & Audio Output",
-        localOutputSection = "Local Speaker (Bluetooth / USB / Device)",
-        openBluetoothSettings = "Bluetooth / Audio Settings",
-        spotifySpeakersSection = "Spotify Connect & Cast Speakers",
-        noSpotifySpeakersFound = "No active Spotify speakers found. Wake your speaker or open Spotify and tap Refresh.",
-        activeSpeakerBadge = "ACTIVE",
-        refreshLabel = "Refresh",
+        contactsLookupSub = "Look up SMS senders in your contacts so DJ-MS greets and calls them out by name!",
+        guestDjToggleTitle = "Allow Guest DJ Deck",
+        guestDjToggleSub = "Let guests mix the queue and use the 'HEY!' mute-drop button during the party.",
         soundtracksSectionTitle = "Host Signature Soundtracks",
-        dinnerEnabledTitle = "Planned Dinner Hour Before Party Time",
-        dinnerEnabledSub = "Play low cozy music during dinner — while quietly collecting early song requests for the party!",
-        dinnerStartsAtLabel = "Dinner Starts",
-        dinnerEndsAtLabel = "Dinner Ends",
-        dinnerSoundtrackLabel = "Dinner Hour Song (plays low & cozy first)",
-        dinnerDurationLabel = "Dinner Hour Length Before Party Time",
+        dinnerEnabledTitle = "Scheduled Dinner Hour before the main party",
+        dinnerEnabledSub = "Play low, cozy background music while dining — and collect early song requests before party time!",
+        dinnerStartsAtLabel = "Dinner starts",
+        dinnerEndsAtLabel = "Dinner ends",
+        dinnerSoundtrackLabel = "Dinner Soundtrack (low & cozy first)",
+        dinnerDurationLabel = "Dinner Hour duration",
         dinnerOffLabel = "Off",
         dinnerHourBadge = "DINNER HOUR",
-        dinnerHourCardTitle = "Cozy Dinner Hour • Low Volume",
-        dinnerHourCardDesc = "Volume is turned down so everyone can chill and chat. Early song requests are lined up to kick off the greater party when dinner ends!",
-        startPartyTimeNowCta = "Start Greater Party Time Now!",
+        dinnerHourCardTitle = "Cozy Dinner Hour • Soft Music",
+        dinnerHourCardDesc = "Music is turned down so everyone can chat. Early song requests are saved and kick off the big party when dinner ends!",
+        startPartyTimeNowCta = "Start Main Party Now!",
         earlyWishesWaitingBanner = { count ->
-            if (count == 1) "1 early song wish lined up for Greater Party Time!"
-            else "$count early song wishes lined up for Greater Party Time!"
+            if (count == 1) "1 early song request saved for when the party starts!"
+            else "$count early song requests saved for when the party starts!"
         },
-        hostReplyNeededTitle = "Personal Text — Host Reply Suggested",
-        hostReplyNeededSub = "Ignored by DJ-MS (doesn't look like a song request)",
-        replyInSmsCta = "Reply via SMS",
-        welcomeSoundtrackLabel = "Welcoming Soundtrack (plays when party starts)",
-        wrapUpSoundtrackLabel = "Wrap-Up Soundtrack (plays as party ends)",
-        playClosingSongAndWrapUp = "Play Closing Song & Wrap Up",
-        wrapUpBadge = "FINAL SONG • WRAPPING UP",
-        wrapUpCardTitle = "Closing Soundtrack Playing",
-        wrapUpCardDesc = "Letting your final song play all the way to the end — or tap below anytime to smoothly fade out & say goodnight!",
-        fadeOutNowCta = "Fade Out Now & Say Goodnight!",
-        calloutLatestWishes = "Call Out Latest Wishes Over Speaker",
-        recapTitle = "Party Recap",
-        recapSongsRequested = "Songs Requested",
-        recapGuestsJoined = "Guests Joined",
-        recapTotalWishes = "Total Wishes",
-        recapMvpLabel = "Top Requester of the Night",
-        recapTracklistHeader = "Tonight's Requested Tracks",
-        recapShoutoutsHeader = "Party Shoutouts",
-        recapMicHeader = "Grabbed the Mic",
-        recapNoSongsYet = "No guest song requests were logged during this party.",
-        prepareNextPartyCta = "Prepare Next Party",
-        billboardButton = "Event Billboard",
-        exitBillboard = "Exit",
-        billboardTextToRequest = "TEXT YOUR SONG REQUEST!",
-        billboardCommandsTitle = "HOW TO REQUEST VIA TEXT / SMS:",
-        billboardCmdSong = "🎵 PLAY <artist - title> — Queue a song",
-        billboardCmdShoutout = "💬 SHOUTOUT <message> — Shoutout announcement",
-        billboardCmdTalk = "🎤 SPEAK — Request the mic",
-        billboardCmdQueue = "📋 QUEUE — Check upcoming tracks",
-        billboardUpNext = "Up Next in Line",
-        billboardUpNextEmpty = "Queue is wide open — text your favorite track or tap the button!",
-        billboardLatestShoutout = "LATEST SHOUTOUT",
-        billboardWalkUpCta = "Standing nearby? Tap to Request a Song!",
-        billboardStandbyBadge = "COMING UP",
-        billboardHostedBy = { host -> "Hosted by $host" },
-        billboardScheduleTitle = "Schedule for Our Event",
-        billboardScheduleDinner = "Dinner Hour",
-        billboardSchedulePartyStarts = "Party Starts",
-        billboardSchedulePartyEnds = "Wrap-Up",
-        billboardLinkDialogTitle = "Event Billboard & Device Link",
-        billboardHostSectionTitle = "Share to Tablet Billboard (Host Phone)",
-        billboardHostSectionSub = "Stream live party details, schedule, now playing, and queue over Wi-Fi to your tablet.",
-        billboardHostBroadcasting = "Broadcasting live on Wi-Fi",
-        billboardHostAddressHint = "Enter this address on your tablet if auto-discovery doesn't appear:",
-        billboardHostConnectedCount = { count ->
-            when (count) {
-                0 -> "Waiting for tablet..."
-                1 -> "1 tablet connected"
-                else -> "$count tablets connected"
-            }
-        },
-        billboardTabletSectionTitle = "Connect as Tablet Billboard",
-        billboardTabletSectionSub = "Display live details from your Host Phone — walk-up guests can send song wishes straight to your phone!",
-        billboardScanningHosts = "Scanning Wi-Fi for Host Phone...",
-        billboardNoHostsFound = "No Host Phone found yet. Turn on Share to Tablet on your phone, or enter its IP below.",
-        billboardManualIpLabel = "Host Phone IP (e.g. 192.168.1.42:8765)",
-        billboardConnectAndOpen = "Connect & Open Billboard",
-        billboardStandaloneCta = "Open Local Billboard (This Device Only)",
-        billboardSyncedWith = { host -> "Synced • $host" },
-        billboardReconnecting = "Reconnecting...",
-        billboardConnectingToHost = "Connecting to Host Phone...",
-        billboardHostBannerText = { addr, count ->
-            val tablets = if (count == 1) "1 tablet" else "$count tablets"
-            "Hosting Billboard • $addr • $tablets"
-        },
+        hostReplyNeededTitle = "Personal SMS — Please reply manually",
+        hostReplyNeededSub = "DJ-MS ignored this message (doesn't look like a song request)",
+        replyInSmsCta = "Reply in SMS",
+        welcomeSoundtrackLabel = "Welcome Soundtrack (played at party start)",
+        wrapUpSoundtrackLabel = "Wrap-Up Soundtrack (played at closing time)",
+        tonightMenuLabel = "Tonight's Menu",
+        scheduledSpeechesLabel = "Event Schedule",
+        partyRecapTitle = "Party Recap",
+        partyRecapSub = "Summary of tonight's music, shoutouts and guests",
+        partyRecapStats = "Stats",
+        partyRecapClose = "Close",
+        guestRequestsHeader = "Guest Requests",
+        guestRequestsEmpty = "No requests yet",
+        replySmsAction = "Reply",
+        markRepliedAction = "Mark as replied",
+        dinnerCountdownBadge = "DINNER",
+        dinnerTimeBanner = { time -> "Dinner ongoing until $time" },
+        wrapUpTimeBanner = { time -> "Wrapping up at $time" },
+        partyTimeBanner = { time -> "Party running until $time" },
+        standbyBanner = { time -> "Party starts at $time" },
+        endPartyConfirmTitle = "End the party?",
+        endPartyConfirmMessage = "This stops party mode and plays the closing song.",
+        endPartyConfirmYes = "End party",
+        endPartyConfirmNo = "Keep partying",
         guideButton = "Setup Guide",
         guideTitle = "How to Connect Everything",
         guideSubtitle = "Quick step-by-step guide for your Host Phone, Spotify, speakers, and Tablet Billboard.",
@@ -757,6 +1061,100 @@ fun djStrings(language: GuestLanguage): DjStrings = when (language) {
         billboardPauseSlideshow = "Pause slideshow",
         billboardResumeSlideshow = "Resume slideshow",
         billboardQuickWishCta = "Request Song",
+        billboardSpeechesFieldLabel = "Scheduled Speeches (one per line — updates live)",
+        billboardSpeechesFieldPlaceholder = "19:30 - Welcome Toast (Host)\n21:00 - Birthday Speech (Sarah)",
+        billboardSpeechesSectionTitle = "Speeches & Toasts",
+        billboardSpeechesEmpty = "Want to share a few words? Text SPEAK to DJ-MS — DJ-MS keeps track of the party schedule!",
+        billboardSpeakingNowBadge = "SPEAKING NOW",
+        billboardSpeechScheduledBadge = "SCHEDULED",
+        billboardSpeechDoneBadge = "DONE",
+        billboardWrapUpSoonBanner = { mins -> "Party wraps up in ~$mins min — limited time left for new speeches & requests!" },
+        billboardWrapUpFinalBanner = "Party is wrapping up right now — final song playing!",
+        billboardWalkUpSongTab = "Request a Song",
+        billboardWalkUpSpeechTab = "Request a Speech",
+        billboardWalkUpSpeechBtn = "Ask DJ-MS for the Mic",
+        recapTitle = "Party Recap",
+        recapSongsRequested = "Songs requested",
+        recapGuestsJoined = "Guests",
+        recapTotalWishes = "Wishes",
+        recapMvpLabel = "Top Request",
+        recapTracklistHeader = "Request List",
+        recapShoutoutsHeader = "Shoutouts",
+        recapMicHeader = "Mic",
+        recapNoSongsYet = "No songs yet",
+        prepareNextPartyCta = "Next Party",
+        billboardButton = "Billboard",
+        exitBillboard = "Close",
+        billboardTextToRequest = "TEXT YOUR REQUEST",
+        billboardCommandsTitle = "SMS Commands",
+        billboardCmdSong = "PLAY <song>",
+        billboardCmdShoutout = "SHOUTOUT <text>",
+        billboardCmdTalk = "TALK",
+        billboardCmdQueue = "QUEUE",
+        billboardUpNext = "Up Next",
+        billboardUpNextEmpty = "None",
+        billboardLatestShoutout = "Latest shoutout",
+        billboardWalkUpCta = "Tap here",
+        billboardStandbyBadge = "STANDBY",
+        billboardHostedBy = { host -> "Host: $host" },
+        billboardScheduleTitle = "Schedule",
+        billboardScheduleDinner = "Dinner",
+        billboardSchedulePartyStarts = "Starts",
+        billboardSchedulePartyEnds = "Ends",
+        billboardLinkDialogTitle = "Device Link",
+        playClosingSongAndWrapUp = "Play closing song",
+        wrapUpBadge = "WRAP UP",
+        wrapUpCardTitle = "Wrapping up",
+        wrapUpCardDesc = "Final song playing",
+        fadeOutNowCta = "Fade out now",
+        calloutLatestWishes = "Call out",
+        billboardHostBroadcasting = "Broadcasting live on Wi-Fi",
+        billboardHostConnectedCount = { count ->
+            when (count) {
+                0 -> "Waiting for tablet..."
+                1 -> "1 tablet connected"
+                else -> "$count tablets connected"
+            }
+        },
+        barMenuTitle = "Bar & Prices",
+        barMenuSubtitle = "Add drinks, prices and payment method (MobilePay or cash)",
+        barItemNameLabel = "Item Name (e.g. Tequila Shot, Soda, Beer)",
+        barItemPriceLabel = "Price (e.g. $3 / 20 kr)",
+        barPaymentLabel = "Payment",
+        addBarItemCta = "Add Bar Item",
+        barMenuEmpty = "No bar items added yet.",
+        billboardToggleBar = "Show Bar & Prices on Tablet/Billboard",
+        billboardSlideBar = "Bar"
+    ),
+    mixDeck = MixDeckStrings(
+        djDeckButtonTitle = "Guest DJ Deck & Crowd Drop",
+        djDeckButtonSub = "Hold for 'HEY!' mute-drop, adjust fader & pick next track in queue",
+        djDeckScreenTitle = "Live DJ Deck",
+        holdToDropTitle = "HOLD FOR DROP / MUTE",
+        holdToDropSub = "Hold down for crowd 'HEY!' — release to drop music back in!",
+        crowdHeyActive = "CROWD: HEY!!",
+        releaseToReturn = "Release finger to bring music back!",
+        volumeFaderLabel = "Live DJ Volume Fader",
+        rewind10s = "-10s",
+        pauseLabel = "Pause",
+        resumeLabel = "Resume",
+        nextTrackLabel = "Next",
+        mixQueueHeader = "Mix & Pick Queue",
+        mixQueueHint = "Move tracks up/down or tap Play Now to drop directly into a track",
+        mixQueueEmpty = "No songs in queue yet — request a song first!",
+        playNowLabel = "Play Now"
+    ),
+    speakers = SpeakerStrings(
+        speakersButton = "Speakers",
+        speakersSheetTitle = "Speakers & Audio Output",
+        localOutputSection = "Local Speaker (Bluetooth / USB / Device)",
+        openBluetoothSettings = "Bluetooth / Audio Settings",
+        spotifySpeakersSection = "Spotify Connect & Cast Speakers",
+        noSpotifySpeakersFound = "No active Spotify devices found. Open Spotify on your speaker or device and tap Refresh.",
+        activeSpeakerBadge = "ACTIVE",
+        refreshLabel = "Refresh"
+    ),
+    wizard = WizardStrings(
         wizardButtonTitle = "Pair Phone & Tablet (Setup Wizard)",
         wizardButtonSub = "Step-by-step setup for your Host Phone + Tablet Billboard",
         wizardTitle = "Phone + Tablet Setup Wizard",
@@ -818,20 +1216,29 @@ fun djStrings(language: GuestLanguage): DjStrings = when (language) {
         wizardTabletManualToggle = "Enter IP address manually",
         wizardTabletConnecting = "Establishing live link to Host Phone...",
         wizardLaunchBillboardCta = "Launch Event Billboard!",
-        wizardSkipStep = "Skip",
-        billboardSpeechesFieldLabel = "Scheduled Speeches (one per line — updates live)",
-        billboardSpeechesFieldPlaceholder = "19:30 - Welcome Toast (Host)\n21:00 - Birthday Speech (Sarah)",
-        billboardSpeechesSectionTitle = "Speeches & Toasts",
-        billboardSpeechesEmpty = "Want to share a few words? Text SPEAK to DJ-MS — DJ-MS keeps track of the party schedule!",
-        billboardSpeakingNowBadge = "SPEAKING NOW",
-        billboardSpeechScheduledBadge = "SCHEDULED",
-        billboardSpeechDoneBadge = "DONE",
-        billboardWrapUpSoonBanner = { mins ->
-            "Party wraps up in ~$mins min — limited time left for new speeches & requests!"
-        },
-        billboardWrapUpFinalBanner = "Party is wrapping up right now — final song playing!",
-        billboardWalkUpSongTab = "Request a Song",
-        billboardWalkUpSpeechTab = "Request a Speech",
-        billboardWalkUpSpeechBtn = "Ask DJ-MS for the Mic"
+        wizardSkipStep = "Skip"
+    ),
+    billboardNetwork = BillboardNetworkStrings(
+        billboardHostSectionTitle = "Share to Tablet Billboard (Host Phone)",
+        billboardHostSectionSub = "Send party details, schedule, queue and now playing over Wi-Fi to your tablet.",
+        billboardHostAddressHint = "If needed, type this address on your tablet if it doesn't find it automatically:",
+        billboardTabletSectionTitle = "Connect as Tablet Billboard",
+        billboardTabletSectionSub = "Display live details from your Host Phone — walk-up guests can send song wishes straight to your phone!",
+        billboardScanningHosts = "Scanning Wi-Fi for Host Phone...",
+        billboardNoHostsFound = "No Host Phone found yet. Turn on Share to Tablet on your phone, or enter its IP below.",
+        billboardManualIpLabel = "Host Phone IP (e.g. 192.168.1.42:8765)",
+        billboardConnectAndOpen = "Connect & Open Billboard",
+        billboardStandaloneCta = "Open Local Billboard (This Device Only)",
+        billboardSyncedWith = { host -> "Synced • $host" },
+        billboardReconnecting = "Reconnecting...",
+        billboardConnectingToHost = "Connecting to Host Phone...",
+        billboardHostBannerText = { addr, count ->
+            val tablets = if (count == 1) "1 tablet" else "$count tablets"
+            "Hosting Billboard • $addr • $tablets"
+        }
     )
+)
+
+fun djStrings(language: GuestLanguage): DjStrings {
+    return if (language == GuestLanguage.DANISH) danishStrings else englishStrings
 }

@@ -7,7 +7,11 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.dj_ms.model.BarItem
 import com.example.dj_ms.model.HostSettings
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -26,6 +30,13 @@ data class StoredSpotifyAuth(
 }
 
 class HostPreferencesRepository(private val context: Context) {
+
+    private val moshi: Moshi = Moshi.Builder()
+        .addLast(KotlinJsonAdapterFactory())
+        .build()
+    private val barItemsAdapter = moshi.adapter<List<BarItem>>(
+        Types.newParameterizedType(List::class.java, BarItem::class.java)
+    )
 
     private object Keys {
         val PARTY_TITLE = stringPreferencesKey("party_title")
@@ -46,12 +57,14 @@ class HostPreferencesRepository(private val context: Context) {
         val WRAP_UP_TRACK_QUERY = stringPreferencesKey("wrap_up_track_query")
         val TONIGHT_MENU = stringPreferencesKey("tonight_menu")
         val SCHEDULED_SPEECHES = stringPreferencesKey("scheduled_speeches")
+        val BAR_ITEMS_JSON = stringPreferencesKey("bar_items_json")
         val BILLBOARD_SHOW_NOW_PLAYING = booleanPreferencesKey("billboard_show_now_playing")
         val BILLBOARD_SHOW_UP_NEXT = booleanPreferencesKey("billboard_show_up_next")
         val BILLBOARD_SHOW_MENU = booleanPreferencesKey("billboard_show_menu")
         val BILLBOARD_SHOW_SCHEDULE = booleanPreferencesKey("billboard_show_schedule")
         val BILLBOARD_SHOW_HOST_NUMBER = booleanPreferencesKey("billboard_show_host_number")
         val BILLBOARD_SHOW_SHOUTOUT = booleanPreferencesKey("billboard_show_shoutout")
+        val BILLBOARD_SHOW_BAR = booleanPreferencesKey("billboard_show_bar")
         val BILLBOARD_ALLOW_WALK_UP_WISHES = booleanPreferencesKey("billboard_allow_walk_up_wishes")
 
         val SPOTIFY_ACCESS_TOKEN = stringPreferencesKey("spotify_access_token")
@@ -69,6 +82,10 @@ class HostPreferencesRepository(private val context: Context) {
         val defaults = HostSettings()
         val storedHostName = prefs[Keys.HOST_NAME]?.takeUnless { it == "Alex" }
         val storedHostPhone = prefs[Keys.HOST_PHONE]?.takeUnless { it == "+1 (555) 867-5309" }
+        val parsedBarItems = prefs[Keys.BAR_ITEMS_JSON]?.let { jsonStr ->
+            runCatching { barItemsAdapter.fromJson(jsonStr) }.getOrNull()
+        } ?: defaults.barItems
+
         HostSettings(
             partyTitle = prefs[Keys.PARTY_TITLE] ?: defaults.partyTitle,
             hostName = storedHostName ?: defaults.hostName,
@@ -90,12 +107,14 @@ class HostPreferencesRepository(private val context: Context) {
             wrapUpTrackQuery = prefs[Keys.WRAP_UP_TRACK_QUERY] ?: defaults.wrapUpTrackQuery,
             tonightMenu = prefs[Keys.TONIGHT_MENU] ?: defaults.tonightMenu,
             scheduledSpeeches = prefs[Keys.SCHEDULED_SPEECHES] ?: defaults.scheduledSpeeches,
+            barItems = parsedBarItems,
             billboardShowNowPlaying = prefs[Keys.BILLBOARD_SHOW_NOW_PLAYING] ?: defaults.billboardShowNowPlaying,
             billboardShowUpNext = prefs[Keys.BILLBOARD_SHOW_UP_NEXT] ?: defaults.billboardShowUpNext,
             billboardShowMenu = prefs[Keys.BILLBOARD_SHOW_MENU] ?: defaults.billboardShowMenu,
             billboardShowSchedule = prefs[Keys.BILLBOARD_SHOW_SCHEDULE] ?: defaults.billboardShowSchedule,
             billboardShowHostNumber = prefs[Keys.BILLBOARD_SHOW_HOST_NUMBER] ?: defaults.billboardShowHostNumber,
             billboardShowShoutout = prefs[Keys.BILLBOARD_SHOW_SHOUTOUT] ?: defaults.billboardShowShoutout,
+            billboardShowBar = prefs[Keys.BILLBOARD_SHOW_BAR] ?: defaults.billboardShowBar,
             billboardAllowWalkUpWishes = prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] ?: defaults.billboardAllowWalkUpWishes
         )
     }
@@ -134,12 +153,14 @@ class HostPreferencesRepository(private val context: Context) {
             prefs[Keys.WRAP_UP_TRACK_QUERY] = settings.wrapUpTrackQuery
             prefs[Keys.TONIGHT_MENU] = settings.tonightMenu
             prefs[Keys.SCHEDULED_SPEECHES] = settings.scheduledSpeeches
+            prefs[Keys.BAR_ITEMS_JSON] = runCatching { barItemsAdapter.toJson(settings.barItems) }.getOrDefault("[]")
             prefs[Keys.BILLBOARD_SHOW_NOW_PLAYING] = settings.billboardShowNowPlaying
             prefs[Keys.BILLBOARD_SHOW_UP_NEXT] = settings.billboardShowUpNext
             prefs[Keys.BILLBOARD_SHOW_MENU] = settings.billboardShowMenu
             prefs[Keys.BILLBOARD_SHOW_SCHEDULE] = settings.billboardShowSchedule
             prefs[Keys.BILLBOARD_SHOW_HOST_NUMBER] = settings.billboardShowHostNumber
             prefs[Keys.BILLBOARD_SHOW_SHOUTOUT] = settings.billboardShowShoutout
+            prefs[Keys.BILLBOARD_SHOW_BAR] = settings.billboardShowBar
             prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] = settings.billboardAllowWalkUpWishes
         }
     }

@@ -24,6 +24,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dj_ms.model.ActiveSpeaker
+import com.example.dj_ms.model.BarItem
+import com.example.dj_ms.model.BarPaymentMethod
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.HostSettings
 import com.example.dj_ms.model.PartySession
@@ -798,6 +800,162 @@ fun HostDashboardScreen(
                             onUpdateSettings(hostSettings.copy(billboardAllowWalkUpWishes = it))
                         }
                     )
+                }
+            }
+
+            // Bar & Drinks / Kioskvogn Management Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocalBar,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = s.barMenuTitle,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Text(
+                                text = s.barMenuSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    BillboardControlSwitchRow(
+                        label = s.billboardToggleBar,
+                        checked = hostSettings.billboardShowBar,
+                        onCheckedChange = {
+                            onUpdateSettings(hostSettings.copy(billboardShowBar = it))
+                        }
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                    if (hostSettings.barItems.isEmpty()) {
+                        Text(
+                            text = s.barMenuEmpty,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            hostSettings.barItems.forEach { item ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.name,
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                                            )
+                                            Text(
+                                                text = "${item.price} • ${item.paymentMethod.labelDk}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                val updated = hostSettings.barItems.filterNot { it.id == item.id }
+                                                onUpdateSettings(hostSettings.copy(barItems = updated))
+                                            }
+                                        ) {
+                                            Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    var newName by remember { mutableStateOf("") }
+                    var newPrice by remember { mutableStateOf("") }
+                    var newPayment by remember { mutableStateOf(BarPaymentMethod.BOTH) }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = newName,
+                            onValueChange = { newName = it },
+                            label = { Text(s.barItemNameLabel) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = newPrice,
+                            onValueChange = { newPrice = it },
+                            label = { Text(s.barItemPriceLabel) },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = newPayment == BarPaymentMethod.MOBILEPAY,
+                                onClick = { newPayment = BarPaymentMethod.MOBILEPAY },
+                                label = { Text("MobilePay") }
+                            )
+                            FilterChip(
+                                selected = newPayment == BarPaymentMethod.CASH,
+                                onClick = { newPayment = BarPaymentMethod.CASH },
+                                label = { Text("Kontant") }
+                            )
+                            FilterChip(
+                                selected = newPayment == BarPaymentMethod.BOTH,
+                                onClick = { newPayment = BarPaymentMethod.BOTH },
+                                label = { Text("Begge") }
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                if (newName.isNotBlank() && newPrice.isNotBlank()) {
+                                    val newItem = BarItem(
+                                        name = newName.trim(),
+                                        price = newPrice.trim(),
+                                        paymentMethod = newPayment
+                                    )
+                                    val updated = hostSettings.barItems + newItem
+                                    onUpdateSettings(hostSettings.copy(barItems = updated))
+                                    newName = ""
+                                    newPrice = ""
+                                }
+                            },
+                            enabled = newName.isNotBlank() && newPrice.isNotBlank(),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(s.addBarItemCta, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
 
