@@ -3,6 +3,7 @@ package com.example.dj_ms
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -12,9 +13,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,7 +80,7 @@ class MainActivity : ComponentActivity() {
             Dj_MSTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = MaterialTheme.colorScheme.background,
                 ) {
                     val context = LocalContext.current
                     val hostSettings by viewModel.hostSettings.collectAsStateWithLifecycle()
@@ -95,6 +100,7 @@ class MainActivity : ComponentActivity() {
                     val queue by viewModel.queue.collectAsStateWithLifecycle()
                     val currentTrack by viewModel.currentTrack.collectAsStateWithLifecycle()
                     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+                    val s = remember(appLanguage) { djStrings(appLanguage) }
                     val showLanguagePicker by viewModel.showLanguagePicker.collectAsStateWithLifecycle()
                     val isPreparingNewPartyPrompt by viewModel.isPreparingNewPartyPrompt.collectAsStateWithLifecycle()
                     val localAudioOutput by viewModel.localAudioOutput.collectAsStateWithLifecycle()
@@ -116,24 +122,30 @@ class MainActivity : ComponentActivity() {
 
                     var showSpeakerDialog by remember { mutableStateOf(false) }
                     var showBillboardLinkDialog by remember { mutableStateOf(false) }
+                    var showSmsPermissionRationaleDialog by remember { mutableStateOf(false) }
 
                     val smsPermissionLauncher = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.RequestMultiplePermissions()
+                        contract = ActivityResultContracts.RequestMultiplePermissions(),
                     ) { results ->
-                        val granted = results[Manifest.permission.RECEIVE_SMS] == true &&
-                            results[Manifest.permission.SEND_SMS] == true
-                        viewModel.setLiveSmsEnabled(granted)
+                        val granted = (results[Manifest.permission.RECEIVE_SMS] == true) &&
+                            (results[Manifest.permission.SEND_SMS] == true)
+                        if (granted) {
+                            viewModel.setLiveSmsEnabled(true)
+                        } else {
+                            viewModel.setLiveSmsEnabled(false)
+                            showSmsPermissionRationaleDialog = true
+                        }
                     }
 
                     val contactsPermissionLauncher = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.RequestPermission()
+                        contract = ActivityResultContracts.RequestPermission(),
                     ) { granted ->
                         viewModel.setContactsLookupEnabled(granted)
                     }
 
                     var pendingLocalNetworkAction by remember { mutableStateOf<(() -> Unit)?>(null) }
                     val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.RequestPermission()
+                        contract = ActivityResultContracts.RequestPermission(),
                     ) { granted ->
                         val action = pendingLocalNetworkAction
                         pendingLocalNetworkAction = null
@@ -384,7 +396,7 @@ class MainActivity : ComponentActivity() {
                                     is BillboardRoute -> NavEntry(key) {
                                         val isCompanionMode = billboardClientState !is BillboardClientConnectionState.Disconnected
                                         val remote = remoteBillboardSnapshot
-                                        val activeLang = if (isCompanionMode && remote != null) {
+                                        val activeLang = if ((isCompanionMode) && (remote != null)) {
                                             remote.appLanguage
                                         } else {
                                             appLanguage
@@ -398,7 +410,7 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         BillboardScreen(
-                                            hostSettings = if (isCompanionMode && remote != null) remote.hostSettings else hostSettings,
+                                            hostSettings = if ((isCompanionMode) && (remote != null)) remote.hostSettings else hostSettings,
                                             activeSession = if (isCompanionMode) remote?.activeSession else activeSession,
                                             currentTrack = if (isCompanionMode) remote?.currentTrack else currentTrack,
                                             queue = if (isCompanionMode) remote?.queue.orEmpty() else queue,
@@ -542,6 +554,49 @@ class MainActivity : ComponentActivity() {
                                     }
 
                                     else -> error("Unknown route: $key")
+                                }
+                            }
+                        )
+                    }
+
+                    if (showSmsPermissionRationaleDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showSmsPermissionRationaleDialog = false },
+                            title = { Text(s.smsPermissionDialogTitle) },
+                            text = { Text(s.smsPermissionDialogMessage) },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        showSmsPermissionRationaleDialog = false
+                                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                            data = Uri.fromParts("package", context.packageName, null)
+                                        }
+                                        runCatching { context.startActivity(intent) }
+                                    }
+                                ) {
+                                    Text(s.openAppSettings)
+                                }
+                            },
+                            dismissButton = {
+                                Row {
+                                    TextButton(
+                                        onClick = {
+                                            showSmsPermissionRationaleDialog = false
+                                            smsPermissionLauncher.launch(
+                                                arrayOf(
+                                                    Manifest.permission.RECEIVE_SMS,
+                                                    Manifest.permission.SEND_SMS
+                                                )
+                                            )
+                                        }
+                                    ) {
+                                        Text(s.tryAgain)
+                                    }
+                                    TextButton(
+                                        onClick = { showSmsPermissionRationaleDialog = false }
+                                    ) {
+                                        Text(s.close)
+                                    }
                                 }
                             }
                         )
