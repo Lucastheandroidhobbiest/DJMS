@@ -15,6 +15,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
@@ -39,7 +41,9 @@ class BillboardHostServer(
     val state: StateFlow<BillboardHostServerState> = _state.asStateFlow()
 
     private var serverSocket: ServerSocket? = null
+    private var udpDiscoverySocket: DatagramSocket? = null
     private var acceptJob: Job? = null
+    private var udpDiscoveryJob: Job? = null
     private var cleanupJob: Job? = null
     private var nsdManager: NsdManager? = null
     private var registrationListener: NsdManager.RegistrationListener? = null
@@ -65,6 +69,7 @@ class BillboardHostServer(
             )
 
             registerNsdService(boundPort)
+            startUdpDiscoveryResponder(boundPort)
 
             acceptJob = scope.launch(Dispatchers.IO) {
                 while (isActive && !socket.isClosed) {
@@ -92,13 +97,45 @@ class BillboardHostServer(
     fun stop() {
         acceptJob?.cancel()
         acceptJob = null
+        udpDiscoveryJob?.cancel()
+        udpDiscoveryJob = null
         cleanupJob?.cancel()
         cleanupJob = null
         unregisterNsdService()
+        runCatching { udpDiscoverySocket?.close() }
+        udpDiscoverySocket = null
         runCatching { serverSocket?.close() }
         serverSocket = null
         recentClients.clear()
         _state.value = BillboardHostServerState(isHosting = false)
+    }
+
+    private fun startUdpDiscoveryResponder(httpPort: Int) {
+        udpDiscoveryJob?.cancel()
+        runCatching { udpDiscoverySocket?.close() }
+        udpDiscoveryJob = scope.launch(Dispatchers.IO) {
+            runCatching {
+                val ds = DatagramSocket(null).apply {
+                    reuseAddress = true
+                    broadcast = true
+                    bind(InetSocketAddress(DISCOVERY_UDP_PORT))
+                }
+                udpDiscoverySocket = ds
+                val buf = ByteArray(512)
+                val packet = DatagramPacket(buf, buf.size)
+                while (isActive && !ds.isClosed) {
+                    ds.receive(packet)
+                    val msg = String(packet.data, 0, packet.length, StandardCharsets.UTF_8).trim()
+                    if (msg == UDP_DISCOVERY_MAGIC) {
+                        val deviceLabel = Build.MODEL?.takeIf { it.isNotBlank() } ?: "Host Phone"
+                        val reply = "$UDP_DISCOVERY_REPLY_PREFIX|$httpPort|DJ-MS ($deviceLabel)"
+                            .toByteArray(StandardCharsets.UTF_8)
+                        val replyPacket = DatagramPacket(reply, reply.size, packet.address, packet.port)
+                        runCatching { ds.send(replyPacket) }
+                    }
+                }
+            }
+        }
     }
 
     private fun bindServerSocket(preferredPort: Int): ServerSocket {
@@ -308,6 +345,9 @@ class BillboardHostServer(
 
     companion object {
         const val DEFAULT_PORT = 8765
+        const val DISCOVERY_UDP_PORT = 8766
+        const val UDP_DISCOVERY_MAGIC = "DJMS_DISCOVER_V1"
+        const val UDP_DISCOVERY_REPLY_PREFIX = "DJMS_HOST_V1"
         const val SERVICE_TYPE = "_djms._tcp."
         private const val CLIENT_TIMEOUT_MS = 12_000L
         private const val MAX_HEADER_BYTES = 16 * 1024

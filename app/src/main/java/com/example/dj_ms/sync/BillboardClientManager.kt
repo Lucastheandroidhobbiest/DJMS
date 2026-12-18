@@ -20,7 +20,12 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.NetworkInterface
+import java.nio.charset.StandardCharsets
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
@@ -57,6 +62,7 @@ class BillboardClientManager(
 
     private var activeHostAddress: String? = null
     private var pollingJob: Job? = null
+    private var udpDiscoveryJob: Job? = null
     private var nsdManager: NsdManager? = null
     private var discoveryListener: NsdManager.DiscoveryListener? = null
     private var multicastLock: WifiManager.MulticastLock? = null
@@ -113,11 +119,75 @@ class BillboardClientManager(
                 NsdManager.PROTOCOL_DNS_SD,
                 listener
             )
+            startUdpBroadcastDiscovery()
+        }
+    }
+
+    private fun startUdpBroadcastDiscovery() {
+        udpDiscoveryJob?.cancel()
+        udpDiscoveryJob = scope.launch(Dispatchers.IO) {
+            runCatching {
+                DatagramSocket().use { socket ->
+                    socket.broadcast = true
+                    socket.soTimeout = 1_200
+                    val probeBytes = BillboardHostServer.UDP_DISCOVERY_MAGIC
+                        .toByteArray(StandardCharsets.UTF_8)
+                    val recvBuf = ByteArray(512)
+                    while (isActive) {
+                        val targets = LinkedHashSet<InetAddress>().apply {
+                            runCatching { add(InetAddress.getByName("255.255.255.255")) }
+                            runCatching {
+                                val ifaces = NetworkInterface.getNetworkInterfaces()
+                                while (ifaces != null && ifaces.hasMoreElements()) {
+                                    val nif = ifaces.nextElement()
+                                    if (!nif.isUp || nif.isLoopback) continue
+                                    nif.interfaceAddresses.forEach { ia ->
+                                        ia.broadcast?.let { add(it) }
+                                    }
+                                }
+                            }
+                        }
+                        targets.forEach { bcast ->
+                            runCatching {
+                                socket.send(
+                                    DatagramPacket(
+                                        probeBytes,
+                                        probeBytes.size,
+                                        bcast,
+                                        BillboardHostServer.DISCOVERY_UDP_PORT
+                                    )
+                                )
+                            }
+                        }
+
+                        val deadline = System.currentTimeMillis() + 1_800L
+                        while (isActive && System.currentTimeMillis() < deadline) {
+                            val resp = DatagramPacket(recvBuf, recvBuf.size)
+                            val received = runCatching { socket.receive(resp); true }.getOrDefault(false)
+                            if (!received) break
+                            val text = String(resp.data, 0, resp.length, StandardCharsets.UTF_8).trim()
+                            if (text.startsWith("${BillboardHostServer.UDP_DISCOVERY_REPLY_PREFIX}|")) {
+                                val parts = text.split("|", limit = 3)
+                                val port = parts.getOrNull(1)?.toIntOrNull()
+                                    ?: BillboardHostServer.DEFAULT_PORT
+                                val name = parts.getOrNull(2)?.takeIf { it.isNotBlank() } ?: "DJ-MS Host"
+                                val ip = resp.address?.hostAddress
+                                if (!ip.isNullOrBlank()) {
+                                    addDiscoveredHost(name, ip, port)
+                                }
+                            }
+                        }
+                        delay(1_200L)
+                    }
+                }
+            }
         }
     }
 
     fun stopDiscovery() {
         _isDiscovering.value = false
+        udpDiscoveryJob?.cancel()
+        udpDiscoveryJob = null
         val manager = nsdManager
         if (manager != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

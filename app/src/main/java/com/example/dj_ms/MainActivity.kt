@@ -131,6 +131,33 @@ class MainActivity : ComponentActivity() {
                         viewModel.setContactsLookupEnabled(granted)
                     }
 
+                    var pendingLocalNetworkAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+                    val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestPermission()
+                    ) { granted ->
+                        val action = pendingLocalNetworkAction
+                        pendingLocalNetworkAction = null
+                        if (granted) {
+                            action?.invoke()
+                        }
+                    }
+
+                    fun runWithLocalNetworkPermission(action: () -> Unit) {
+                        if (Build.VERSION.SDK_INT >= 37) {
+                            val perm = "android.permission.ACCESS_LOCAL_NETWORK"
+                            val hasPerm = ContextCompat.checkSelfPermission(
+                                context,
+                                perm
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (!hasPerm) {
+                                pendingLocalNetworkAction = action
+                                localNetworkPermissionLauncher.launch(perm)
+                                return
+                            }
+                        }
+                        action()
+                    }
+
                     val backStack = rememberNavBackStack(HomeRoute)
                     val coroutineScope = rememberCoroutineScope()
 
@@ -462,12 +489,24 @@ class MainActivity : ComponentActivity() {
                                             },
                                             onConnectSpotifyDemo = { viewModel.connectSpotifyDemo() },
                                             onToggleHostBroadcast = { enabled ->
-                                                viewModel.setBillboardHostBroadcastEnabled(enabled)
+                                                if (enabled) {
+                                                    runWithLocalNetworkPermission {
+                                                        viewModel.setBillboardHostBroadcastEnabled(true)
+                                                    }
+                                                } else {
+                                                    viewModel.setBillboardHostBroadcastEnabled(false)
+                                                }
                                             },
-                                            onStartDiscovery = { viewModel.startBillboardHostDiscovery() },
+                                            onStartDiscovery = {
+                                                runWithLocalNetworkPermission {
+                                                    viewModel.startBillboardHostDiscovery()
+                                                }
+                                            },
                                             onStopDiscovery = { viewModel.stopBillboardHostDiscovery() },
                                             onConnectToHost = { addr ->
-                                                viewModel.connectToRemoteBillboardHost(addr)
+                                                runWithLocalNetworkPermission {
+                                                    viewModel.connectToRemoteBillboardHost(addr)
+                                                }
                                             },
                                             onLaunchBillboard = {
                                                 if (backStack.lastOrNull() == DeviceWizardRoute) {
@@ -540,15 +579,27 @@ class MainActivity : ComponentActivity() {
                             lastHostAddress = lastBillboardHostAddress,
                             appLanguage = appLanguage,
                             onToggleHostBroadcast = { enabled ->
-                                viewModel.setBillboardHostBroadcastEnabled(enabled)
+                                if (enabled) {
+                                    runWithLocalNetworkPermission {
+                                        viewModel.setBillboardHostBroadcastEnabled(true)
+                                    }
+                                } else {
+                                    viewModel.setBillboardHostBroadcastEnabled(false)
+                                }
                             },
-                            onStartDiscovery = { viewModel.startBillboardHostDiscovery() },
+                            onStartDiscovery = {
+                                runWithLocalNetworkPermission {
+                                    viewModel.startBillboardHostDiscovery()
+                                }
+                            },
                             onStopDiscovery = { viewModel.stopBillboardHostDiscovery() },
                             onConnectToHost = { addr ->
-                                if (viewModel.connectToRemoteBillboardHost(addr)) {
-                                    showBillboardLinkDialog = false
-                                    if (backStack.lastOrNull() != BillboardRoute) {
-                                        backStack.add(BillboardRoute)
+                                runWithLocalNetworkPermission {
+                                    if (viewModel.connectToRemoteBillboardHost(addr)) {
+                                        showBillboardLinkDialog = false
+                                        if (backStack.lastOrNull() != BillboardRoute) {
+                                            backStack.add(BillboardRoute)
+                                        }
                                     }
                                 }
                             },

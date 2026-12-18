@@ -707,6 +707,37 @@ fun DeviceSetupWizardScreen(
                                     }
 
                                     else -> {
+                                        val reconnectError = (cs as? BillboardClientConnectionState.Reconnecting)
+                                        if (reconnectError != null) {
+                                            Surface(
+                                                shape = RoundedCornerShape(16.dp),
+                                                color = MaterialTheme.colorScheme.errorContainer,
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Warning,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                    Text(
+                                                        text = "${reconnectError.hostAddress}: ${reconnectError.errorMessage}",
+                                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                        }
+
                                         if (discoveredHosts.isNotEmpty()) {
                                             Column(
                                                 modifier = Modifier.fillMaxWidth(),
@@ -792,35 +823,65 @@ fun DeviceSetupWizardScreen(
                                         if (showManualIpInput) {
                                             Card(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                shape = RoundedCornerShape(20.dp),
+                                                shape = RoundedCornerShape(18.dp),
                                                 colors = CardDefaults.cardColors(
                                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                                                 )
                                             ) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(16.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                                ) {
-                                                    OutlinedTextField(
-                                                        value = manualAddress,
-                                                        onValueChange = { manualAddress = it },
-                                                        label = { Text(s.billboardManualIpLabel) },
-                                                        placeholder = { Text("192.168.1.42:8765") },
-                                                        singleLine = true,
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        shape = RoundedCornerShape(14.dp)
-                                                    )
-                                                    Button(
-                                                        onClick = { onConnectToHost(manualAddress) },
-                                                        enabled = manualAddress.isNotBlank(),
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        shape = RoundedCornerShape(14.dp)
+                                                if (isTabletScreen) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(12.dp),
+                                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
                                                     ) {
-                                                        Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                        Spacer(modifier = Modifier.width(8.dp))
-                                                        Text(s.billboardConnectAndOpen, fontWeight = FontWeight.Bold)
+                                                        OutlinedTextField(
+                                                            value = manualAddress,
+                                                            onValueChange = { manualAddress = it },
+                                                            label = { Text(s.billboardManualIpLabel) },
+                                                            placeholder = { Text("192.168.1.42:8765") },
+                                                            singleLine = true,
+                                                            modifier = Modifier.weight(1f),
+                                                            shape = RoundedCornerShape(14.dp)
+                                                        )
+                                                        Button(
+                                                            onClick = { onConnectToHost(manualAddress) },
+                                                            enabled = manualAddress.isNotBlank(),
+                                                            modifier = Modifier.height(54.dp),
+                                                            shape = RoundedCornerShape(14.dp)
+                                                        ) {
+                                                            Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text(s.billboardConnectAndOpen, fontWeight = FontWeight.Bold)
+                                                        }
+                                                    }
+                                                } else {
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(14.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                                    ) {
+                                                        OutlinedTextField(
+                                                            value = manualAddress,
+                                                            onValueChange = { manualAddress = it },
+                                                            label = { Text(s.billboardManualIpLabel) },
+                                                            placeholder = { Text("192.168.1.42:8765") },
+                                                            singleLine = true,
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            shape = RoundedCornerShape(14.dp)
+                                                        )
+                                                        Button(
+                                                            onClick = { onConnectToHost(manualAddress) },
+                                                            enabled = manualAddress.isNotBlank(),
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            shape = RoundedCornerShape(14.dp)
+                                                        ) {
+                                                            Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                            Spacer(modifier = Modifier.width(8.dp))
+                                                            Text(s.billboardConnectAndOpen, fontWeight = FontWeight.Bold)
+                                                        }
                                                     }
                                                 }
                                             }
