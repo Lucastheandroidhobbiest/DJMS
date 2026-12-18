@@ -1,0 +1,34 @@
+package com.example.dj_ms.model
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class HostSettings(
+    val partyTitle: String = "Saturday Night Vibes",
+    val hostName: String = "",
+    val hostPhoneNumber: String = "",
+    val startTime: String = "21:00",
+    val endTime: String = "02:00",
+    val spotifyClientId: String = "801aec1e148f429fbce6e87d255ccebb",
+    val liveSmsEnabled: Boolean = false,
+    val useContactsLookup: Boolean = false,
+    val allowGuestDjDeck: Boolean = true,
+    val dinnerEnabled: Boolean = false,
+    val dinnerStartTime: String = "18:30",
+    val dinnerEndTime: String = "20:30",
+    val dinnerTrackQuery: String = "",
+    val dinnerDurationMinutes: Int = 0,
+    val welcomeTrackQuery: String = "",
+    val wrapUpTrackQuery: String = "",
+    val tonightMenu: String = "",
+    val scheduledSpeeches: String = "",
+    val billboardShowNowPlaying: Boolean = true,
+    val billboardShowUpNext: Boolean = true,
+    val billboardShowMenu: Boolean = true,
+    val billboardShowSchedule: Boolean = true,
+    val billboardShowHostNumber: Boolean = true,
+    val billboardShowShoutout: Boolean = true,
+    val billboardAllowWalkUpWishes: Boolean = true,
+    val autoAcceptQueue: Boolean = true,
+    val maxQueuePerGuest: Int = 3
+)

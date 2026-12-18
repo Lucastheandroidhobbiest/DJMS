@@ -1,0 +1,587 @@
+package com.example.dj_ms
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import com.example.dj_ms.sync.BillboardClientConnectionState
+import com.example.dj_ms.ui.components.BillboardLinkDialog
+import com.example.dj_ms.ui.components.LanguageSelectionScreen
+import com.example.dj_ms.ui.components.SpeakerOutputDialog
+import com.example.dj_ms.ui.screen.BillboardScreen
+import com.example.dj_ms.ui.screen.DeviceSetupWizardScreen
+import com.example.dj_ms.ui.screen.DjMixDeckScreen
+import com.example.dj_ms.ui.screen.HomeScreen
+import com.example.dj_ms.ui.screen.HostDashboardScreen
+import com.example.dj_ms.ui.screen.PartyRecapScreen
+import com.example.dj_ms.ui.strings.djStrings
+import com.example.dj_ms.ui.theme.Dj_MSTheme
+import com.example.dj_ms.viewmodel.DjPartyViewModel
+import com.example.dj_ms.viewmodel.SpotifyConnectionState
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+@Serializable
+private data object HomeRoute : NavKey
+
+@Serializable
+private data object SetupRoute : NavKey
+
+@Serializable
+private data object DjDeckRoute : NavKey
+
+@Serializable
+private data object BillboardRoute : NavKey
+
+@Serializable
+private data object DeviceWizardRoute : NavKey
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: DjPartyViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        handleIntent(intent)
+
+        setContent {
+            Dj_MSTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    val context = LocalContext.current
+                    val hostSettings by viewModel.hostSettings.collectAsStateWithLifecycle()
+                    val spotifyState by viewModel.spotifyState.collectAsStateWithLifecycle()
+                    val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
+                    val isWithinScheduledWindow by viewModel.isWithinScheduledWindow.collectAsStateWithLifecycle()
+                    val activeSpeaker by viewModel.activeSpeaker.collectAsStateWithLifecycle()
+                    val isDucked by viewModel.isDucked.collectAsStateWithLifecycle()
+                    val isCrowdMuted by viewModel.isCrowdMuted.collectAsStateWithLifecycle()
+                    val isPlaybackPaused by viewModel.isPlaybackPaused.collectAsStateWithLifecycle()
+                    val djVolumeFraction by viewModel.djVolumeFraction.collectAsStateWithLifecycle()
+                    val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
+                    val isEndingParty by viewModel.isEndingParty.collectAsStateWithLifecycle()
+                    val lastSpokenText by viewModel.lastSpokenText.collectAsStateWithLifecycle()
+                    val statusBanner by viewModel.statusBanner.collectAsStateWithLifecycle()
+                    val messages by viewModel.messages.collectAsStateWithLifecycle()
+                    val queue by viewModel.queue.collectAsStateWithLifecycle()
+                    val currentTrack by viewModel.currentTrack.collectAsStateWithLifecycle()
+                    val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
+                    val showLanguagePicker by viewModel.showLanguagePicker.collectAsStateWithLifecycle()
+                    val isPreparingNewPartyPrompt by viewModel.isPreparingNewPartyPrompt.collectAsStateWithLifecycle()
+                    val localAudioOutput by viewModel.localAudioOutput.collectAsStateWithLifecycle()
+                    val spotifyDevices by viewModel.spotifyDevices.collectAsStateWithLifecycle()
+                    val isLoadingDevices by viewModel.isLoadingDevices.collectAsStateWithLifecycle()
+                    val lastPartyRecap by viewModel.lastPartyRecap.collectAsStateWithLifecycle()
+                    val dinnerRemainingSeconds by viewModel.dinnerRemainingSeconds.collectAsStateWithLifecycle()
+                    val wrapUpRemainingSeconds by viewModel.wrapUpRemainingSeconds.collectAsStateWithLifecycle()
+                    val hostReplyAdvisories by viewModel.hostReplyAdvisories.collectAsStateWithLifecycle()
+                    val earlyRequests by viewModel.earlyRequests.collectAsStateWithLifecycle()
+                    val billboardHostState by viewModel.billboardHostState.collectAsStateWithLifecycle()
+                    val billboardClientState by viewModel.billboardClientState.collectAsStateWithLifecycle()
+                    val discoveredBillboardHosts by viewModel.discoveredBillboardHosts.collectAsStateWithLifecycle()
+                    val isDiscoveringBillboardHosts by viewModel.isDiscoveringBillboardHosts.collectAsStateWithLifecycle()
+                    val remoteBillboardSnapshot by viewModel.remoteBillboardSnapshot.collectAsStateWithLifecycle()
+                    val lastBillboardHostAddress by viewModel.lastBillboardHostAddress.collectAsStateWithLifecycle()
+                    val isWifiConnected by viewModel.isWifiConnected.collectAsStateWithLifecycle()
+                    val wifiLocalIp by viewModel.wifiLocalIp.collectAsStateWithLifecycle()
+
+                    var showSpeakerDialog by remember { mutableStateOf(false) }
+                    var showBillboardLinkDialog by remember { mutableStateOf(false) }
+
+                    val smsPermissionLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestMultiplePermissions()
+                    ) { results ->
+                        val granted = results[Manifest.permission.RECEIVE_SMS] == true &&
+                            results[Manifest.permission.SEND_SMS] == true
+                        viewModel.setLiveSmsEnabled(granted)
+                    }
+
+                    val contactsPermissionLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestPermission()
+                    ) { granted ->
+                        viewModel.setContactsLookupEnabled(granted)
+                    }
+
+                    val backStack = rememberNavBackStack(HomeRoute)
+                    val coroutineScope = rememberCoroutineScope()
+
+                    // Automatically switch back to Standby Home Screen once party fade-out & stop completes
+                    LaunchedEffect(Unit) {
+                        viewModel.partyEndedEvent.collect {
+                            while (backStack.size > 1) {
+                                backStack.removeLastOrNull()
+                            }
+                        }
+                    }
+
+                    val currentRecap = lastPartyRecap
+                    if (currentRecap != null) {
+                        PartyRecapScreen(
+                            recap = currentRecap,
+                            appLanguage = appLanguage,
+                            onPrepareNextParty = { viewModel.dismissRecapAndPrepareNextParty() }
+                        )
+                    } else if (showLanguagePicker) {
+                        LanguageSelectionScreen(
+                            isPreparingNewParty = isPreparingNewPartyPrompt,
+                            onSelectLanguage = { viewModel.selectAppLanguage(it) }
+                        )
+                    } else {
+                        NavDisplay(
+                            backStack = backStack,
+                            onBack = {
+                                if (backStack.lastOrNull() == BillboardRoute) {
+                                    viewModel.disconnectRemoteBillboard()
+                                }
+                                if (backStack.size > 1) {
+                                    backStack.removeLastOrNull()
+                                }
+                            },
+                            entryProvider = { key ->
+                                when (key) {
+                                    is HomeRoute -> NavEntry(key) {
+                                        HomeScreen(
+                                            hostSettings = hostSettings,
+                                            spotifyState = spotifyState,
+                                            activeSession = activeSession,
+                                            isWithinScheduledWindow = isWithinScheduledWindow,
+                                            currentTrack = currentTrack,
+                                            queue = queue,
+                                            messages = messages,
+                                            activeSpeaker = activeSpeaker,
+                                            isDucked = isDucked,
+                                            isSpeaking = isSpeaking,
+                                            isEndingParty = isEndingParty,
+                                            lastSpokenText = lastSpokenText,
+                                            statusBanner = statusBanner,
+                                            onOpenSetup = { backStack.add(SetupRoute) },
+                                            onStartParty = { viewModel.startParty() },
+                                            onEndParty = { viewModel.endParty() },
+                                            onDismissBanner = { viewModel.clearStatusBanner() },
+                                            onSubmitGuestWish = { senderKey, name, text ->
+                                                viewModel.simulateGuestMessage(senderKey, name, text)
+                                            },
+                                            onResumeMusic = { viewModel.resumeMusicFromHost() },
+                                            appLanguage = appLanguage,
+                                            onOpenLanguagePicker = { viewModel.openLanguagePicker(forNewParty = false) },
+                                            onOpenDjDeck = { backStack.add(DjDeckRoute) },
+                                            onOpenSpeakerSwitcher = { showSpeakerDialog = true },
+                                            onCalloutLatestWishes = { viewModel.announceLatestRequestersOverSpeaker() },
+                                            dinnerRemainingSeconds = dinnerRemainingSeconds,
+                                            onStartPartyTimeNow = { viewModel.skipDinnerToPartyTime() },
+                                            hostReplyAdvisories = hostReplyAdvisories,
+                                            earlyRequests = earlyRequests,
+                                            onDismissHostAdvisory = { viewModel.dismissHostAdvisory(it) },
+                                            onReplyToAdvisorySms = { phone ->
+                                                val smsIntent = Intent(Intent.ACTION_SENDTO, "smsto:$phone".toUri())
+                                                runCatching { startActivity(smsIntent) }
+                                            },
+                                            wrapUpRemainingSeconds = wrapUpRemainingSeconds,
+                                            onFadeOutNow = { viewModel.fadeOutAndFinishParty() },
+                                            onOpenBillboard = { showBillboardLinkDialog = true },
+                                            billboardHostState = billboardHostState,
+                                            onOpenSetupGuide = {
+                                                if (backStack.lastOrNull() != DeviceWizardRoute) {
+                                                    backStack.add(DeviceWizardRoute)
+                                                }
+                                            },
+                                            onOpenDeviceWizard = {
+                                                if (backStack.lastOrNull() != DeviceWizardRoute) {
+                                                    backStack.add(DeviceWizardRoute)
+                                                }
+                                            }
+                                        )
+                                    }
+
+                                    is SetupRoute -> NavEntry(key) {
+                                        HostDashboardScreen(
+                                            hostSettings = hostSettings,
+                                            spotifyState = spotifyState,
+                                            activeSession = activeSession,
+                                            currentTrack = currentTrack,
+                                            activeSpeaker = activeSpeaker,
+                                            isDucked = isDucked,
+                                            isSpeaking = isSpeaking,
+                                            isEndingParty = isEndingParty,
+                                            lastSpokenText = lastSpokenText,
+                                            statusBanner = statusBanner,
+                                            queueCount = queue.size,
+                                            shoutoutCount = messages.size,
+                                            onUpdateSettings = { viewModel.updateHostSettings(it) },
+                                            onConnectSpotifyOAuth = { clientId ->
+                                                coroutineScope.launch {
+                                                    val authIntent = viewModel.prepareSpotifyLoginIntent(clientId)
+                                                    if (authIntent != null) {
+                                                        runCatching { startActivity(authIntent) }
+                                                    }
+                                                }
+                                            },
+                                            onConnectSpotifyDemo = { viewModel.connectSpotifyDemo() },
+                                            onDisconnectSpotify = { viewModel.disconnectSpotify() },
+                                            onToggleLiveSms = { enable ->
+                                                if (!enable) {
+                                                    viewModel.setLiveSmsEnabled(false)
+                                                } else {
+                                                    val hasReceive = ContextCompat.checkSelfPermission(
+                                                        context,
+                                                        Manifest.permission.RECEIVE_SMS
+                                                    ) == PackageManager.PERMISSION_GRANTED
+                                                    val hasSend = ContextCompat.checkSelfPermission(
+                                                        context,
+                                                        Manifest.permission.SEND_SMS
+                                                    ) == PackageManager.PERMISSION_GRANTED
+                                                    if (hasReceive && hasSend) {
+                                                        viewModel.setLiveSmsEnabled(true)
+                                                    } else {
+                                                        smsPermissionLauncher.launch(
+                                                            arrayOf(
+                                                                Manifest.permission.RECEIVE_SMS,
+                                                                Manifest.permission.SEND_SMS
+                                                            )
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            onStartParty = {
+                                                viewModel.startParty()
+                                                // Return straight to the Live Party Home Screen!
+                                                while (backStack.size > 1) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                            },
+                                            onEndParty = {
+                                                viewModel.endParty()
+                                                if (hostSettings.wrapUpTrackQuery.isNotBlank()) {
+                                                    while (backStack.size > 1) {
+                                                        backStack.removeLastOrNull()
+                                                    }
+                                                }
+                                            },
+                                            onPreviewIntro = { viewModel.previewIntroSpeech() },
+                                            onAnnounceCommands = { viewModel.announceKeyCommands() },
+                                            onResumeMusic = { viewModel.resumeMusicFromHost() },
+                                            onPlayNextOrSync = {
+                                                val isDemo = (spotifyState as? SpotifyConnectionState.Connected)?.isDemoMode ?: true
+                                                if (isDemo) viewModel.playNextTrack() else viewModel.syncSpotifyQueue()
+                                            },
+                                            onDismissBanner = { viewModel.clearStatusBanner() },
+                                            onBackToHome = {
+                                                if (backStack.size > 1) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                            },
+                                            appLanguage = appLanguage,
+                                            onToggleContactsLookup = { enable ->
+                                                if (!enable) {
+                                                    viewModel.setContactsLookupEnabled(false)
+                                                } else {
+                                                    val hasContacts = ContextCompat.checkSelfPermission(
+                                                        context,
+                                                        Manifest.permission.READ_CONTACTS
+                                                    ) == PackageManager.PERMISSION_GRANTED
+                                                    if (hasContacts) {
+                                                        viewModel.setContactsLookupEnabled(true)
+                                                    } else {
+                                                        contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                                                    }
+                                                }
+                                            },
+                                            onToggleGuestDjDeck = { enable ->
+                                                viewModel.setAllowGuestDjDeck(enable)
+                                            },
+                                            onOpenSpeakerSwitcher = { showSpeakerDialog = true },
+                                            onOpenSetupGuide = {
+                                                if (backStack.lastOrNull() != DeviceWizardRoute) {
+                                                    backStack.add(DeviceWizardRoute)
+                                                }
+                                            }
+                                        )
+                                    }
+
+                                    is DjDeckRoute -> NavEntry(key) {
+                                        DjMixDeckScreen(
+                                            currentTrack = currentTrack,
+                                            queue = queue,
+                                            isCrowdMuted = isCrowdMuted,
+                                            isPlaybackPaused = isPlaybackPaused,
+                                            volumeFraction = djVolumeFraction,
+                                            onRefreshVolume = { viewModel.refreshDeckVolume() },
+                                            onCrowdMuteChanged = { muted -> viewModel.setCrowdMute(muted) },
+                                            onVolumeFractionChanged = { frac, commit ->
+                                                viewModel.setDjVolumeFraction(frac, commitImmediately = commit)
+                                            },
+                                            onRewind10s = { viewModel.rewindPlayback10s() },
+                                            onTogglePlayPause = { viewModel.togglePlayPause() },
+                                            onSkipNext = { viewModel.skipToNextTrack() },
+                                            onMoveTrack = { from, to -> viewModel.moveQueueTrack(from, to) },
+                                            onPlayTrackNow = { trackId -> viewModel.playQueueTrackNow(trackId) },
+                                            onBack = {
+                                                if (backStack.size > 1) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                            },
+                                            appLanguage = appLanguage,
+                                            onOpenSpeakerSwitcher = { showSpeakerDialog = true }
+                                        )
+                                    }
+
+                                    is BillboardRoute -> NavEntry(key) {
+                                        val isCompanionMode = billboardClientState !is BillboardClientConnectionState.Disconnected
+                                        val remote = remoteBillboardSnapshot
+                                        val activeLang = if (isCompanionMode && remote != null) {
+                                            remote.appLanguage
+                                        } else {
+                                            appLanguage
+                                        }
+                                        val boardStrings = remember(activeLang) { djStrings(activeLang) }
+                                        val syncLabel = when (val cs = billboardClientState) {
+                                            is BillboardClientConnectionState.Disconnected -> null
+                                            is BillboardClientConnectionState.Connecting -> boardStrings.billboardConnectingToHost
+                                            is BillboardClientConnectionState.Connected -> boardStrings.billboardSyncedWith(cs.hostDeviceName)
+                                            is BillboardClientConnectionState.Reconnecting -> boardStrings.billboardReconnecting
+                                        }
+
+                                        BillboardScreen(
+                                            hostSettings = if (isCompanionMode && remote != null) remote.hostSettings else hostSettings,
+                                            activeSession = if (isCompanionMode) remote?.activeSession else activeSession,
+                                            currentTrack = if (isCompanionMode) remote?.currentTrack else currentTrack,
+                                            queue = if (isCompanionMode) remote?.queue.orEmpty() else queue,
+                                            earlyRequests = if (isCompanionMode) remote?.earlyRequests.orEmpty() else earlyRequests,
+                                            messages = if (isCompanionMode) remote?.messages.orEmpty() else messages,
+                                            activeSpeaker = if (isCompanionMode) remote?.activeSpeaker else activeSpeaker,
+                                            isDucked = if (isCompanionMode) remote?.isDucked ?: false else isDucked,
+                                            isSpeaking = if (isCompanionMode) remote?.isSpeaking ?: false else isSpeaking,
+                                            lastSpokenText = if (isCompanionMode) remote?.lastSpokenText else lastSpokenText,
+                                            dinnerRemainingSeconds = if (isCompanionMode) remote?.dinnerRemainingSeconds else dinnerRemainingSeconds,
+                                            wrapUpRemainingSeconds = if (isCompanionMode) remote?.wrapUpRemainingSeconds else wrapUpRemainingSeconds,
+                                            appLanguage = activeLang,
+                                            remoteSyncLabel = syncLabel,
+                                            isRemoteReconnecting = billboardClientState is BillboardClientConnectionState.Reconnecting,
+                                            isWaitingForInitialRemoteSync = isCompanionMode && remote == null,
+                                            partyEndsInMinutes = if (isCompanionMode) {
+                                                remote?.partyEndsInMinutes
+                                            } else {
+                                                val wrapSecs = wrapUpRemainingSeconds
+                                                if (wrapSecs != null) {
+                                                    ((wrapSecs + 59L) / 60L).toInt().coerceAtLeast(1)
+                                                } else {
+                                                    activeSession?.let { ssn ->
+                                                        val diff = ssn.endTimeMs - System.currentTimeMillis()
+                                                        if (diff <= 0L) 0 else ((diff + 59_999L) / 60_000L).toInt()
+                                                    }
+                                                }
+                                            },
+                                            isPartyWrappingUpSoon = if (isCompanionMode) {
+                                                remote?.isPartyWrappingUpSoon ?: false
+                                            } else {
+                                                val localSession = activeSession
+                                                localSession?.phase == com.example.dj_ms.model.PartyPhase.WRAPPING_UP ||
+                                                    (localSession != null && (localSession.endTimeMs - System.currentTimeMillis()) <= 20 * 60_000L)
+                                            },
+                                            onSubmitGuestWish = { senderKey, name, text ->
+                                                viewModel.submitBillboardWish(senderKey, name, text)
+                                            },
+                                            onExitBillboard = {
+                                                if (isCompanionMode) {
+                                                    viewModel.disconnectRemoteBillboard()
+                                                }
+                                                if (backStack.size > 1) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                            }
+                                        )
+                                    }
+
+                                    is DeviceWizardRoute -> NavEntry(key) {
+                                        DeviceSetupWizardScreen(
+                                            hostServerState = billboardHostState,
+                                            clientConnectionState = billboardClientState,
+                                            discoveredHosts = discoveredBillboardHosts,
+                                            isDiscovering = isDiscoveringBillboardHosts,
+                                            lastHostAddress = lastBillboardHostAddress,
+                                            spotifyState = spotifyState,
+                                            spotifyClientId = hostSettings.spotifyClientId,
+                                            localAudioOutput = localAudioOutput,
+                                            spotifyDevices = spotifyDevices,
+                                            isWifiConnected = isWifiConnected,
+                                            wifiLocalIp = wifiLocalIp,
+                                            appLanguage = appLanguage,
+                                            onRefreshAudioOutputs = { viewModel.refreshAudioOutputs() },
+                                            onRefreshNetworkStatus = { viewModel.refreshNetworkStatus() },
+                                            onOpenBluetoothSettings = {
+                                                val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+                                                runCatching { startActivity(intent) }
+                                            },
+                                            onOpenWifiSettings = {
+                                                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                                    Intent(Settings.Panel.ACTION_WIFI)
+                                                } else {
+                                                    Intent(Settings.ACTION_WIFI_SETTINGS)
+                                                }
+                                                runCatching { startActivity(intent) }.onFailure {
+                                                    runCatching { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+                                                }
+                                            },
+                                            onOpenSpeakersDialog = { showSpeakerDialog = true },
+                                            onConnectSpotifyOAuth = { clientId ->
+                                                coroutineScope.launch {
+                                                    val authIntent = viewModel.prepareSpotifyLoginIntent(clientId)
+                                                    if (authIntent != null) {
+                                                        runCatching { startActivity(authIntent) }
+                                                    }
+                                                }
+                                            },
+                                            onConnectSpotifyDemo = { viewModel.connectSpotifyDemo() },
+                                            onToggleHostBroadcast = { enabled ->
+                                                viewModel.setBillboardHostBroadcastEnabled(enabled)
+                                            },
+                                            onStartDiscovery = { viewModel.startBillboardHostDiscovery() },
+                                            onStopDiscovery = { viewModel.stopBillboardHostDiscovery() },
+                                            onConnectToHost = { addr ->
+                                                viewModel.connectToRemoteBillboardHost(addr)
+                                            },
+                                            onLaunchBillboard = {
+                                                if (backStack.lastOrNull() == DeviceWizardRoute) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                                if (backStack.lastOrNull() != BillboardRoute) {
+                                                    backStack.add(BillboardRoute)
+                                                }
+                                            },
+                                            onOpenLocalBillboard = {
+                                                viewModel.disconnectRemoteBillboard()
+                                                if (backStack.lastOrNull() == DeviceWizardRoute) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                                if (backStack.lastOrNull() != BillboardRoute) {
+                                                    backStack.add(BillboardRoute)
+                                                }
+                                            },
+                                            onOpenHostSetup = {
+                                                if (backStack.lastOrNull() == DeviceWizardRoute) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                                if (backStack.lastOrNull() != SetupRoute) {
+                                                    backStack.add(SetupRoute)
+                                                }
+                                            },
+                                            onFinish = {
+                                                if (backStack.size > 1) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                            }
+                                        )
+                                    }
+
+                                    else -> error("Unknown route: $key")
+                                }
+                            }
+                        )
+                    }
+
+                    if (showSpeakerDialog) {
+                        SpeakerOutputDialog(
+                            localOutput = localAudioOutput,
+                            spotifyDevices = spotifyDevices,
+                            isLoadingDevices = isLoadingDevices,
+                            appLanguage = appLanguage,
+                            onRefresh = { viewModel.refreshAudioOutputs() },
+                            onSelectSpotifyDevice = { deviceId ->
+                                viewModel.transferSpotifyToDevice(deviceId)
+                            },
+                            onOpenBluetoothSettings = {
+                                val panelIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    Intent(Settings.Panel.ACTION_VOLUME)
+                                } else {
+                                    Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+                                }
+                                runCatching { startActivity(panelIntent) }.onFailure {
+                                    runCatching { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                                }
+                            },
+                            onDismiss = { showSpeakerDialog = false }
+                        )
+                    }
+
+                    if (showBillboardLinkDialog) {
+                        BillboardLinkDialog(
+                            hostServerState = billboardHostState,
+                            discoveredHosts = discoveredBillboardHosts,
+                            isDiscovering = isDiscoveringBillboardHosts,
+                            lastHostAddress = lastBillboardHostAddress,
+                            appLanguage = appLanguage,
+                            onToggleHostBroadcast = { enabled ->
+                                viewModel.setBillboardHostBroadcastEnabled(enabled)
+                            },
+                            onStartDiscovery = { viewModel.startBillboardHostDiscovery() },
+                            onStopDiscovery = { viewModel.stopBillboardHostDiscovery() },
+                            onConnectToHost = { addr ->
+                                if (viewModel.connectToRemoteBillboardHost(addr)) {
+                                    showBillboardLinkDialog = false
+                                    if (backStack.lastOrNull() != BillboardRoute) {
+                                        backStack.add(BillboardRoute)
+                                    }
+                                }
+                            },
+                            onOpenLocalBillboard = {
+                                viewModel.disconnectRemoteBillboard()
+                                showBillboardLinkDialog = false
+                                if (backStack.lastOrNull() != BillboardRoute) {
+                                    backStack.add(BillboardRoute)
+                                }
+                            },
+                            onDismiss = { showBillboardLinkDialog = false },
+                            onOpenDeviceWizard = {
+                                showBillboardLinkDialog = false
+                                if (backStack.lastOrNull() != DeviceWizardRoute) {
+                                    backStack.add(DeviceWizardRoute)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "djms" && data.host == "spotify-callback") {
+            viewModel.handleSpotifyCallback(data)
+        }
+    }
+}
