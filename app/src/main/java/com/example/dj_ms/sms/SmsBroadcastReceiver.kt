@@ -4,10 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
-class SmsBroadcastReceiver(
-    private val onMessageReceived: (sender: String, message: String) -> Unit
-) : BroadcastReceiver() {
+class SmsBroadcastReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Telephony.Sms.Intents.SMS_RECEIVED_ACTION) {
@@ -25,9 +26,14 @@ class SmsBroadcastReceiver(
             grouped.forEach { (sender, fullBody) ->
                 val text = fullBody.toString().trim()
                 if (text.isNotEmpty()) {
-                    onMessageReceived(sender, text)
+                    _smsFlow.tryEmit(sender to text)
                 }
             }
         }
+    }
+
+    companion object {
+        private val _smsFlow = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 64)
+        val smsFlow: SharedFlow<Pair<String, String>> = _smsFlow.asSharedFlow()
     }
 }

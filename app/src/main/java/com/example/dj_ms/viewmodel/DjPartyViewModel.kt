@@ -176,7 +176,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     val currentTrack = spotifyQueueManager.currentTrack
     val spotifyError = spotifyQueueManager.lastSpotifyError
 
-    private var smsReceiver: SmsBroadcastReceiver? = null
+    private var smsCollectionJob: Job? = null
     private var dinnerTimerJob: Job? = null
     private var wrapUpWatcherJob: Job? = null
     private var partyEndWatcherJob: Job? = null
@@ -1306,17 +1306,14 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private fun updateSmsReceiverRegistration() {
         val app = getApplication<Application>()
-        // Listen as soon as Live SMS Auto-DJ is enabled (even before the party starts!)
-        // so early song requests are collected and personal "sorry I'm late" texts are flagged for the host.
         val shouldListen = _hostSettings.value.liveSmsEnabled &&
             ContextCompat.checkSelfPermission(app, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
 
-        if (shouldListen && smsReceiver == null) {
-            val receiver = SmsBroadcastReceiver { sender, message ->
-                viewModelScope.launch {
+        if (shouldListen && smsCollectionJob == null) {
+            smsCollectionJob = viewModelScope.launch {
+                SmsBroadcastReceiver.smsFlow.collect { (sender, message) ->
                     val contactName = if (_hostSettings.value.useContactsLookup) {
                         contactNameResolver.resolveContactName(sender)
                     } else {
@@ -1336,21 +1333,14 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
                     )
                 }
             }
-            val filter = IntentFilter(Telephony.Sms.Intents.SMS_RECEIVED_ACTION)
-            ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
-            smsReceiver = receiver
-        } else if (!shouldListen && smsReceiver != null) {
+        } else if (!shouldListen && smsCollectionJob != null) {
             unregisterSmsReceiver()
         }
     }
 
     private fun unregisterSmsReceiver() {
-        smsReceiver?.let { receiver ->
-            runCatching {
-                getApplication<Application>().unregisterReceiver(receiver)
-            }
-            smsReceiver = null
-        }
+        smsCollectionJob?.cancel()
+        smsCollectionJob = null
     }
 
     private fun sendSmsReplySafely(phone: String, replyText: String) {
