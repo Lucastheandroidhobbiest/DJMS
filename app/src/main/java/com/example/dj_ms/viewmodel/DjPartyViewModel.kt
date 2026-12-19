@@ -364,6 +364,14 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         sendSmsReplySafely(phone, message)
     }
 
+    fun triggerBoogieWoogieHeyDrop() {
+        viewModelScope.launch {
+            setCrowdMute(true)
+            delay(850L)
+            setCrowdMute(false)
+        }
+    }
+
     fun clearRequestHistory() {
         clarificationDialogManager.clearSession(clearMessageHistory = true, clearEarlyRequests = true)
         spotifyQueueManager.clearRequestHistory(hideCurrentRemoteQueue = true)

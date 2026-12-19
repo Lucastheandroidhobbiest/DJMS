@@ -63,9 +63,6 @@ private data object HomeRoute : NavKey
 private data object SetupRoute : NavKey
 
 @Serializable
-private data object DjDeckRoute : NavKey
-
-@Serializable
 private data object BillboardRoute : NavKey
 
 @Serializable
@@ -252,7 +249,7 @@ class MainActivity : ComponentActivity() {
                                             onResumeMusic = { viewModel.resumeMusicFromHost() },
                                             appLanguage = appLanguage,
                                             onOpenLanguagePicker = { viewModel.openLanguagePicker(forNewParty = false) },
-                                            onOpenDjDeck = { backStack.add(DjDeckRoute) },
+                                            onTriggerBoogieWoogie = { viewModel.triggerBoogieWoogieHeyDrop() },
                                             onOpenSpeakerSwitcher = { showSpeakerDialog = true },
                                             onCalloutLatestWishes = { viewModel.announceLatestRequestersOverSpeaker() },
                                             dinnerRemainingSeconds = dinnerRemainingSeconds,
@@ -385,33 +382,6 @@ class MainActivity : ComponentActivity() {
                                                     backStack.add(DeviceWizardRoute)
                                                 }
                                             }
-                                        )
-                                    }
-
-                                    is DjDeckRoute -> NavEntry(key) {
-                                        DjMixDeckScreen(
-                                            currentTrack = currentTrack,
-                                            queue = queue,
-                                            isCrowdMuted = isCrowdMuted,
-                                            isPlaybackPaused = isPlaybackPaused,
-                                            volumeFraction = djVolumeFraction,
-                                            onRefreshVolume = { viewModel.refreshDeckVolume() },
-                                            onCrowdMuteChanged = { muted -> viewModel.setCrowdMute(muted) },
-                                            onVolumeFractionChanged = { frac, commit ->
-                                                viewModel.setDjVolumeFraction(frac, commitImmediately = commit)
-                                            },
-                                            onRewind10s = { viewModel.rewindPlayback10s() },
-                                            onTogglePlayPause = { viewModel.togglePlayPause() },
-                                            onSkipNext = { viewModel.skipToNextTrack() },
-                                            onMoveTrack = { from, to -> viewModel.moveQueueTrack(from, to) },
-                                            onPlayTrackNow = { trackId -> viewModel.playQueueTrackNow(trackId) },
-                                            onBack = {
-                                                if (backStack.size > 1) {
-                                                    backStack.removeLastOrNull()
-                                                }
-                                            },
-                                            appLanguage = appLanguage,
-                                            onOpenSpeakerSwitcher = { showSpeakerDialog = true }
                                         )
                                     }
 

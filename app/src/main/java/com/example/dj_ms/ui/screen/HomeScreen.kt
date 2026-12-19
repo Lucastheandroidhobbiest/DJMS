@@ -80,7 +80,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     appLanguage: GuestLanguage = GuestLanguage.ENGLISH,
     onOpenLanguagePicker: () -> Unit = {},
-    onOpenDjDeck: () -> Unit = {},
+    onTriggerBoogieWoogie: () -> Unit = {},
     onOpenSpeakerSwitcher: () -> Unit = {},
     onCalloutLatestWishes: () -> Unit = {},
     dinnerRemainingSeconds: Long? = null,
@@ -878,9 +878,9 @@ fun HomeScreen(
                     }
                 }
 
-                // Now Playing Hero Card (tappable to open Live DJ Deck & Queue)
+                // Now Playing Hero Card
                 Card(
-                    onClick = onOpenDjDeck,
+                    onClick = onOpenSetup,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(
@@ -1034,7 +1034,7 @@ fun HomeScreen(
                         icon = Icons.AutoMirrored.Rounded.QueueMusic,
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        onClick = onOpenDjDeck,
+                        onClick = onOpenSetup,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -1073,67 +1073,65 @@ fun HomeScreen(
                     )
                 }
 
-                // Guest DJ Mix Deck & Crowd Drop Launcher (when allowed by host)
-                if (hostSettings.allowGuestDjDeck) {
-                    ElevatedCard(
-                        onClick = onOpenDjDeck,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0xFF6A1B9A), Color(0xFFFF2E93))
-                                    )
+                // Boogie Woogie — Mek Pek Auto-Hey Drop Button
+                ElevatedCard(
+                    onClick = onTriggerBoogieWoogie,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFFE65100), Color(0xFFFFB300))
                                 )
-                                .padding(horizontal = 18.dp, vertical = 16.dp)
+                            )
+                            .padding(horizontal = 18.dp, vertical = 16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color.White.copy(alpha = 0.2f),
+                                    modifier = Modifier.size(44.dp)
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = Color.White.copy(alpha = 0.2f),
-                                        modifier = Modifier.size(44.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.GraphicEq,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(26.dp)
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text(
-                                            text = s.djDeckButtonTitle,
-                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                            color = Color.White
-                                        )
-                                        Text(
-                                            text = s.djDeckButtonSub,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = Color.White.copy(alpha = 0.9f)
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Campaign,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(26.dp)
                                         )
                                     }
                                 }
-                                Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
-                                    contentDescription = null,
-                                    tint = Color.White
-                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = s.boogieWoogieTitle,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = s.boogieWoogieSub,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White.copy(alpha = 0.9f)
+                                    )
+                                }
                             }
+                            Icon(
+                                imageVector = Icons.Rounded.FlashOn,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
                         }
                     }
                 }

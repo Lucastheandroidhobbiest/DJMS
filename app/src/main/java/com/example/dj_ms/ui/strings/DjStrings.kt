@@ -217,7 +217,11 @@ data class GeneralStrings(
     val hostShortcutButtonsTitle: String = "",
     val guestListButtonTitle: String = "",
     val guestListButtonSub: String = "",
-    val mitNummerLabel: String = ""
+    val mitNummerLabel: String = "",
+    val boogieWoogieTitle: String = "",
+    val boogieWoogieSub: String = "",
+    val guestListCardTitle: String = "",
+    val guestListCardSub: String = ""
 )
 
 data class MixDeckStrings(
@@ -657,6 +661,10 @@ class DjStrings(
     val guestListButtonTitle: String get() = general.guestListButtonTitle
     val guestListButtonSub: String get() = general.guestListButtonSub
     val mitNummerLabel: String get() = general.mitNummerLabel
+    val boogieWoogieTitle: String get() = general.boogieWoogieTitle
+    val boogieWoogieSub: String get() = general.boogieWoogieSub
+    val guestListCardTitle: String get() = general.guestListCardTitle
+    val guestListCardSub: String get() = general.guestListCardSub
 }
 
 private val danishStrings = DjStrings(
@@ -881,7 +889,11 @@ private val danishStrings = DjStrings(
         hostShortcutButtonsTitle = "Værtens genvejsknapper",
         guestListButtonTitle = "Gæsteliste & SMS-godkendelse",
         guestListButtonSub = "Åbn gæsteliste og godkend indkomne SMS-beskeder",
-        mitNummerLabel = "Mit nummer:"
+        mitNummerLabel = "Mit nummer:",
+        boogieWoogieTitle = "🕺 Boogie Woogie — Mek Pek (Auto-Hey Drop)",
+        boogieWoogieSub = "Tryk for at dæmpe musikken præcist til pauserne når alle råber HEY!",
+        guestListCardTitle = "👥 Gæsteliste & SMS-godkendelse",
+        guestListCardSub = "Se indkomne gæstebeskeder og godkend sangønsker"
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Gæste-DJ Pult & Crowd Drop",
@@ -1218,7 +1230,11 @@ private val englishStrings = DjStrings(
         hostShortcutButtonsTitle = "Host's Shortcut Buttons",
         guestListButtonTitle = "Guest List & SMS Approval",
         guestListButtonSub = "Open guest list and approve incoming text messages",
-        mitNummerLabel = "My number:"
+        mitNummerLabel = "My number:",
+        boogieWoogieTitle = "🕺 Boogie Woogie — Mek Pek (Auto-Hey Drop)",
+        boogieWoogieSub = "Tap to mute music precisely for the pauses when everyone shouts HEY!",
+        guestListCardTitle = "👥 Guest List & SMS Approval",
+        guestListCardSub = "View incoming guest messages and approve song requests"
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Guest DJ Deck & Crowd Drop",
