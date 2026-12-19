@@ -213,7 +213,10 @@ data class GeneralStrings(
     val barNameFieldLabel: String = "",
     val guestListShortcutTitle: String = "",
     val guestListShortcutSub: String = "",
-    val guestApprovalSmsMessage: (String) -> String = { "" }
+    val guestApprovalSmsMessage: (String) -> String = { "" },
+    val hostShortcutButtonsTitle: String = "",
+    val guestListButtonTitle: String = "",
+    val guestListButtonSub: String = ""
 )
 
 data class MixDeckStrings(
@@ -649,6 +652,9 @@ class DjStrings(
     val guestListShortcutTitle: String get() = general.guestListShortcutTitle
     val guestListShortcutSub: String get() = general.guestListShortcutSub
     val guestApprovalSmsMessage: (String) -> String get() = general.guestApprovalSmsMessage
+    val hostShortcutButtonsTitle: String get() = general.hostShortcutButtonsTitle
+    val guestListButtonTitle: String get() = general.guestListButtonTitle
+    val guestListButtonSub: String get() = general.guestListButtonSub
 }
 
 private val danishStrings = DjStrings(
@@ -869,7 +875,10 @@ private val danishStrings = DjStrings(
         returnToSlideshowCta = "Tilbage til Storskærm",
         guestListShortcutTitle = "Gæsteliste & SMS-godkendelse",
         guestListShortcutSub = "Tryk her for at se og godkende nye gæster",
-        guestApprovalSmsMessage = { name -> "Hej $name! Værten har godkendt dig. Glæder mig til at se dig til festen! Du kan ønske sange ved at skrive 'PLAY [sang]' eller blot skrive sangnummer/titel direkte til mig. 🎶" }
+        guestApprovalSmsMessage = { name -> "Hej $name! Værten har godkendt dig. Glæder mig til at se dig til festen! Du kan ønske sange ved at skrive 'PLAY [sang]' eller blot skrive sangnummer/titel direkte til mig. 🎶" },
+        hostShortcutButtonsTitle = "Værtens genvejsknapper",
+        guestListButtonTitle = "Gæsteliste & SMS-godkendelse",
+        guestListButtonSub = "Åbn gæsteliste og godkend indkomne SMS-beskeder"
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Gæste-DJ Pult & Crowd Drop",
@@ -1202,7 +1211,10 @@ private val englishStrings = DjStrings(
         returnToSlideshowCta = "Back to Slideshow",
         guestListShortcutTitle = "Guest List & SMS Approval",
         guestListShortcutSub = "Tap here to view and approve new guests",
-        guestApprovalSmsMessage = { name -> "Hi $name! Host has approved you. Looking forward to seeing you at the party! You can request songs by texting 'PLAY [song]' or song numbers/titles directly to me. 🎶" }
+        guestApprovalSmsMessage = { name -> "Hi $name! Host has approved you. Looking forward to seeing you at the party! You can request songs by texting 'PLAY [song]' or song numbers/titles directly to me. 🎶" },
+        hostShortcutButtonsTitle = "Host's Shortcut Buttons",
+        guestListButtonTitle = "Guest List & SMS Approval",
+        guestListButtonSub = "Open guest list and approve incoming text messages"
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Guest DJ Deck & Crowd Drop",
