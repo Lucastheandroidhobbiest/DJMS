@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -81,8 +82,10 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
 
         val smallestWidthDp = resources.configuration.smallestScreenWidthDp
-        if (smallestWidthDp >= 500) {
+        val isTablet = smallestWidthDp >= 500
+        if (isTablet) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            viewModel.setTabletBillboardMode()
         }
 
         setContent {
@@ -190,7 +193,10 @@ class MainActivity : ComponentActivity() {
                         action()
                     }
 
-                    val backStack = rememberNavBackStack(HomeRoute)
+                    val configuration = LocalConfiguration.current
+                    val isTablet = configuration.smallestScreenWidthDp >= 500
+                    val initialRoute = if (isTablet) BillboardRoute else HomeRoute
+                    val backStack = rememberNavBackStack(initialRoute)
                     val coroutineScope = rememberCoroutineScope()
 
                     // Automatically switch back to Standby Home Screen once party fade-out & stop completes
@@ -259,6 +265,7 @@ class MainActivity : ComponentActivity() {
                                             onStartPartyTimeNow = { viewModel.skipDinnerToPartyTime() },
                                             hostReplyAdvisories = hostReplyAdvisories,
                                             earlyRequests = earlyRequests,
+                                            onOverrideEarlyRequest = { early -> viewModel.overrideEarlyRequest(early) },
                                             onDismissHostAdvisory = { viewModel.dismissHostAdvisory(it) },
                                             onReplyToAdvisorySms = { phone ->
                                                 val smsIntent = Intent(Intent.ACTION_SENDTO, "smsto:$phone".toUri())
@@ -436,7 +443,7 @@ class MainActivity : ComponentActivity() {
                                             appLanguage = activeLang,
                                             remoteSyncLabel = syncLabel,
                                             isRemoteReconnecting = billboardClientState is BillboardClientConnectionState.Reconnecting,
-                                            isWaitingForInitialRemoteSync = isCompanionMode && remote == null,
+                                            isWaitingForInitialRemoteSync = remote == null,
                                             partyEndsInMinutes = if (isCompanionMode) {
                                                 remote?.partyEndsInMinutes
                                             } else {
@@ -459,6 +466,14 @@ class MainActivity : ComponentActivity() {
                                             },
                                             onSubmitGuestWish = { senderKey, name, text ->
                                                 viewModel.submitBillboardWish(senderKey, name, text)
+                                            },
+                                            onAnnounceWaiting = {
+                                                viewModel.announceCompanionWaiting()
+                                            },
+                                            onOpenSetupGuide = {
+                                                if (backStack.lastOrNull() != DeviceWizardRoute) {
+                                                    backStack.add(DeviceWizardRoute)
+                                                }
                                             },
                                             onExitBillboard = {
                                                 if (isCompanionMode) {

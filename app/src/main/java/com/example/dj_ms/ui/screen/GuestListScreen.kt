@@ -30,6 +30,7 @@ fun GuestListScreen(
     modifier: Modifier = Modifier
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
+    var manualInput by remember { mutableStateOf("") }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -59,6 +60,58 @@ fun GuestListScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            // Manual Permit Input Card
+            item {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = if (appLanguage == GuestLanguage.DANISH) "Godkend nyt telefonnummer / gæst" else "Permit new phone number / guest",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = manualInput,
+                                onValueChange = { manualInput = it },
+                                placeholder = {
+                                    Text(if (appLanguage == GuestLanguage.DANISH) "Tlf.nr. eller navn..." else "Phone nr. or name...")
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    val input = manualInput.trim()
+                                    if (input.isNotBlank() && input !in hostSettings.confirmedGuests) {
+                                        val updated = hostSettings.confirmedGuests + input
+                                        onUpdateSettings(hostSettings.copy(confirmedGuests = updated))
+                                        onSendSmsReply(input, s.guestApprovalSmsMessage(input))
+                                        manualInput = ""
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                            ) {
+                                Text(s.addGuestAction, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                            }
+                        }
+                    }
+                }
             }
 
             // Confirmed Guests Section

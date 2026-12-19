@@ -72,6 +72,8 @@ class HostPreferencesRepository(private val context: Context) {
         val BILLBOARD_SHOW_SHOUTOUT = booleanPreferencesKey("billboard_show_shoutout")
         val BILLBOARD_SHOW_BAR = booleanPreferencesKey("billboard_show_bar")
         val BILLBOARD_ALLOW_WALK_UP_WISHES = booleanPreferencesKey("billboard_allow_walk_up_wishes")
+        val BILLBOARD_SHOW_ATTENTION_SMS = booleanPreferencesKey("billboard_show_attention_sms")
+        val BILLBOARD_SHOW_DRINK_TOAST = booleanPreferencesKey("billboard_show_drink_toast")
 
         val SPOTIFY_ACCESS_TOKEN = stringPreferencesKey("spotify_access_token")
         val SPOTIFY_REFRESH_TOKEN = stringPreferencesKey("spotify_refresh_token")
@@ -127,7 +129,9 @@ class HostPreferencesRepository(private val context: Context) {
             billboardShowHostNumber = prefs[Keys.BILLBOARD_SHOW_HOST_NUMBER] ?: defaults.billboardShowHostNumber,
             billboardShowShoutout = prefs[Keys.BILLBOARD_SHOW_SHOUTOUT] ?: defaults.billboardShowShoutout,
             billboardShowBar = prefs[Keys.BILLBOARD_SHOW_BAR] ?: defaults.billboardShowBar,
-            billboardAllowWalkUpWishes = prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] ?: defaults.billboardAllowWalkUpWishes
+            billboardAllowWalkUpWishes = prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] ?: defaults.billboardAllowWalkUpWishes,
+            billboardShowAttentionSms = prefs[Keys.BILLBOARD_SHOW_ATTENTION_SMS] ?: defaults.billboardShowAttentionSms,
+            billboardShowDrinkToast = prefs[Keys.BILLBOARD_SHOW_DRINK_TOAST] ?: defaults.billboardShowDrinkToast
         )
     }
 
@@ -177,6 +181,8 @@ class HostPreferencesRepository(private val context: Context) {
             prefs[Keys.BILLBOARD_SHOW_SHOUTOUT] = settings.billboardShowShoutout
             prefs[Keys.BILLBOARD_SHOW_BAR] = settings.billboardShowBar
             prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] = settings.billboardAllowWalkUpWishes
+            prefs[Keys.BILLBOARD_SHOW_ATTENTION_SMS] = settings.billboardShowAttentionSms
+            prefs[Keys.BILLBOARD_SHOW_DRINK_TOAST] = settings.billboardShowDrinkToast
         }
     }
 

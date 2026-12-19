@@ -925,6 +925,20 @@ fun HostDashboardScreen(
                             onUpdateSettings(hostSettings.copy(billboardAllowWalkUpWishes = it))
                         }
                     )
+                    BillboardControlSwitchRow(
+                        label = s.billboardToggleAttentionSms,
+                        checked = hostSettings.billboardShowAttentionSms,
+                        onCheckedChange = {
+                            onUpdateSettings(hostSettings.copy(billboardShowAttentionSms = it))
+                        }
+                    )
+                    BillboardControlSwitchRow(
+                        label = s.billboardToggleDrinkToast,
+                        checked = hostSettings.billboardShowDrinkToast,
+                        onCheckedChange = {
+                            onUpdateSettings(hostSettings.copy(billboardShowDrinkToast = it))
+                        }
+                    )
                 }
             }
 

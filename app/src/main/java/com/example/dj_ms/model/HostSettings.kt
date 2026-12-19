@@ -54,6 +54,8 @@ data class HostSettings(
     val billboardShowShoutout: Boolean = true,
     val billboardShowBar: Boolean = true,
     val billboardAllowWalkUpWishes: Boolean = true,
+    val billboardShowAttentionSms: Boolean = true,
+    val billboardShowDrinkToast: Boolean = true,
     val autoAcceptQueue: Boolean = true,
     val maxQueuePerGuest: Int = 3
 )

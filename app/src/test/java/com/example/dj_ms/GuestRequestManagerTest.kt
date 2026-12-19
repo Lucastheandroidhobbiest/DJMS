@@ -60,6 +60,30 @@ class GuestRequestManagerTest {
     }
 
     @Test
+    fun testPoliteAndConversationalQuestionSongRequests() {
+        val q1 = manager.parseMessage("Can you play Sweet Caroline?")
+        assertEquals(GuestCommandType.SONG_REQUEST, q1.type)
+        assertEquals("Sweet Caroline", q1.payload)
+
+        val q2 = manager.parseMessage("Could you put on ABBA for us?")
+        assertEquals(GuestCommandType.SONG_REQUEST, q2.type)
+        assertEquals("ABBA", q2.payload)
+
+        val q3 = manager.parseMessage("Play Kim Larsen?")
+        assertEquals(GuestCommandType.SONG_REQUEST, q3.type)
+        assertEquals("Kim Larsen", q3.payload)
+
+        val daQ1 = manager.parseMessage("Kan du spille Papirsklip af Kim Larsen?")
+        assertEquals(GuestCommandType.SONG_REQUEST, daQ1.type)
+        assertEquals("Papirsklip af Kim Larsen", daQ1.payload)
+        assertEquals(GuestLanguage.DANISH, daQ1.language)
+
+        val daQ2 = manager.parseMessage("Må jeg ønske Dancing Queen?")
+        assertEquals(GuestCommandType.SONG_REQUEST, daQ2.type)
+        assertEquals("Dancing Queen", daQ2.payload)
+    }
+
+    @Test
     fun testParseSpeakAndDoneCommandsEnglishAndDanish() {
         assertEquals(GuestCommandType.SPEAK, manager.parseMessage("SPEAK").type)
         assertEquals(GuestCommandType.SPEAK, manager.parseMessage("mic").type)
@@ -116,5 +140,50 @@ class GuestRequestManagerTest {
 
         val omw = manager.parseMessage("On my way! Where can I park?")
         assertEquals(GuestCommandType.PERSONAL_MESSAGE, omw.type)
+    }
+
+    @Test
+    fun testMultiSuffixPoliteTrimming() {
+        val req1 = manager.parseMessage("Can you play Sweet Caroline for us please?")
+        assertEquals(GuestCommandType.SONG_REQUEST, req1.type)
+        assertEquals("Sweet Caroline", req1.payload)
+
+        val req2 = manager.parseMessage("Kan du spille Papirsklip tak gerne?")
+        assertEquals(GuestCommandType.SONG_REQUEST, req2.type)
+        assertEquals("Papirsklip", req2.payload)
+        assertEquals(GuestLanguage.DANISH, req2.language)
+    }
+
+    @Test
+    fun testPoliteShoutoutAndCommandParsing() {
+        val daShout = manager.parseMessage("Hvad med en hilsen til Sarah?")
+        assertEquals(GuestCommandType.SHOUTOUT, daShout.type)
+        assertEquals("til Sarah", daShout.payload)
+        assertEquals(GuestLanguage.DANISH, daShout.language)
+
+        val enShout = manager.parseMessage("Can you play a shoutout for Alex?")
+        assertEquals(GuestCommandType.SHOUTOUT, enShout.type)
+        assertEquals("for Alex", enShout.payload)
+        assertEquals(GuestLanguage.ENGLISH, enShout.language)
+    }
+
+    @Test
+    fun testInterrogativeQuestionsNotMisclassifiedAsSongRequests() {
+        val q1 = manager.parseMessage("Where is the DJ?")
+        assertEquals(GuestCommandType.PERSONAL_MESSAGE, q1.type)
+
+        val q2 = manager.parseMessage("What song is playing next?")
+        assertEquals(GuestCommandType.PERSONAL_MESSAGE, q2.type)
+
+        val q3 = manager.parseMessage("Hvornår slutter musikken?")
+        assertEquals(GuestCommandType.PERSONAL_MESSAGE, q3.type)
+
+        val song1 = manager.parseMessage("Sweet Caroline?")
+        assertEquals(GuestCommandType.SONG_REQUEST, song1.type)
+        assertEquals("Sweet Caroline", song1.payload)
+
+        val song2 = manager.parseMessage("Play Dancing Queen?")
+        assertEquals(GuestCommandType.SONG_REQUEST, song2.type)
+        assertEquals("Dancing Queen", song2.payload)
     }
 }

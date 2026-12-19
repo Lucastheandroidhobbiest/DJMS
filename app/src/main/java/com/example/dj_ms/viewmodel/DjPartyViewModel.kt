@@ -23,6 +23,7 @@ import com.example.dj_ms.data.HostPreferencesRepository
 import com.example.dj_ms.data.StoredSpotifyAuth
 import com.example.dj_ms.manager.ClarificationDialogManager
 import com.example.dj_ms.model.ActiveSpeaker
+import com.example.dj_ms.model.EarlySongRequest
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.HostSettings
 import com.example.dj_ms.model.LocalAudioOutputInfo
@@ -387,6 +388,10 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         _appLanguage.value = language
         _showLanguagePicker.value = false
         _isPreparingNewPartyPrompt.value = false
+    }
+
+    fun setTabletBillboardMode() {
+        _showLanguagePicker.value = false
     }
 
     fun openLanguagePicker(forNewParty: Boolean = false) {
@@ -947,7 +952,8 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
         // 2. Automatically play/queue any early song requests that texted in before party time!
         val flushedEarlyCount = clarificationDialogManager.flushEarlyRequestsIntoLiveQueue(
-            hasWelcomingSoundtrack = hasWelcome
+            hasWelcomingSoundtrack = hasWelcome,
+            onSendSmsReply = { phone, replyText -> sendSmsReplySafely(phone, replyText) }
         )
         if (!hasWelcome && flushedEarlyCount == 0) {
             spotifyQueueManager.syncWithSpotify()
@@ -984,12 +990,36 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun overrideEarlyRequest(early: EarlySongRequest, playNow: Boolean = true) {
+        viewModelScope.launch {
+            clarificationDialogManager.overrideEarlyRequest(
+                early = early,
+                playNow = playNow,
+                onSendSmsReply = { phone, replyText -> sendSmsReplySafely(phone, replyText) }
+            )
+            syncSessionMetadata()
+        }
+    }
+
     fun announceKeyCommands() {
         val phone = _hostSettings.value.hostPhoneNumber
         viewModelScope.launch {
             duckingManager.acquireDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
             try {
                 ttsManager.announceCommands(phone, _appLanguage.value)
+            } finally {
+                duckingManager.releaseDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
+            }
+        }
+    }
+
+    fun announceCompanionWaiting() {
+        viewModelScope.launch {
+            duckingManager.acquireDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
+            try {
+                ttsManager.speak("Fremviser parat til parring med mobilapp", GuestLanguage.DANISH)
+                kotlinx.coroutines.delay(800L)
+                ttsManager.speak("Viewer ready for pairing with mobile app", GuestLanguage.ENGLISH)
             } finally {
                 duckingManager.releaseDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
             }

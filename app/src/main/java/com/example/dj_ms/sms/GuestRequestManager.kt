@@ -49,6 +49,27 @@ class GuestRequestManager {
             "hilsen ", "hils ", "råb ", "raab ", "sig ", "annoncer "
         )
 
+        // Conversational & polite question prefixes that wrap song requests
+        private val POLITE_QUESTION_PREFIXES = listOf(
+            // English
+            "can you play ", "could you play ", "can you put on ", "could you put on ",
+            "can i request ", "could i request ", "can we get ", "could we get ",
+            "can you queue ", "could you queue ", "can we hear ", "could we hear ",
+            "would you play ", "would you put on ", "please play ", "please put on ",
+            "can u play ", "could u play ", "wanna hear ", "want to hear ",
+            "can i have ", "could i have ", "can we have ", "could we have ",
+            // Danish
+            "kan du spille ", "kan du afspille ", "kan du sætte ", "kan du saette ",
+            "kan i spille ", "kan i afspille ", "kan vi få ", "kan vi faa ",
+            "må jeg ønske ", "maa jeg oenske ", "må vi ønske ", "maa vi oenske ",
+            "vil du spille ", "vil du afspille ", "vil du sætte ", "vil du saette ",
+            "hvad med ", "spil gerne "
+        )
+
+        private val POLITE_QUESTION_SUFFIXES = listOf(
+            " please", " for us", " for me", " thanks", " thx", " tak", " gerne", " takk"
+        )
+
         // Language-neutral tokens that preserve the guest's remembered language
         private val NEUTRAL_YES_WORDS = setOf("ok", "okay")
         private val NEUTRAL_NO_WORDS = setOf("stop")
@@ -74,7 +95,7 @@ class GuestRequestManager {
             "late to", "late tonight", "on my way", "on our way", "omw", "stuck in traffic",
             "traffic", "delayed", "delay", "missed the bus", "missed the train",
             "undskyld", "beklager", "forsinket", "lidt sent", "kommer sent", "kommer senere",
-            "på vej", "paa vej", "trafik", "kø på motorvejen"
+            "på vej", "paa vej", "kø på motorvejen"
         )
 
         private val QUESTION_WORDS = setOf(
@@ -83,8 +104,8 @@ class GuestRequestManager {
         )
 
         private val PERSONAL_SINGLE_WORDS = setOf(
-            "sorry", "omw", "traffic", "delayed", "arriving", "sick",
-            "undskyld", "beklager", "forsinket", "trafik", "parkering", "syg"
+            "sorry", "omw", "delayed", "arriving", "sick",
+            "undskyld", "beklager", "forsinket", "parkering", "syg"
         )
 
         private val DJ_INTENT_HINT_WORDS = setOf(
@@ -113,6 +134,23 @@ class GuestRequestManager {
                 .split(Regex("[^a-zæøå0-9']+"))
                 .filter { it.isNotBlank() }
             return words.any { it in DJ_INTENT_HINT_WORDS }
+        }
+
+        private fun cleanPolitePayload(rawPayload: String): String {
+            var text = rawPayload.trim().replace(Regex("[!.,?]+$"), "").trim()
+            var changed = true
+            while (changed) {
+                changed = false
+                val lower = text.lowercase(Locale.ROOT)
+                for (suffix in POLITE_QUESTION_SUFFIXES) {
+                    if (lower.endsWith(suffix)) {
+                        text = text.dropLast(suffix.length).trim()
+                        changed = true
+                        break
+                    }
+                }
+            }
+            return text.replace(Regex("[!.,?]+$"), "").trim()
         }
     }
 
@@ -146,6 +184,23 @@ class GuestRequestManager {
 
         if (normalized.isEmpty()) {
             return GuestCommand(GuestCommandType.UNCLEAR, "", fallbackLanguage, isLanguageExplicit = false)
+        }
+
+        val (detectedLang, explicit) = detectLanguage(trimmed, fallbackLanguage)
+
+        // Check if message starts with a polite question wrapper (e.g. "Can you play Sweet Caroline?")
+        val politePrefix = POLITE_QUESTION_PREFIXES.firstOrNull { normalized.startsWith(it) }
+        if (politePrefix != null) {
+            val rawPayload = trimmed.drop(politePrefix.length)
+            val cleaned = cleanPolitePayload(rawPayload)
+            if (cleaned.isNotBlank()) {
+                val candidateText = cleaned.replace(Regex("^(a|an|en|et)\\s+", RegexOption.IGNORE_CASE), "").trim()
+                val parsedCandidate = parseMessage(candidateText, fallbackLanguage = detectedLang)
+                if (parsedCandidate.type in setOf(GuestCommandType.SHOUTOUT, GuestCommandType.SPEAK, GuestCommandType.DONE_SPEAKING, GuestCommandType.QUEUE_STATUS, GuestCommandType.HELP)) {
+                    return parsedCandidate
+                }
+                return GuestCommand(GuestCommandType.SONG_REQUEST, cleaned, detectedLang, explicit)
+            }
         }
 
         return when {
@@ -194,7 +249,8 @@ class GuestRequestManager {
                 // Danish song request prefixes
                 val daSongPrefix = DA_SONG_PREFIXES.firstOrNull { normalized.startsWith(it) }
                 if (daSongPrefix != null) {
-                    val payload = trimmed.drop(daSongPrefix.length).trim()
+                    val rawPayload = trimmed.drop(daSongPrefix.length)
+                    val payload = cleanPolitePayload(rawPayload)
                     return if (payload.isNotEmpty()) {
                         GuestCommand(GuestCommandType.SONG_REQUEST, payload, GuestLanguage.DANISH, true)
                     } else {
@@ -205,7 +261,8 @@ class GuestRequestManager {
                 // English song request prefixes
                 val enSongPrefix = EN_SONG_PREFIXES.firstOrNull { normalized.startsWith(it) }
                 if (enSongPrefix != null) {
-                    val payload = trimmed.drop(enSongPrefix.length).trim()
+                    val rawPayload = trimmed.drop(enSongPrefix.length)
+                    val payload = cleanPolitePayload(rawPayload)
                     return if (payload.isNotEmpty()) {
                         GuestCommand(GuestCommandType.SONG_REQUEST, payload, GuestLanguage.ENGLISH, true)
                     } else {
@@ -241,18 +298,25 @@ class GuestRequestManager {
                 }
 
                 // Detect personal / late texts -> ignore & advise host
-                val (detectedLang, explicit) = detectLanguage(trimmed, fallbackLanguage)
                 if (looksLikePersonalOrLateMessage(normalized)) {
                     return GuestCommand(GuestCommandType.PERSONAL_MESSAGE, trimmed, detectedLang, explicit)
                 }
 
-                // Questions or logistics -> personal message advisory
+                // Questions or logistics -> check if it's a song request ending with '?' (e.g. "Play Sweet Caroline?")
                 if (looksLikeQuestionOrLogistics(normalized)) {
+                    val words = normalized.split(Regex("[^a-zæøå0-9']+")).filter { it.isNotBlank() }
+                    val hasInterrogative = words.any { it in QUESTION_WORDS }
+                    if (!hasInterrogative && looksLikeDjRelatedQuestion(normalized)) {
+                        val cleaned = cleanPolitePayload(trimmed)
+                        if (cleaned.isNotBlank()) {
+                            return GuestCommand(GuestCommandType.SONG_REQUEST, cleaned, detectedLang, explicit)
+                        }
+                    }
                     return GuestCommand(GuestCommandType.PERSONAL_MESSAGE, trimmed, detectedLang, explicit)
                 }
 
                 // General free-form text without prefix (song titles, artist names like "Kim Larsen", "Uptown Funk") -> direct SONG_REQUEST!
-                GuestCommand(GuestCommandType.SONG_REQUEST, trimmed, detectedLang, explicit)
+                GuestCommand(GuestCommandType.SONG_REQUEST, cleanPolitePayload(trimmed), detectedLang, explicit)
             }
         }
     }

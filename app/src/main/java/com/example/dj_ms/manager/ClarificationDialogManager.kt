@@ -105,7 +105,10 @@ class ClarificationDialogManager(
      * Greater Party Time starts. If no Welcoming Soundtrack is playing, starts the very
      * first early request immediately and queues the rest right behind it!
      */
-    suspend fun flushEarlyRequestsIntoLiveQueue(hasWelcomingSoundtrack: Boolean): Int {
+    suspend fun flushEarlyRequestsIntoLiveQueue(
+        hasWelcomingSoundtrack: Boolean,
+        onSendSmsReply: ((phone: String, replyText: String) -> Unit)? = null
+    ): Int {
         val pending = _earlyRequests.value
         if (pending.isEmpty()) return 0
         _earlyRequests.value = emptyList()
@@ -116,8 +119,39 @@ class ClarificationDialogManager(
             } else {
                 spotifyQueueManager.enqueueTrack(early.track, early.guestName)
             }
+            if (onSendSmsReply != null && early.senderPhone.isNotBlank() && !early.senderPhone.startsWith("kiosk:")) {
+                val lang = getLanguageForSender(early.senderPhone)
+                val reply = if (lang == GuestLanguage.DANISH) {
+                    "Hej ${early.guestName}! Den planlagte fest er nu startet! Din sang '${early.track.title}' af ${early.track.artist} er sat i køen nu! 🎶"
+                } else {
+                    "Hi ${early.guestName}! The scheduled party has begun! Your song '${early.track.title}' by ${early.track.artist} is now queued for playback! 🎶"
+                }
+                onSendSmsReply(early.senderPhone, reply)
+            }
         }
         return pending.size
+    }
+
+    suspend fun overrideEarlyRequest(
+        early: EarlySongRequest,
+        playNow: Boolean = true,
+        onSendSmsReply: ((phone: String, replyText: String) -> Unit)? = null
+    ) {
+        _earlyRequests.update { list -> list.filterNot { it.senderPhone == early.senderPhone && it.track.id == early.track.id } }
+        if (playNow) {
+            spotifyQueueManager.playTrackNow(early.track, early.guestName)
+        } else {
+            spotifyQueueManager.enqueueTrack(early.track, early.guestName)
+        }
+        if (onSendSmsReply != null && early.senderPhone.isNotBlank() && !early.senderPhone.startsWith("kiosk:")) {
+            val lang = getLanguageForSender(early.senderPhone)
+            val reply = if (lang == GuestLanguage.DANISH) {
+                "Hej ${early.guestName}! Værten har valgt at afspille dit ønske '${early.track.title}' af ${early.track.artist} med det samme! 🎶"
+            } else {
+                "Hi ${early.guestName}! The host has immediately overridden to play your song '${early.track.title}' by ${early.track.artist} right now! 🎶"
+            }
+            onSendSmsReply(early.senderPhone, reply)
+        }
     }
 
     fun buildPartyRecap(
@@ -329,7 +363,9 @@ class ClarificationDialogManager(
                 command = resolvedCommand,
                 lang = lang,
                 onSendSmsReply = onSendSmsReply,
-                isPrePartyOrDinner = isPrePartyOrDinner
+                isPrePartyOrDinner = isPrePartyOrDinner,
+                partyEndsInMinutes = partyEndsInMinutes,
+                isPartyWrappingUp = isPartyWrappingUp
             )
             return
         }
@@ -484,7 +520,9 @@ class ClarificationDialogManager(
         command: GuestCommand,
         lang: GuestLanguage,
         onSendSmsReply: (phone: String, replyText: String) -> Unit,
-        isPrePartyOrDinner: Boolean = false
+        isPrePartyOrDinner: Boolean = false,
+        partyEndsInMinutes: Int? = null,
+        isPartyWrappingUp: Boolean = false
     ) {
         when (state) {
             is ClarificationState.AwaitingSongConfirmation -> {
@@ -492,7 +530,7 @@ class ClarificationDialogManager(
                     GuestCommandType.YES -> {
                         pendingStates.remove(senderPhone)
                         enqueueAndAnnounce(
-                            messageId, senderPhone, guestName, rawText, command, state.candidate, lang, onSendSmsReply, isPrePartyOrDinner
+                            messageId, senderPhone, guestName, rawText, command, state.candidate, lang, onSendSmsReply, isPrePartyOrDinner, partyEndsInMinutes, isPartyWrappingUp
                         )
                     }
                     GuestCommandType.NO -> {
@@ -542,7 +580,7 @@ class ClarificationDialogManager(
                     else -> {
                         pendingStates.remove(senderPhone)
                         val query = if (command.type == GuestCommandType.SONG_REQUEST) command.payload else rawText.trim()
-                        handleSongSearch(messageId, senderPhone, guestName, rawText, command, query, lang, onSendSmsReply, isPrePartyOrDinner)
+                        handleSongSearch(messageId, senderPhone, guestName, rawText, command, query, lang, onSendSmsReply, isPrePartyOrDinner, partyEndsInMinutes, isPartyWrappingUp)
                     }
                 }
             }
@@ -559,7 +597,7 @@ class ClarificationDialogManager(
                     addMessageLog(messageId, senderPhone, guestName, rawText, command, RequestStatus.REJECTED, reply)
                 } else {
                     val query = if (command.type == GuestCommandType.SONG_REQUEST) command.payload else rawText.trim()
-                    handleSongSearch(messageId, senderPhone, guestName, rawText, command, query, lang, onSendSmsReply, isPrePartyOrDinner)
+                    handleSongSearch(messageId, senderPhone, guestName, rawText, command, query, lang, onSendSmsReply, isPrePartyOrDinner, partyEndsInMinutes, isPartyWrappingUp)
                 }
             }
 
@@ -576,7 +614,7 @@ class ClarificationDialogManager(
                         when (candidateSearch) {
                             is TrackSearchResult.ExactMatch -> {
                                 enqueueAndAnnounce(
-                                    messageId, senderPhone, guestName, rawText, command, candidateSearch.track, lang, onSendSmsReply, isPrePartyOrDinner
+                                    messageId, senderPhone, guestName, rawText, command, candidateSearch.track, lang, onSendSmsReply, isPrePartyOrDinner, partyEndsInMinutes, isPartyWrappingUp
                                 )
                             }
                             is TrackSearchResult.NeedsConfirmation -> {
@@ -613,7 +651,7 @@ class ClarificationDialogManager(
                     }
                     GuestCommandType.SONG_REQUEST -> {
                         pendingStates.remove(senderPhone)
-                        handleSongSearch(messageId, senderPhone, guestName, rawText, command, command.payload, lang, onSendSmsReply, isPrePartyOrDinner)
+                        handleSongSearch(messageId, senderPhone, guestName, rawText, command, command.payload, lang, onSendSmsReply, isPrePartyOrDinner, partyEndsInMinutes, isPartyWrappingUp)
                     }
                     else -> {
                         val reply = if (lang == GuestLanguage.DANISH) {
@@ -631,7 +669,7 @@ class ClarificationDialogManager(
                 when (command.type) {
                     GuestCommandType.YES -> {
                         pendingStates.remove(senderPhone)
-                        handleStartSpeaking(messageId, senderPhone, guestName, rawText, command, lang, onSendSmsReply)
+                        handleStartSpeaking(messageId, senderPhone, guestName, rawText, command, lang, onSendSmsReply, partyEndsInMinutes, isPartyWrappingUp)
                     }
                     GuestCommandType.NO -> {
                         pendingStates[senderPhone] = ClarificationState.AwaitingIntentShoutout
@@ -737,14 +775,30 @@ class ClarificationDialogManager(
                 )
             }
             is TrackSearchResult.NeedsConfirmation -> {
-                pendingStates[senderPhone] = ClarificationState.AwaitingSongConfirmation(result.candidate)
-                val reply = if (lang == GuestLanguage.DANISH) {
-                    "Mente du '${result.candidate.title}' af ${result.candidate.artist}? Svar JA eller NEJ."
+                if (isPrePartyOrDinner) {
+                    enqueueAndAnnounce(
+                        messageId = messageId,
+                        senderPhone = senderPhone,
+                        guestName = guestName,
+                        rawText = rawText,
+                        command = command,
+                        track = result.candidate,
+                        lang = lang,
+                        onSendSmsReply = onSendSmsReply,
+                        isPrePartyOrDinner = isPrePartyOrDinner,
+                        partyEndsInMinutes = partyEndsInMinutes,
+                        isPartyWrappingUp = isPartyWrappingUp
+                    )
                 } else {
-                    "Did you mean '${result.candidate.title}' by ${result.candidate.artist}? Reply YES or NO."
+                    pendingStates[senderPhone] = ClarificationState.AwaitingSongConfirmation(result.candidate)
+                    val reply = if (lang == GuestLanguage.DANISH) {
+                        "Mente du '${result.candidate.title}' af ${result.candidate.artist}? Svar JA eller NEJ."
+                    } else {
+                        "Did you mean '${result.candidate.title}' by ${result.candidate.artist}? Reply YES or NO."
+                    }
+                    onSendSmsReply(senderPhone, reply)
+                    addMessageLog(messageId, senderPhone, guestName, rawText, command, RequestStatus.CLARIFYING, reply)
                 }
-                onSendSmsReply(senderPhone, reply)
-                addMessageLog(messageId, senderPhone, guestName, rawText, command, RequestStatus.CLARIFYING, reply)
             }
             TrackSearchResult.NotFound -> {
                 pendingStates[senderPhone] = ClarificationState.AwaitingRetrySongConfirm
@@ -795,14 +849,14 @@ class ClarificationDialogManager(
                 } else {
                     "Velkommen til festen, $guestName!"
                 }
-                "$greet Modtaget! Jeg har sat '${track.title}' af ${track.artist} klar som #$linePos til når den store fest starter!"
+                "$greet Mange tak for dit ønske! '${track.title}' af ${track.artist} er gemt (#$linePos i køen) og afspilles så snart den planlagte fest starter, eller hvis værten afspiller den før! 🎶"
             } else {
                 val greet = if (returning) {
                     "Welcome back, $guestName (wish #$wishCount)!"
                 } else {
                     "Welcome to the party, $guestName!"
                 }
-                "$greet Got your early wish! '${track.title}' by ${track.artist} is lined up (#$linePos) to kick off the greater party!"
+                "$greet Thanks for your wish! '${track.title}' by ${track.artist} is saved (#$linePos in line) and will be played as soon as the scheduled party begins, or if the host immediately overrides! 🎶"
             }
             onSendSmsReply(senderPhone, reply)
             addMessageLog(messageId, senderPhone, guestName, rawText, command, RequestStatus.QUEUED, reply)

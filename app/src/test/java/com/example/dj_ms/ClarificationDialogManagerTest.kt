@@ -452,15 +452,24 @@ class ClarificationDialogManagerTest {
         )
         assertEquals(2, dialog.earlyRequests.value.size)
         assertEquals(4, sentSmsReplies.size)
+        assertTrue(sentSmsReplies[2].second.contains("scheduled party begins") || sentSmsReplies[2].second.contains("host immediately overrides"))
+        assertTrue(sentSmsReplies[3].second.contains("planlagte fest starter") || sentSmsReplies[3].second.contains("værten afspiller den før"))
         assertTrue(speaker.spokenHistory.isEmpty())
 
-        // 4. Greater Party Time begins -> early requests flush right into live playback & queue!
-        val flushed = dialog.flushEarlyRequestsIntoLiveQueue(hasWelcomingSoundtrack = false)
+        // 4. Greater Party Time begins -> early requests flush right into live playback & queue, sending notifications!
+        val flushedSmsList = mutableListOf<Pair<String, String>>()
+        val flushed = dialog.flushEarlyRequestsIntoLiveQueue(
+            hasWelcomingSoundtrack = false,
+            onSendSmsReply = { p, r -> flushedSmsList.add(p to r) }
+        )
         assertEquals(2, flushed)
         assertTrue(dialog.earlyRequests.value.isEmpty())
         assertEquals("Uptown Funk", queueManager.currentTrack.value?.title)
         assertEquals(1, queueManager.queue.value.size)
         assertEquals("Levels", queueManager.queue.value.first().title)
+        assertEquals(2, flushedSmsList.size)
+        assertTrue(flushedSmsList.any { it.second.contains("Uptown Funk") })
+        assertTrue(flushedSmsList.any { it.second.contains("Levels") })
 
         // 5. Planned dinner start/end window helper formats cleanly
         assertEquals("18:30 – 20:30 (2h)", DjPartyViewModel.formatDinnerWindowLabel("18:30", "20:30"))

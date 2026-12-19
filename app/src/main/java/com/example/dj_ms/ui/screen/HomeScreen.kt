@@ -87,6 +87,7 @@ fun HomeScreen(
     onStartPartyTimeNow: () -> Unit = {},
     hostReplyAdvisories: List<HostReplyAdvisory> = emptyList(),
     earlyRequests: List<EarlySongRequest> = emptyList(),
+    onOverrideEarlyRequest: (EarlySongRequest) -> Unit = {},
     onDismissHostAdvisory: (String) -> Unit = {},
     onReplyToAdvisorySms: (String) -> Unit = {},
     wrapUpRemainingSeconds: Long? = null,
@@ -410,7 +411,7 @@ fun HomeScreen(
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -426,13 +427,32 @@ fun HomeScreen(
                                     color = Color(0xFF13823D)
                                 )
                             }
-                            Text(
-                                text = earlyRequests.take(3).joinToString(" • ") { "${it.track.title} (${it.guestName})" },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            earlyRequests.forEach { early ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "${early.track.title} — ${early.track.artist} (${early.guestName})",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    TextButton(
+                                        onClick = { onOverrideEarlyRequest(early) },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            if (appLanguage == GuestLanguage.DANISH) "Afspil nu (Vært-override)" else "Play Now (Host Override)",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = Color(0xFF13823D)
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

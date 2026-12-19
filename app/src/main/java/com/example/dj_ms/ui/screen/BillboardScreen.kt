@@ -84,7 +84,9 @@ private enum class BillboardSlide {
     EVENT_SCHEDULE,
     BAR_MENU,
     TEXT_TO_REQUEST,
-    LATEST_SHOUTOUT
+    LATEST_SHOUTOUT,
+    ATTENTION_SMS_REQUEST,
+    DRINK_TOAST_REMINDER
 }
 
 @Composable
@@ -109,10 +111,18 @@ fun BillboardScreen(
     isRemoteReconnecting: Boolean = false,
     isWaitingForInitialRemoteSync: Boolean = false,
     partyEndsInMinutes: Int? = null,
-    isPartyWrappingUpSoon: Boolean = false
+    isPartyWrappingUpSoon: Boolean = false,
+    onAnnounceWaiting: () -> Unit = {},
+    onOpenSetupGuide: () -> Unit = {}
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
     val context = LocalContext.current
+
+    LaunchedEffect(isWaitingForInitialRemoteSync) {
+        if (isWaitingForInitialRemoteSync) {
+            onAnnounceWaiting()
+        }
+    }
 
     // Keep the tablet/phone screen awake while running as a live Event Billboard
     DisposableEffect(context) {
@@ -165,6 +175,8 @@ fun BillboardScreen(
         hostSettings.billboardShowHostNumber,
         hostSettings.billboardAllowWalkUpWishes,
         hostSettings.billboardShowShoutout,
+        hostSettings.billboardShowAttentionSms,
+        hostSettings.billboardShowDrinkToast,
         latestShoutout
     ) {
         buildList {
@@ -177,11 +189,17 @@ fun BillboardScreen(
             if (hostSettings.billboardShowBar && hostSettings.barItems.isNotEmpty()) {
                 add(BillboardSlide.BAR_MENU)
             }
+            if (hostSettings.billboardShowAttentionSms && (hostSettings.billboardShowHostNumber || hostSettings.billboardAllowWalkUpWishes)) {
+                add(BillboardSlide.ATTENTION_SMS_REQUEST)
+            }
             if (hostSettings.billboardShowHostNumber || hostSettings.billboardAllowWalkUpWishes) {
                 add(BillboardSlide.TEXT_TO_REQUEST)
             }
             if (hostSettings.billboardShowShoutout && latestShoutout != null) {
                 add(BillboardSlide.LATEST_SHOUTOUT)
+            }
+            if (hostSettings.billboardShowDrinkToast) {
+                add(BillboardSlide.DRINK_TOAST_REMINDER)
             }
         }.ifEmpty { listOf(BillboardSlide.NOW_PLAYING) }
     }
@@ -257,6 +275,8 @@ fun BillboardScreen(
         BillboardSlide.BAR_MENU -> Color(0xFFFFB300)
         BillboardSlide.TEXT_TO_REQUEST -> Color(0xFFFF4081)
         BillboardSlide.LATEST_SHOUTOUT -> Color(0xFFFF80AB)
+        BillboardSlide.ATTENTION_SMS_REQUEST -> Color(0xFF00E5FF)
+        BillboardSlide.DRINK_TOAST_REMINDER -> Color(0xFFFFB300)
     }
 
     val bgGradient = when (currentSlide) {
@@ -266,6 +286,8 @@ fun BillboardScreen(
         BillboardSlide.TOP_3_UP_NEXT -> listOf(Color(0xFF091722), Color(0xFF080A12), Color(0xFF101528))
         BillboardSlide.TEXT_TO_REQUEST -> listOf(Color(0xFF1E0D26), Color(0xFF0A0913), Color(0xFF260B1E))
         BillboardSlide.LATEST_SHOUTOUT -> listOf(Color(0xFF220E24), Color(0xFF0B0914), Color(0xFF1C0C24))
+        BillboardSlide.ATTENTION_SMS_REQUEST -> listOf(Color(0xFF0D1B2A), Color(0xFF090A10), Color(0xFF1B1428))
+        BillboardSlide.DRINK_TOAST_REMINDER -> listOf(Color(0xFF261A08), Color(0xFF0D0B09), Color(0xFF201308))
         BillboardSlide.NOW_PLAYING -> when (phase) {
             PartyPhase.DINNER_HOUR -> listOf(Color(0xFF1A1109), Color(0xFF0C0A0E), Color(0xFF161018))
             PartyPhase.WRAPPING_UP -> listOf(Color(0xFF1A0D2E), Color(0xFF0B0914), Color(0xFF220A26))
@@ -323,12 +345,22 @@ fun BillboardScreen(
                     CircularProgressIndicator(color = Color(0xFF1DB954))
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = remoteSyncLabel ?: s.billboardConnectingToHost,
+                        text = s.billboardWaitingForPairing,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = Color.White,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(18.dp))
+                    Button(
+                        onClick = onOpenSetupGuide,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954))
+                    ) {
+                        Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Forbind / Vælg Vært", fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = onExitBillboard,
                         shape = RoundedCornerShape(14.dp),
@@ -704,6 +736,22 @@ fun BillboardScreen(
                                         }.orEmpty(),
                                         isCompactHeight = isCompactHeight,
                                         s = s
+                                    )
+
+                                    BillboardSlide.ATTENTION_SMS_REQUEST -> SlideAttentionSmsRequest(
+                                        phoneNumber = phoneDisplay,
+                                        accentColor = slideAccent,
+                                        isCompactHeight = isCompactHeight,
+                                        onTap = {
+                                            songInput = ""
+                                            lastSubmittedKey = null
+                                            showWalkUpDialog = true
+                                        }
+                                    )
+
+                                    BillboardSlide.DRINK_TOAST_REMINDER -> SlideDrinkToastReminder(
+                                        accentColor = slideAccent,
+                                        isCompactHeight = isCompactHeight
                                     )
                                 }
                             }
@@ -2247,6 +2295,8 @@ private fun slideLabel(slide: BillboardSlide, s: DjStrings): String = when (slid
     BillboardSlide.BAR_MENU -> s.billboardSlideBar
     BillboardSlide.TEXT_TO_REQUEST -> s.billboardSlideRequests
     BillboardSlide.LATEST_SHOUTOUT -> s.billboardSlideShoutout
+    BillboardSlide.ATTENTION_SMS_REQUEST -> "Sangønske"
+    BillboardSlide.DRINK_TOAST_REMINDER -> "Skål & Drinks"
 }
 
 private fun slideIcon(slide: BillboardSlide): ImageVector = when (slide) {
@@ -2257,6 +2307,224 @@ private fun slideIcon(slide: BillboardSlide): ImageVector = when (slide) {
     BillboardSlide.BAR_MENU -> Icons.Rounded.LocalBar
     BillboardSlide.TEXT_TO_REQUEST -> Icons.AutoMirrored.Rounded.Message
     BillboardSlide.LATEST_SHOUTOUT -> Icons.Rounded.Campaign
+    BillboardSlide.ATTENTION_SMS_REQUEST -> Icons.AutoMirrored.Rounded.Message
+    BillboardSlide.DRINK_TOAST_REMINDER -> Icons.Rounded.LocalBar
+}
+
+@Composable
+private fun SlideAttentionSmsRequest(
+    phoneNumber: String,
+    accentColor: Color,
+    isCompactHeight: Boolean,
+    onTap: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "smsPulse")
+    val scale by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "scale"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+            .clickable(onClick = onTap),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = Color(0xFF131825).copy(alpha = 0.92f),
+            tonalElevation = 16.dp,
+            shadowElevation = 24.dp,
+            border = BorderStroke(2.dp, accentColor),
+            modifier = Modifier
+                .widthIn(max = 680.dp)
+                .fillMaxWidth()
+                .scale(scale)
+        ) {
+            Column(
+                modifier = Modifier.padding(if (isCompactHeight) 28.dp else 40.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .background(accentColor.copy(alpha = 0.2f), shape = CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Message,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Text(
+                    text = "🎵 VIL DU BESTEMME NÆSTE NUMMER?",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.5.sp
+                    ),
+                    color = Color.White,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = if (phoneNumber.isNotBlank()) {
+                        "Send en SMS til $phoneNumber med dit sangønske, eller tryk her på skærmen for at vælge direkte!"
+                    } else {
+                        "Tryk her på skærmen for at åbne ønske-lister og vælge dine yndlingssange til festen!"
+                    },
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        lineHeight = 26.sp
+                    ),
+                    color = Color.White.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = accentColor,
+                    modifier = Modifier.height(54.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 28.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.TouchApp,
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "TRYK HER FOR AT VÆLGE MUSIK",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlideDrinkToastReminder(
+    accentColor: Color,
+    isCompactHeight: Boolean
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "toastPulse")
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = Color(0xFF1D150C).copy(alpha = 0.94f),
+            tonalElevation = 16.dp,
+            shadowElevation = 24.dp,
+            border = BorderStroke(2.dp, accentColor),
+            modifier = Modifier
+                .widthIn(max = 680.dp)
+                .fillMaxWidth()
+                .scale(pulse)
+        ) {
+            Column(
+                modifier = Modifier.padding(if (isCompactHeight) 28.dp else 40.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .background(accentColor.copy(alpha = 0.2f), shape = CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalBar,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Text(
+                    text = "🥂 GLEM IKKE AT SKÅLE!",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.5.sp
+                    ),
+                    color = accentColor,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Vi serverer forfriskninger og lækre drinks hele aftenen.\nSkål for en uforglemmelig aften med gode venner og fantastisk musik! 🍹✨",
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        lineHeight = 26.sp
+                    ),
+                    color = Color.White.copy(alpha = 0.9f),
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFFFFB300),
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "SKÅL OG GOD FEST! 🍻",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
