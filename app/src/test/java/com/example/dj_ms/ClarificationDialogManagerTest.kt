@@ -484,13 +484,13 @@ class ClarificationDialogManagerTest {
             isPrePartyOrDinner = true,
             isRealSms = true
         )
-        assertTrue(sentSmsReplies.isEmpty())
+        assertTrue(sentSmsReplies.isNotEmpty())
         assertTrue(speaker.spokenHistory.isEmpty())
         assertEquals(1, dialog.hostReplyAdvisories.value.size)
         assertEquals("Jonas", dialog.hostReplyAdvisories.value.first().guestName)
         assertEquals(RequestStatus.HOST_REPLY_NEEDED, dialog.messages.value.first().status)
 
-        // 2. Non-song question before party ("Should I bring extra chairs?") -> also ignored & advised to host!
+        // 2. Non-song question before party ("Should I bring extra chairs?") -> acknowledged & advised to host!
         dialog.processIncomingMessage(
             senderPhone = "+4511112222",
             guestName = "Freja",
@@ -500,7 +500,7 @@ class ClarificationDialogManagerTest {
             isPrePartyOrDinner = true,
             isRealSms = true
         )
-        assertTrue(sentSmsReplies.isEmpty())
+        assertTrue(sentSmsReplies.isNotEmpty())
         assertEquals(2, dialog.hostReplyAdvisories.value.size)
 
         // 3. Early song requests BEFORE the greater party begins -> lined up silently (no loud TTS)!
@@ -523,7 +523,7 @@ class ClarificationDialogManagerTest {
             isRealSms = true
         )
         assertEquals(2, dialog.earlyRequests.value.size)
-        assertEquals(2, sentSmsReplies.size)
+        assertEquals(4, sentSmsReplies.size)
         assertTrue(speaker.spokenHistory.isEmpty())
 
         // 4. Greater Party Time begins -> early requests flush right into live playback & queue!

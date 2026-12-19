@@ -238,6 +238,12 @@ class ClarificationDialogManager(
         // no TTS interruption) and advises the host to reply personally!
         if (resolvedCommand.type == GuestCommandType.PERSONAL_MESSAGE) {
             recordHostReplyAdvisory(messageId, senderPhone, guestName, rawText, lang)
+            val reply = if (lang == GuestLanguage.DANISH) {
+                "Tak for din besked! Værten er informeret. Skriv gerne et sangønske direkte til mig, hvis du vil have musik på!"
+            } else {
+                "Thanks for your message! Host has been notified. Feel free to text a song request anytime!"
+            }
+            onSendSmsReply(senderPhone, reply)
             addMessageLog(
                 id = messageId,
                 phone = senderPhone,
@@ -245,7 +251,7 @@ class ClarificationDialogManager(
                 text = rawText,
                 command = resolvedCommand,
                 status = RequestStatus.HOST_REPLY_NEEDED,
-                reply = null
+                reply = reply
             )
             return
         }
