@@ -360,6 +360,10 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         clarificationDialogManager.dismissHostAdvisory(advisoryId)
     }
 
+    fun sendHostSmsReply(phone: String, message: String) {
+        sendSmsReplySafely(phone, message)
+    }
+
     fun clearRequestHistory() {
         clarificationDialogManager.clearSession(clearMessageHistory = true, clearEarlyRequests = true)
         spotifyQueueManager.clearRequestHistory(hideCurrentRemoteQueue = true)

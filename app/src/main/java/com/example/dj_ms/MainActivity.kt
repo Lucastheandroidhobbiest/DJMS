@@ -282,6 +282,7 @@ class MainActivity : ComponentActivity() {
                                             queueCount = queue.size,
                                             shoutoutCount = messages.size,
                                             messages = messages,
+                                            onSendSmsReply = { phone, text -> viewModel.sendHostSmsReply(phone, text) },
                                             onUpdateSettings = { viewModel.updateHostSettings(it) },
                                             onConnectSpotifyOAuth = { clientId ->
                                                 coroutineScope.launch {

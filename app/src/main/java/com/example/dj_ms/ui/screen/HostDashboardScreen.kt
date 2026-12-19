@@ -2,6 +2,7 @@ package com.example.dj_ms.ui.screen
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -72,6 +73,7 @@ fun HostDashboardScreen(
     onOpenSpeakerSwitcher: () -> Unit = {},
     onOpenSetupGuide: () -> Unit = {},
     messages: List<GuestMessage> = emptyList(),
+    onSendSmsReply: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
@@ -206,6 +208,62 @@ fun HostDashboardScreen(
                     modifier = Modifier.padding(14.dp),
                     textAlign = TextAlign.Center
                 )
+            }
+
+            Card(
+                onClick = { },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(42.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.People, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = s.guestListShortcutTitle,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = s.guestListShortcutSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                        )
+                    }
+                    val pendingCount = remember(messages, hostSettings.confirmedGuests) {
+                        messages.distinctBy { it.senderPhone }
+                            .count { msg -> msg.guestName !in hostSettings.confirmedGuests && msg.senderPhone !in hostSettings.confirmedGuests }
+                    }
+                    if (pendingCount > 0) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.error
+                        ) {
+                            Text(
+                                text = "$pendingCount",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onError,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             // Live Mic / Audio Ducked Alert Banner (when a guest texted SPEAK)
@@ -1131,6 +1189,7 @@ fun HostDashboardScreen(
                                                 if (nameToAdd !in hostSettings.confirmedGuests) {
                                                     val updated = hostSettings.confirmedGuests + nameToAdd
                                                     onUpdateSettings(hostSettings.copy(confirmedGuests = updated))
+                                                    onSendSmsReply(msg.senderPhone, s.guestApprovalSmsMessage(nameToAdd))
                                                 }
                                             },
                                             shape = RoundedCornerShape(10.dp),

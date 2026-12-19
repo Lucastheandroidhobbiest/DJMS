@@ -210,7 +210,10 @@ data class GeneralStrings(
     val brandingCtaTitle: String = "",
     val brandingCtaSubtitle: String = "",
     val brandingCtaButton: String = "",
-    val barNameFieldLabel: String = ""
+    val barNameFieldLabel: String = "",
+    val guestListShortcutTitle: String = "",
+    val guestListShortcutSub: String = "",
+    val guestApprovalSmsMessage: (String) -> String = { "" }
 )
 
 data class MixDeckStrings(
@@ -643,6 +646,9 @@ class DjStrings(
     val brandingCtaSubtitle: String get() = general.brandingCtaSubtitle
     val brandingCtaButton: String get() = general.brandingCtaButton
     val barNameFieldLabel: String get() = general.barNameFieldLabel
+    val guestListShortcutTitle: String get() = general.guestListShortcutTitle
+    val guestListShortcutSub: String get() = general.guestListShortcutSub
+    val guestApprovalSmsMessage: (String) -> String get() = general.guestApprovalSmsMessage
 }
 
 private val danishStrings = DjStrings(
@@ -860,7 +866,10 @@ private val danishStrings = DjStrings(
         exploreMenuCta = "Fest-Menu & Oversigt 👆",
         interactiveMenuTitle = "Velkommen til Festen! 🎉",
         interactiveMenuSub = "Tryk på en kategori for at se hvad der sker i aften",
-        returnToSlideshowCta = "Tilbage til Storskærm"
+        returnToSlideshowCta = "Tilbage til Storskærm",
+        guestListShortcutTitle = "Gæsteliste & SMS-godkendelse",
+        guestListShortcutSub = "Tryk her for at se og godkende nye gæster",
+        guestApprovalSmsMessage = { name -> "Hej $name! Værten har godkendt dig. Glæder mig til at se dig til festen! Du kan ønske sange ved at skrive 'PLAY [sang]' eller blot skrive sangnummer/titel direkte til mig. 🎶" }
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Gæste-DJ Pult & Crowd Drop",
@@ -1190,7 +1199,10 @@ private val englishStrings = DjStrings(
         exploreMenuCta = "Party Menu & Overview 👆",
         interactiveMenuTitle = "Welcome to the Party! 🎉",
         interactiveMenuSub = "Tap a category to explore tonight's details",
-        returnToSlideshowCta = "Back to Slideshow"
+        returnToSlideshowCta = "Back to Slideshow",
+        guestListShortcutTitle = "Guest List & SMS Approval",
+        guestListShortcutSub = "Tap here to view and approve new guests",
+        guestApprovalSmsMessage = { name -> "Hi $name! Host has approved you. Looking forward to seeing you at the party! You can request songs by texting 'PLAY [song]' or song numbers/titles directly to me. 🎶" }
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Guest DJ Deck & Crowd Drop",
