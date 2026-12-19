@@ -220,7 +220,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             spotifyQueueManager.currentTrack.collect { track ->
                 val title = track?.title?.lowercase(java.util.Locale.ROOT) ?: ""
                 val artist = track?.artist?.lowercase(java.util.Locale.ROOT) ?: ""
-                val isBoogieWoogie = title.contains("boogie woogie") || artist.contains("mek pek") || title.contains("hey baby")
+                val isBoogieWoogie = title.contains("boogie woogie") && (artist.contains("mek pek") || title.contains("mek pek"))
                 if (isBoogieWoogie) {
                     val heyTimestamps = listOf(28_000L, 58_000L, 88_000L, 118_000L, 148_000L, 178_000L, 208_000L)
                     val trackStart = System.currentTimeMillis()
