@@ -209,7 +209,8 @@ data class GeneralStrings(
     val returnToSlideshowCta: String = "",
     val brandingCtaTitle: String = "",
     val brandingCtaSubtitle: String = "",
-    val brandingCtaButton: String = ""
+    val brandingCtaButton: String = "",
+    val barNameFieldLabel: String = ""
 )
 
 data class MixDeckStrings(
@@ -641,6 +642,7 @@ class DjStrings(
     val brandingCtaTitle: String get() = general.brandingCtaTitle
     val brandingCtaSubtitle: String get() = general.brandingCtaSubtitle
     val brandingCtaButton: String get() = general.brandingCtaButton
+    val barNameFieldLabel: String get() = general.barNameFieldLabel
 }
 
 private val danishStrings = DjStrings(
@@ -837,6 +839,7 @@ private val danishStrings = DjStrings(
         },
         barMenuTitle = "Bar & Priser (Kioskvogn)",
         barMenuSubtitle = "Tilføj drikkevarer, priser og betalingsmetode (MobilePay eller kontant)",
+        barNameFieldLabel = "Barens navn / titel (f.eks. 'Mads' Cocktailbar')",
         barItemNameLabel = "Varenavn (f.eks. Tequila Shot, Sodavand, Øl)",
         barItemPriceLabel = "Pris (f.eks. 20 kr)",
         barPaymentLabel = "Betaling",
@@ -1166,6 +1169,7 @@ private val englishStrings = DjStrings(
         },
         barMenuTitle = "Bar & Prices",
         barMenuSubtitle = "Add drinks, prices and payment method (MobilePay or cash)",
+        barNameFieldLabel = "Bar Name / Title (e.g. 'Mads' Cocktail Bar')",
         barItemNameLabel = "Item Name (e.g. Tequila Shot, Soda, Beer)",
         barItemPriceLabel = "Price (e.g. $3 / 20 kr)",
         barPaymentLabel = "Payment",

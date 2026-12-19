@@ -38,6 +38,7 @@ data class HostSettings(
     val tonightMenu: String = "",
     val scheduledSpeeches: String = "",
     val hostIntroduction: String = "",
+    val barName: String = "DJ-MS Kioskvogn & Bar",
     val barItems: List<BarItem> = listOf(
         BarItem(name = "Sodavand / Cider", price = "15 kr", paymentMethod = BarPaymentMethod.BOTH),
         BarItem(name = "Fadøl / Flaskeøl", price = "25 kr", paymentMethod = BarPaymentMethod.BOTH),

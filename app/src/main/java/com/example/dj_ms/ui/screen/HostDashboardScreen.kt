@@ -86,6 +86,7 @@ fun HostDashboardScreen(
     var tonightMenu by remember(hostSettings.tonightMenu) { mutableStateOf(hostSettings.tonightMenu) }
     var scheduledSpeeches by remember(hostSettings.scheduledSpeeches) { mutableStateOf(hostSettings.scheduledSpeeches) }
     var hostIntroduction by remember(hostSettings.hostIntroduction) { mutableStateOf(hostSettings.hostIntroduction) }
+    var barName by remember(hostSettings.barName) { mutableStateOf(hostSettings.barName) }
 
     var showSpotifyDialog by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
@@ -875,6 +876,19 @@ fun HostDashboardScreen(
                         onCheckedChange = {
                             onUpdateSettings(hostSettings.copy(billboardShowBar = it))
                         }
+                    )
+
+                    OutlinedTextField(
+                        value = barName,
+                        onValueChange = {
+                            barName = it
+                            onUpdateSettings(hostSettings.copy(barName = it))
+                        },
+                        label = { Text(s.barNameFieldLabel) },
+                        leadingIcon = { Icon(Icons.Rounded.LocalBar, contentDescription = null) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
                     )
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))

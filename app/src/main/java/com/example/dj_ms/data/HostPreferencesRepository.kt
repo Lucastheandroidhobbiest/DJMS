@@ -61,6 +61,7 @@ class HostPreferencesRepository(private val context: Context) {
         val TONIGHT_MENU = stringPreferencesKey("tonight_menu")
         val SCHEDULED_SPEECHES = stringPreferencesKey("scheduled_speeches")
         val HOST_INTRODUCTION = stringPreferencesKey("host_introduction")
+        val BAR_NAME = stringPreferencesKey("bar_name")
         val BAR_ITEMS_JSON = stringPreferencesKey("bar_items_json")
         val CONFIRMED_GUESTS_JSON = stringPreferencesKey("confirmed_guests_json")
         val BILLBOARD_SHOW_NOW_PLAYING = booleanPreferencesKey("billboard_show_now_playing")
@@ -116,6 +117,7 @@ class HostPreferencesRepository(private val context: Context) {
             tonightMenu = prefs[Keys.TONIGHT_MENU] ?: defaults.tonightMenu,
             scheduledSpeeches = prefs[Keys.SCHEDULED_SPEECHES] ?: defaults.scheduledSpeeches,
             hostIntroduction = prefs[Keys.HOST_INTRODUCTION] ?: defaults.hostIntroduction,
+            barName = prefs[Keys.BAR_NAME] ?: defaults.barName,
             barItems = parsedBarItems,
             confirmedGuests = parsedConfirmedGuests,
             billboardShowNowPlaying = prefs[Keys.BILLBOARD_SHOW_NOW_PLAYING] ?: defaults.billboardShowNowPlaying,
@@ -164,6 +166,7 @@ class HostPreferencesRepository(private val context: Context) {
             prefs[Keys.TONIGHT_MENU] = settings.tonightMenu
             prefs[Keys.SCHEDULED_SPEECHES] = settings.scheduledSpeeches
             prefs[Keys.HOST_INTRODUCTION] = settings.hostIntroduction
+            prefs[Keys.BAR_NAME] = settings.barName
             prefs[Keys.BAR_ITEMS_JSON] = runCatching { barItemsAdapter.toJson(settings.barItems) }.getOrDefault("[]")
             prefs[Keys.CONFIRMED_GUESTS_JSON] = runCatching { confirmedGuestsAdapter.toJson(settings.confirmedGuests) }.getOrDefault("[]")
             prefs[Keys.BILLBOARD_SHOW_NOW_PLAYING] = settings.billboardShowNowPlaying

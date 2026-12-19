@@ -735,6 +735,7 @@ fun BillboardScreen(
                                     )
 
                                     BillboardSlide.BAR_MENU -> SlideBarMenu(
+                                        barName = hostSettings.barName,
                                         barItems = hostSettings.barItems,
                                         s = s
                                     )
@@ -2337,6 +2338,7 @@ private fun slideIcon(slide: BillboardSlide): ImageVector = when (slide) {
 
 @Composable
 private fun SlideBarMenu(
+    barName: String,
     barItems: List<BarItem>,
     s: DjStrings
 ) {
@@ -2370,7 +2372,7 @@ private fun SlideBarMenu(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = s.barMenuTitle,
+                            text = barName.ifBlank { s.barMenuTitle },
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
                             color = Color.White
                         )
