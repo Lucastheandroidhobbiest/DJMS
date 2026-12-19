@@ -1,11 +1,13 @@
 package com.example.dj_ms.ui.screen
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.core.net.toUri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
@@ -78,6 +80,7 @@ fun HostDashboardScreen(
     modifier: Modifier = Modifier
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scrollState = rememberScrollState()
 
     var partyTitle by remember(hostSettings.partyTitle) { mutableStateOf(hostSettings.partyTitle) }
@@ -1222,7 +1225,12 @@ fun HostDashboardScreen(
                                                 if (nameToAdd !in hostSettings.confirmedGuests) {
                                                     val updated = hostSettings.confirmedGuests + nameToAdd
                                                     onUpdateSettings(hostSettings.copy(confirmedGuests = updated))
-                                                    onSendSmsReply(msg.senderPhone, s.guestApprovalSmsMessage(nameToAdd))
+                                                    val approvalText = s.guestApprovalSmsMessage(nameToAdd)
+                                                    onSendSmsReply(msg.senderPhone, approvalText)
+                                                    val smsIntent = Intent(Intent.ACTION_SENDTO, "smsto:${msg.senderPhone}".toUri()).apply {
+                                                        putExtra("sms_body", approvalText)
+                                                    }
+                                                    runCatching { context.startActivity(smsIntent) }
                                                 }
                                             },
                                             shape = RoundedCornerShape(10.dp),
