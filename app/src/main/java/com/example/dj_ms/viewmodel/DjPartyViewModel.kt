@@ -217,31 +217,6 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     init {
         refreshNetworkStatus()
         viewModelScope.launch {
-            spotifyQueueManager.currentTrack.collect { track ->
-                val title = track?.title?.lowercase(java.util.Locale.ROOT) ?: ""
-                val artist = track?.artist?.lowercase(java.util.Locale.ROOT) ?: ""
-                val isBoogieWoogie = title.contains("boogie woogie") && (artist.contains("mek pek") || title.contains("mek pek"))
-                if (isBoogieWoogie) {
-                    val heyTimestamps = listOf(28_000L, 58_000L, 88_000L, 118_000L, 148_000L, 178_000L, 208_000L)
-                    val trackStart = System.currentTimeMillis()
-                    while (true) {
-                        delay(400L)
-                        if (spotifyQueueManager.currentTrack.value?.id != track?.id) break
-                        val elapsed = System.currentTimeMillis() - trackStart
-                        for (target in heyTimestamps) {
-                            if (elapsed in target..(target + 500L)) {
-                                setCrowdMute(true)
-                                delay(600L) // Sharp 600ms cut for the exact "HEY!" drop
-                                setCrowdMute(false)
-                                delay(3_000L)
-                                break
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        viewModelScope.launch {
             val savedSettings = prefsRepo.hostSettingsFlow.first()
             _hostSettings.value = savedSettings
             _lastBillboardHostAddress.value = prefsRepo.lastBillboardHostAddressFlow.first()
