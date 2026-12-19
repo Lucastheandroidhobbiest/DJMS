@@ -216,7 +216,8 @@ data class GeneralStrings(
     val guestApprovalSmsMessage: (String) -> String = { "" },
     val hostShortcutButtonsTitle: String = "",
     val guestListButtonTitle: String = "",
-    val guestListButtonSub: String = ""
+    val guestListButtonSub: String = "",
+    val mitNummerLabel: String = ""
 )
 
 data class MixDeckStrings(
@@ -655,6 +656,7 @@ class DjStrings(
     val hostShortcutButtonsTitle: String get() = general.hostShortcutButtonsTitle
     val guestListButtonTitle: String get() = general.guestListButtonTitle
     val guestListButtonSub: String get() = general.guestListButtonSub
+    val mitNummerLabel: String get() = general.mitNummerLabel
 }
 
 private val danishStrings = DjStrings(
@@ -708,7 +710,7 @@ private val danishStrings = DjStrings(
         previewIntroSpeech = "Afspil DJ-MS Intro-tale",
         setupCardTitle = "Festopsætning & Tidsplan",
         liveSmsTitle = "Live SMS Auto-DJ",
-        liveSmsSubtitle = "Lyt efter rigtige SMS'er og svar automatisk på dansk/engelsk mens festen er i gang.",
+        liveSmsSubtitle = "Lad DJ-MS håndtere ønskerne, ved at sende/svarer på beskederne fra gæsterne",
         contactsLookupTitle = "Brug kontakter til gæstenavne",
         contactsLookupSub = "Slå SMS-afsendere op i dine kontakter, så DJ-MS svarer og råber dem op ved navn!",
         guestDjToggleTitle = "Tillad Gæste-DJ Pult",
@@ -789,7 +791,7 @@ private val danishStrings = DjStrings(
         billboardSlideTop3 = "Top 3",
         billboardSlideMenu = "Menu",
         billboardSlideSchedule = "Program",
-        billboardSlideRequests = "Ønsk Sang",
+        billboardSlideRequests = "Ønsk din sang",
         billboardSlideShoutout = "Hilsen",
         billboardPauseSlideshow = "Pause slideshow",
         billboardResumeSlideshow = "Genoptag slideshow",
@@ -818,7 +820,7 @@ private val danishStrings = DjStrings(
         prepareNextPartyCta = "Næste fest",
         billboardButton = "Billboard",
         exitBillboard = "Luk",
-        billboardTextToRequest = "SEND SMS MED ØNSKE",
+        billboardTextToRequest = "SEND SMS MED ØNSKE ELLER VÆLG ET DIREKTE PÅ TABLETTEN MED PLAY [SANGTITEL]",
         billboardCommandsTitle = "SMS-Kommandoer",
         billboardCmdSong = "SPIL <sang>",
         billboardCmdShoutout = "HILSEN <tekst>",
@@ -878,7 +880,8 @@ private val danishStrings = DjStrings(
         guestApprovalSmsMessage = { name -> "Hej $name! Værten har godkendt dig. Glæder mig til at se dig til festen! Du kan ønske sange ved at skrive 'PLAY [sang]' eller blot skrive sangnummer/titel direkte til mig. 🎶" },
         hostShortcutButtonsTitle = "Værtens genvejsknapper",
         guestListButtonTitle = "Gæsteliste & SMS-godkendelse",
-        guestListButtonSub = "Åbn gæsteliste og godkend indkomne SMS-beskeder"
+        guestListButtonSub = "Åbn gæsteliste og godkend indkomne SMS-beskeder",
+        mitNummerLabel = "Mit nummer:"
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Gæste-DJ Pult & Crowd Drop",
@@ -1214,7 +1217,8 @@ private val englishStrings = DjStrings(
         guestApprovalSmsMessage = { name -> "Hi $name! Host has approved you. Looking forward to seeing you at the party! You can request songs by texting 'PLAY [song]' or song numbers/titles directly to me. 🎶" },
         hostShortcutButtonsTitle = "Host's Shortcut Buttons",
         guestListButtonTitle = "Guest List & SMS Approval",
-        guestListButtonSub = "Open guest list and approve incoming text messages"
+        guestListButtonSub = "Open guest list and approve incoming text messages",
+        mitNummerLabel = "My number:"
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Guest DJ Deck & Crowd Drop",

@@ -2032,6 +2032,25 @@ private fun SlideTextToRequest(
                 verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 12.dp else 18.dp)
             ) {
                 if (showHostNumber) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color(0xFF1DB954).copy(alpha = 0.25f),
+                        border = BorderStroke(1.dp, Color(0xFF1DB954).copy(alpha = 0.5f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Rounded.LibraryMusic, contentDescription = null, tint = Color(0xFF1DB954), modifier = Modifier.size(20.dp))
+                            Text(
+                                text = s.billboardSlideRequests,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
+                        }
+                    }
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -2051,15 +2070,26 @@ private fun SlideTextToRequest(
                     }
 
                     if (phoneNumber.isNotBlank()) {
-                        Text(
-                            text = phoneNumber,
-                            style = (if (isCompactHeight) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium).copy(
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.5.sp
-                            ),
-                            color = Color(0xFFFFD54F),
-                            textAlign = TextAlign.Center
-                        )
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = s.mitNummerLabel,
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White.copy(alpha = 0.85f),
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = phoneNumber,
+                                style = (if (isCompactHeight) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium).copy(
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.5.sp
+                                ),
+                                color = Color(0xFFFFD54F),
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
 
                     Text(
