@@ -202,7 +202,11 @@ data class GeneralStrings(
     val guestListEmpty: String = "",
     val scrollHintText: String = "",
     val hostIntroFieldLabel: String = "",
-    val hostIntroFieldPlaceholder: String = ""
+    val hostIntroFieldPlaceholder: String = "",
+    val exploreMenuCta: String = "",
+    val interactiveMenuTitle: String = "",
+    val interactiveMenuSub: String = "",
+    val returnToSlideshowCta: String = ""
 )
 
 data class MixDeckStrings(
@@ -627,6 +631,10 @@ class DjStrings(
     val scrollHintText: String get() = general.scrollHintText
     val hostIntroFieldLabel: String get() = general.hostIntroFieldLabel
     val hostIntroFieldPlaceholder: String get() = general.hostIntroFieldPlaceholder
+    val exploreMenuCta: String get() = general.exploreMenuCta
+    val interactiveMenuTitle: String get() = general.interactiveMenuTitle
+    val interactiveMenuSub: String get() = general.interactiveMenuSub
+    val returnToSlideshowCta: String get() = general.returnToSlideshowCta
 }
 
 private val danishStrings = DjStrings(
@@ -839,7 +847,11 @@ private val danishStrings = DjStrings(
         guestListEmpty = "Ingen bekræftede gæster endnu.",
         scrollHintText = "Tip: Rul ned gennem listen for at se alle indstillinger, storskærmskontroller, bar-menuer og gæsteliste.",
         hostIntroFieldLabel = "Velkomst- & Intro-manuskript (noter til værten)",
-        hostIntroFieldPlaceholder = "Skriv dine stikord eller velkomsttale her..."
+        hostIntroFieldPlaceholder = "Skriv dine stikord eller velkomsttale her...",
+        exploreMenuCta = "Fest-Menu & Oversigt 👆",
+        interactiveMenuTitle = "Velkommen til Festen! 🎉",
+        interactiveMenuSub = "Tryk på en kategori for at se hvad der sker i aften",
+        returnToSlideshowCta = "Tilbage til Storskærm"
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Gæste-DJ Pult & Crowd Drop",
@@ -1164,7 +1176,11 @@ private val englishStrings = DjStrings(
         guestListEmpty = "No confirmed guests yet.",
         scrollHintText = "Tip: Scroll down through the list to view all settings, billboard controls, bar menu, and guest list.",
         hostIntroFieldLabel = "Welcome & Intro Script (host notes)",
-        hostIntroFieldPlaceholder = "Type your notes or welcome speech here..."
+        hostIntroFieldPlaceholder = "Type your notes or welcome speech here...",
+        exploreMenuCta = "Party Menu & Overview 👆",
+        interactiveMenuTitle = "Welcome to the Party! 🎉",
+        interactiveMenuSub = "Tap a category to explore tonight's details",
+        returnToSlideshowCta = "Back to Slideshow"
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Guest DJ Deck & Crowd Drop",
