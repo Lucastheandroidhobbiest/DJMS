@@ -276,6 +276,7 @@ class MainActivity : ComponentActivity() {
                                             statusBanner = statusBanner,
                                             queueCount = queue.size,
                                             shoutoutCount = messages.size,
+                                            messages = messages,
                                             onUpdateSettings = { viewModel.updateHostSettings(it) },
                                             onConnectSpotifyOAuth = { clientId ->
                                                 coroutineScope.launch {

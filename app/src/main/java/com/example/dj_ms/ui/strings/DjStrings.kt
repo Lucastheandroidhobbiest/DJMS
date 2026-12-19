@@ -192,7 +192,17 @@ data class GeneralStrings(
     val addBarItemCta: String = "",
     val barMenuEmpty: String = "",
     val billboardToggleBar: String = "",
-    val billboardSlideBar: String = ""
+    val billboardSlideBar: String = "",
+    val guestListTitle: String = "",
+    val guestListSubtitle: String = "",
+    val confirmedGuestsHeader: String = "",
+    val recentSmsSendersHeader: String = "",
+    val addGuestAction: String = "",
+    val removeGuestAction: String = "",
+    val guestListEmpty: String = "",
+    val scrollHintText: String = "",
+    val hostIntroFieldLabel: String = "",
+    val hostIntroFieldPlaceholder: String = ""
 )
 
 data class MixDeckStrings(
@@ -607,6 +617,16 @@ class DjStrings(
     val barMenuEmpty: String get() = general.barMenuEmpty
     val billboardToggleBar: String get() = general.billboardToggleBar
     val billboardSlideBar: String get() = general.billboardSlideBar
+    val guestListTitle: String get() = general.guestListTitle
+    val guestListSubtitle: String get() = general.guestListSubtitle
+    val confirmedGuestsHeader: String get() = general.confirmedGuestsHeader
+    val recentSmsSendersHeader: String get() = general.recentSmsSendersHeader
+    val addGuestAction: String get() = general.addGuestAction
+    val removeGuestAction: String get() = general.removeGuestAction
+    val guestListEmpty: String get() = general.guestListEmpty
+    val scrollHintText: String get() = general.scrollHintText
+    val hostIntroFieldLabel: String get() = general.hostIntroFieldLabel
+    val hostIntroFieldPlaceholder: String get() = general.hostIntroFieldPlaceholder
 }
 
 private val danishStrings = DjStrings(
@@ -809,7 +829,17 @@ private val danishStrings = DjStrings(
         addBarItemCta = "Tilføj vare til bar",
         barMenuEmpty = "Ingen varer tilføjet til baren endnu.",
         billboardToggleBar = "Vis Bar & Priser på Storskærm/Tablet",
-        billboardSlideBar = "Bar"
+        billboardSlideBar = "Bar",
+        guestListTitle = "Gæsteliste & SMS-deltagere",
+        guestListSubtitle = "Tilføj gæster ud fra de seneste indkomne SMS'er og vink dem af",
+        confirmedGuestsHeader = "Bekræftede Gæster",
+        recentSmsSendersHeader = "Nye SMS-afsendere",
+        addGuestAction = "Godkend",
+        removeGuestAction = "Fjern",
+        guestListEmpty = "Ingen bekræftede gæster endnu.",
+        scrollHintText = "Tip: Rul ned gennem listen for at se alle indstillinger, storskærmskontroller, bar-menuer og gæsteliste.",
+        hostIntroFieldLabel = "Velkomst- & Intro-manuskript (noter til værten)",
+        hostIntroFieldPlaceholder = "Skriv dine stikord eller velkomsttale her..."
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Gæste-DJ Pult & Crowd Drop",
@@ -1124,7 +1154,17 @@ private val englishStrings = DjStrings(
         addBarItemCta = "Add Bar Item",
         barMenuEmpty = "No bar items added yet.",
         billboardToggleBar = "Show Bar & Prices on Tablet/Billboard",
-        billboardSlideBar = "Bar"
+        billboardSlideBar = "Bar",
+        guestListTitle = "Guest List & SMS Participants",
+        guestListSubtitle = "Check off guests from recent incoming SMS messages",
+        confirmedGuestsHeader = "Confirmed Guests",
+        recentSmsSendersHeader = "Recent SMS Senders",
+        addGuestAction = "Approve",
+        removeGuestAction = "Remove",
+        guestListEmpty = "No confirmed guests yet.",
+        scrollHintText = "Tip: Scroll down through the list to view all settings, billboard controls, bar menu, and guest list.",
+        hostIntroFieldLabel = "Welcome & Intro Script (host notes)",
+        hostIntroFieldPlaceholder = "Type your notes or welcome speech here..."
     ),
     mixDeck = MixDeckStrings(
         djDeckButtonTitle = "Guest DJ Deck & Crowd Drop",

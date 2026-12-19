@@ -27,6 +27,7 @@ import com.example.dj_ms.model.ActiveSpeaker
 import com.example.dj_ms.model.BarItem
 import com.example.dj_ms.model.BarPaymentMethod
 import com.example.dj_ms.model.GuestLanguage
+import com.example.dj_ms.model.GuestMessage
 import com.example.dj_ms.model.HostSettings
 import com.example.dj_ms.model.PartySession
 import com.example.dj_ms.model.QueueTrack
@@ -70,6 +71,7 @@ fun HostDashboardScreen(
     onToggleGuestDjDeck: (Boolean) -> Unit = {},
     onOpenSpeakerSwitcher: () -> Unit = {},
     onOpenSetupGuide: () -> Unit = {},
+    messages: List<GuestMessage> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
@@ -83,6 +85,7 @@ fun HostDashboardScreen(
     var wrapUpTrack by remember(hostSettings.wrapUpTrackQuery) { mutableStateOf(hostSettings.wrapUpTrackQuery) }
     var tonightMenu by remember(hostSettings.tonightMenu) { mutableStateOf(hostSettings.tonightMenu) }
     var scheduledSpeeches by remember(hostSettings.scheduledSpeeches) { mutableStateOf(hostSettings.scheduledSpeeches) }
+    var hostIntroduction by remember(hostSettings.hostIntroduction) { mutableStateOf(hostSettings.hostIntroduction) }
 
     var showSpotifyDialog by remember { mutableStateOf(false) }
     var showStartTimePicker by remember { mutableStateOf(false) }
@@ -188,6 +191,20 @@ fun HostDashboardScreen(
                         }
                     }
                 }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = s.scrollHintText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(14.dp),
+                    textAlign = TextAlign.Center
+                )
             }
 
             // Live Mic / Audio Ducked Alert Banner (when a guest texted SPEAK)
@@ -379,6 +396,21 @@ fun HostDashboardScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = hostIntroduction,
+                        onValueChange = {
+                            hostIntroduction = it
+                            onUpdateSettings(hostSettings.copy(hostIntroduction = it))
+                        },
+                        label = { Text(s.hostIntroFieldLabel) },
+                        placeholder = { Text(s.hostIntroFieldPlaceholder) },
+                        leadingIcon = { Icon(Icons.Rounded.RecordVoiceOver, contentDescription = null) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 6
                     )
 
                     // Interactive Start & End Time Selectors
@@ -954,6 +986,147 @@ fun HostDashboardScreen(
                             Icon(Icons.Rounded.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(s.addBarItemCta, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            // Guest List & SMS Participants Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.People,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = s.guestListTitle,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Text(
+                                text = s.guestListSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                    Text(
+                        text = s.confirmedGuestsHeader,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                    if (hostSettings.confirmedGuests.isEmpty()) {
+                        Text(
+                            text = s.guestListEmpty,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            hostSettings.confirmedGuests.forEach { guestName ->
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                            Text(text = guestName, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+                                        }
+                                        TextButton(
+                                            onClick = {
+                                                val updated = hostSettings.confirmedGuests.filterNot { it == guestName }
+                                                onUpdateSettings(hostSettings.copy(confirmedGuests = updated))
+                                            }
+                                        ) {
+                                            Text(s.removeGuestAction, color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                    Text(
+                        text = s.recentSmsSendersHeader,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                    val recentSenders = remember(messages, hostSettings.confirmedGuests) {
+                        messages.distinctBy { it.senderPhone }
+                            .filter { msg -> msg.guestName !in hostSettings.confirmedGuests && msg.senderPhone !in hostSettings.confirmedGuests }
+                    }
+
+                    if (recentSenders.isEmpty()) {
+                        Text(
+                            text = "Ingen nye SMS-afsendere endnu.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            recentSenders.forEach { msg ->
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = msg.guestName,
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                                            )
+                                            Text(
+                                                text = "${msg.senderPhone} • \"${msg.rawText.take(30)}${if (msg.rawText.length > 30) "..." else ""}\"",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Button(
+                                            onClick = {
+                                                val nameToAdd = msg.guestName.ifBlank { msg.senderPhone }
+                                                if (nameToAdd !in hostSettings.confirmedGuests) {
+                                                    val updated = hostSettings.confirmedGuests + nameToAdd
+                                                    onUpdateSettings(hostSettings.copy(confirmedGuests = updated))
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(s.addGuestAction, style = MaterialTheme.typography.labelMedium)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

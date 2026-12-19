@@ -37,12 +37,14 @@ data class HostSettings(
     val wrapUpTrackQuery: String = "",
     val tonightMenu: String = "",
     val scheduledSpeeches: String = "",
+    val hostIntroduction: String = "",
     val barItems: List<BarItem> = listOf(
         BarItem(name = "Sodavand / Cider", price = "15 kr", paymentMethod = BarPaymentMethod.BOTH),
         BarItem(name = "Fadøl / Flaskeøl", price = "25 kr", paymentMethod = BarPaymentMethod.BOTH),
         BarItem(name = "Shots (Tequila / Snaps)", price = "20 kr", paymentMethod = BarPaymentMethod.MOBILEPAY),
         BarItem(name = "Drinks / Cocktails", price = "40 kr", paymentMethod = BarPaymentMethod.BOTH)
     ),
+    val confirmedGuests: List<String> = emptyList(),
     val billboardShowNowPlaying: Boolean = true,
     val billboardShowUpNext: Boolean = true,
     val billboardShowMenu: Boolean = true,
