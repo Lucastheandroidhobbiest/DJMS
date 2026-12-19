@@ -206,7 +206,10 @@ data class GeneralStrings(
     val exploreMenuCta: String = "",
     val interactiveMenuTitle: String = "",
     val interactiveMenuSub: String = "",
-    val returnToSlideshowCta: String = ""
+    val returnToSlideshowCta: String = "",
+    val brandingCtaTitle: String = "",
+    val brandingCtaSubtitle: String = "",
+    val brandingCtaButton: String = ""
 )
 
 data class MixDeckStrings(
@@ -635,6 +638,9 @@ class DjStrings(
     val interactiveMenuTitle: String get() = general.interactiveMenuTitle
     val interactiveMenuSub: String get() = general.interactiveMenuSub
     val returnToSlideshowCta: String get() = general.returnToSlideshowCta
+    val brandingCtaTitle: String get() = general.brandingCtaTitle
+    val brandingCtaSubtitle: String get() = general.brandingCtaSubtitle
+    val brandingCtaButton: String get() = general.brandingCtaButton
 }
 
 private val danishStrings = DjStrings(

@@ -77,6 +77,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleIntent(intent)
 
+        val smallestWidthDp = resources.configuration.smallestScreenWidthDp
+        if (smallestWidthDp >= 500) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+
         setContent {
             Dj_MSTheme {
                 Surface(
