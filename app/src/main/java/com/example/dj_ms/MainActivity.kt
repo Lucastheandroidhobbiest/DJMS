@@ -1,6 +1,7 @@
 package com.example.dj_ms
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -8,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -21,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,6 +95,17 @@ class MainActivity : ComponentActivity() {
                     val hostSettings by viewModel.hostSettings.collectAsStateWithLifecycle()
                     val spotifyState by viewModel.spotifyState.collectAsStateWithLifecycle()
                     val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
+                    val activityWindow = (context as? Activity)?.window
+                    DisposableEffect(activeSession) {
+                        if (activeSession != null) {
+                            activityWindow?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        } else {
+                            activityWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                        onDispose {
+                            activityWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                    }
                     val isWithinScheduledWindow by viewModel.isWithinScheduledWindow.collectAsStateWithLifecycle()
                     val activeSpeaker by viewModel.activeSpeaker.collectAsStateWithLifecycle()
                     val isDucked by viewModel.isDucked.collectAsStateWithLifecycle()
