@@ -234,6 +234,38 @@ class ClarificationDialogManager(
         val lang = resolveLanguage(senderPhone, command)
         val resolvedCommand = command.copy(language = lang)
 
+        if (senderPhone.startsWith("kiosk:")) {
+            val query = if (resolvedCommand.type == GuestCommandType.SONG_REQUEST) resolvedCommand.payload else rawText.trim()
+            val searchResult = spotifyQueueManager.searchTrack(query)
+            val track = when (searchResult) {
+                is TrackSearchResult.ExactMatch -> searchResult.track
+                is TrackSearchResult.NeedsConfirmation -> searchResult.candidate
+                is TrackSearchResult.NotFound -> {
+                    QueueTrack(
+                        id = UUID.randomUUID().toString(),
+                        title = query,
+                        artist = "Party Guest Request",
+                        albumArtUrl = null,
+                        requestedBy = guestName
+                    )
+                }
+            }
+            enqueueAndAnnounce(
+                messageId = messageId,
+                senderPhone = senderPhone,
+                guestName = guestName,
+                rawText = rawText,
+                command = resolvedCommand,
+                track = track,
+                lang = lang,
+                onSendSmsReply = onSendSmsReply,
+                isPrePartyOrDinner = isPrePartyOrDinner,
+                partyEndsInMinutes = partyEndsInMinutes,
+                isPartyWrappingUp = isPartyWrappingUp
+            )
+            return
+        }
+
         // Personal / "sorry I'm late" / excuse texts -> DJ-MS ignores completely (no SMS auto-reply,
         // no TTS interruption) and advises the host to reply personally!
         if (resolvedCommand.type == GuestCommandType.PERSONAL_MESSAGE) {
