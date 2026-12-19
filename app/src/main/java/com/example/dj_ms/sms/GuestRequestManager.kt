@@ -256,6 +256,11 @@ class GuestRequestManager {
                     return GuestCommand(GuestCommandType.PERSONAL_MESSAGE, trimmed, detectedLang, explicit)
                 }
 
+                // If message is a number (e.g. "1", "2", "3") or request number ("ønskenummer")
+                if (trimmed.matches(Regex("^[0-9]+$")) || normalized.startsWith("nr ") || normalized.startsWith("nummer ")) {
+                    return GuestCommand(GuestCommandType.SONG_REQUEST, trimmed, detectedLang, explicit)
+                }
+
                 // Unrecognized message -> detect language so DJ-MS can handle appropriately
                 GuestCommand(GuestCommandType.UNCLEAR, trimmed, detectedLang, explicit)
             }

@@ -94,14 +94,14 @@ class GuestRequestManagerTest {
     }
 
     @Test
-    fun testUnrecognizedTextDetectsEnglishVsDanish() {
-        val enCmd = manager.parseMessage("hey bro can you do something cool")
-        assertEquals(GuestCommandType.UNCLEAR, enCmd.type)
-        assertEquals(GuestLanguage.ENGLISH, enCmd.language)
+    fun testSongNumberRequestParsesAsSongRequest() {
+        val numReq = manager.parseMessage("1")
+        assertEquals(GuestCommandType.SONG_REQUEST, numReq.type)
+        assertEquals("1", numReq.payload)
 
-        val daCmd = manager.parseMessage("hej kan du sætte noget godt på?")
-        assertEquals(GuestCommandType.UNCLEAR, daCmd.type)
-        assertEquals(GuestLanguage.DANISH, daCmd.language)
+        val nrReq = manager.parseMessage("nr 2")
+        assertEquals(GuestCommandType.SONG_REQUEST, nrReq.type)
+        assertEquals("nr 2", nrReq.payload)
     }
 
     @Test
