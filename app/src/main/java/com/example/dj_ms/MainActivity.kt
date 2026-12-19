@@ -45,7 +45,7 @@ import com.example.dj_ms.ui.components.LanguageSelectionScreen
 import com.example.dj_ms.ui.components.SpeakerOutputDialog
 import com.example.dj_ms.ui.screen.BillboardScreen
 import com.example.dj_ms.ui.screen.DeviceSetupWizardScreen
-import com.example.dj_ms.ui.screen.DjMixDeckScreen
+import com.example.dj_ms.ui.screen.GuestListScreen
 import com.example.dj_ms.ui.screen.HomeScreen
 import com.example.dj_ms.ui.screen.HostDashboardScreen
 import com.example.dj_ms.ui.screen.PartyRecapScreen
@@ -61,6 +61,9 @@ private data object HomeRoute : NavKey
 
 @Serializable
 private data object SetupRoute : NavKey
+
+@Serializable
+private data object GuestListRoute : NavKey
 
 @Serializable
 private data object BillboardRoute : NavKey
@@ -377,11 +380,27 @@ class MainActivity : ComponentActivity() {
                                                 viewModel.setAllowGuestDjDeck(enable)
                                             },
                                             onOpenSpeakerSwitcher = { showSpeakerDialog = true },
+                                            onOpenGuestList = { backStack.add(GuestListRoute) },
                                             onOpenSetupGuide = {
                                                 if (backStack.lastOrNull() != DeviceWizardRoute) {
                                                     backStack.add(DeviceWizardRoute)
                                                 }
                                             }
+                                        )
+                                    }
+
+                                    is GuestListRoute -> NavEntry(key) {
+                                        GuestListScreen(
+                                            hostSettings = hostSettings,
+                                            messages = messages,
+                                            onUpdateSettings = { viewModel.updateHostSettings(it) },
+                                            onSendSmsReply = { phone, text -> viewModel.sendHostSmsReply(phone, text) },
+                                            onBack = {
+                                                if (backStack.size > 1) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                            },
+                                            appLanguage = appLanguage
                                         )
                                     }
 
