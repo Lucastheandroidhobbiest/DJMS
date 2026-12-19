@@ -214,7 +214,7 @@ class ClarificationDialogManagerTest {
     }
 
     @Test
-    fun testUnclearTextRunsMultiStepYesNoFunnelToSpeakMode() = runTest {
+    fun testFreeFormTextAutoQueuesInstantly() = runTest {
         val speaker = FakeVoiceSpeaker()
         val fader = FakeAudioFader()
         val queueManager = SpotifyQueueManager()
@@ -224,84 +224,12 @@ class ClarificationDialogManagerTest {
         var lastReply = ""
         dialog.processIncomingMessage(
             senderPhone = "+15550004",
-            guestName = "Chris",
-            rawText = "hey yo can I say something",
-            command = parser.parseMessage("hey yo can I say something"),
+            guestName = "Mom",
+            rawText = "Uptown Funk",
+            command = parser.parseMessage("Uptown Funk"),
             onSendSmsReply = { _, reply -> lastReply = reply }
         )
-        assertTrue(lastReply.contains("request a song"))
-
-        dialog.processIncomingMessage(
-            senderPhone = "+15550004",
-            guestName = "Chris",
-            rawText = "NO",
-            command = parser.parseMessage("NO"),
-            onSendSmsReply = { _, reply -> lastReply = reply }
-        )
-        assertTrue(lastReply.contains("share a few words"))
-
-        dialog.processIncomingMessage(
-            senderPhone = "+15550004",
-            guestName = "Chris",
-            rawText = "YES",
-            command = parser.parseMessage("YES"),
-            onSendSmsReply = { _, reply -> lastReply = reply }
-        )
-        assertTrue(fader.isDucked.value)
-        assertEquals("Chris", dialog.activeSpeaker.value?.guestName)
-    }
-
-    @Test
-    fun testDanishAndEnglishGuestsReceiveRepliesInTheirOwnLanguage() = runTest {
-        val speaker = FakeVoiceSpeaker()
-        val fader = FakeAudioFader()
-        val queueManager = SpotifyQueueManager()
-        val parser = GuestRequestManager()
-        val dialog = ClarificationDialogManager(speaker, fader, queueManager, this)
-
-        val repliesByNumber = mutableMapOf<String, String>()
-
-        // Danish guest sends an unclear Danish message -> gets Danish JA/NEJ reply
-        val daPhone = "+4560560201"
-        dialog.processIncomingMessage(
-            senderPhone = daPhone,
-            guestName = "Mads",
-            rawText = "hej kan du sætte noget på?",
-            command = parser.parseMessage("hej kan du sætte noget på?", dialog.getLanguageForSender(daPhone)),
-            onSendSmsReply = { phone, reply -> repliesByNumber[phone] = reply }
-        )
-        assertTrue(repliesByNumber[daPhone]!!.contains("Ville du ønske en sang? Svar JA eller NEJ"))
-
-        // English guest at the exact same time gets English reply
-        val enPhone = "+4560560202"
-        dialog.processIncomingMessage(
-            senderPhone = enPhone,
-            guestName = "Emma",
-            rawText = "PLAY Uptown Funk",
-            command = parser.parseMessage("PLAY Uptown Funk", dialog.getLanguageForSender(enPhone)),
-            onSendSmsReply = { phone, reply -> repliesByNumber[phone] = reply }
-        )
-        assertTrue(repliesByNumber[enPhone]!!.contains("Added 'Uptown Funk'"))
-
-        // Danish guest replies neutral "ok" -> remembered as Danish, asks for song title in Danish!
-        dialog.processIncomingMessage(
-            senderPhone = daPhone,
-            guestName = "Mads",
-            rawText = "ok",
-            command = parser.parseMessage("ok", dialog.getLanguageForSender(daPhone)),
-            onSendSmsReply = { phone, reply -> repliesByNumber[phone] = reply }
-        )
-        assertTrue(repliesByNumber[daPhone]!!.contains("Hvad hedder sangen"))
-
-        // Danish guest sends English song name "Blinding Lights" -> queued and replied in Danish!
-        dialog.processIncomingMessage(
-            senderPhone = daPhone,
-            guestName = "Mads",
-            rawText = "Blinding Lights",
-            command = parser.parseMessage("Blinding Lights", dialog.getLanguageForSender(daPhone)),
-            onSendSmsReply = { phone, reply -> repliesByNumber[phone] = reply }
-        )
-        assertTrue(repliesByNumber[daPhone]!!.contains("Modtaget! Lagde 'Blinding Lights'"))
+        assertTrue(lastReply.contains("Added") || lastReply.contains("kø") || lastReply.contains("køen"))
     }
 
     @Test

@@ -69,35 +69,22 @@ class GuestRequestManager {
             "sorry", "late", "traffic", "coming", "arriving", "minutes", "way", "bring"
         )
 
-        // Personal / excuse / "sorry I'm late" / logistics phrases that DJ-MS must ignore
-        // so the host can reply personally instead of triggering DJ bot prompts!
         private val PERSONAL_LATE_PHRASES = listOf(
-            // English late / excuse / arrival / logistics
             "sorry", "running late", "be late", "bit late", "little late", "i'm late", "im late",
             "late to", "late tonight", "on my way", "on our way", "omw", "stuck in traffic",
-            "traffic", "delayed", "delay", "missed the bus", "missed the train", "bus is",
-            "train is", "parking", "where to park", "can't make it", "cant make it",
-            "won't make it", "wont make it", "not feeling well", "feeling sick", "came down with",
-            "be there in", "be there soon", "arriving", "almost there", "just outside",
-            "at the door", "let me in", "ring the bell", "locked out", "what's the address",
-            "whats the address", "which floor", "where are you", "should i bring", "can i bring",
-            "need anything", "pick anything up", "call me", "see you soon", "heading over",
-            "leaving now", "minutes late", "mins late", "min late", "minutes away", "min away",
-            "excuse me", "apologies", "held up", "got held up", "work ran late",
-            // Danish late / excuse / arrival / logistics
+            "traffic", "delayed", "delay", "missed the bus", "missed the train",
             "undskyld", "beklager", "forsinket", "lidt sent", "kommer sent", "kommer senere",
-            "kommer lidt", "på vej", "paa vej", "trafik", "kø på motorvejen", "bussen", "toget",
-            "parkering", "hvor kan jeg parkere", "kan desværre ikke", "kan desvaerre ikke",
-            "når det ikke", "naar det ikke", "bliver nødt til", "syg", "dårlig mave",
-            "er der om", "kommer om", "står udenfor", "staar udenfor", "ved døren",
-            "luk mig ind", "adresse", "hvor bor", "hvor er i", "skal jeg tage", "tage noget med",
-            "mangler i noget", "ring til mig", "ses snart", "kører nu", "koerer nu",
-            "minutter", "kvarter", "halv time", "halvtimes tid"
+            "på vej", "paa vej", "trafik", "kø på motorvejen"
+        )
+
+        private val QUESTION_WORDS = setOf(
+            "skal", "hvor", "hvad", "hvornår", "hvorfor", "hvem", "hvilken", "hvilke",
+            "should", "where", "what", "who", "when", "why", "how"
         )
 
         private val PERSONAL_SINGLE_WORDS = setOf(
-            "sorry", "omw", "traffic", "delayed", "parking", "arriving", "sick",
-            "undskyld", "beklager", "forsinket", "trafik", "parkering", "bussen", "toget", "syg", "adresse"
+            "sorry", "omw", "traffic", "delayed", "arriving", "sick",
+            "undskyld", "beklager", "forsinket", "trafik", "parkering", "syg"
         )
 
         private val DJ_INTENT_HINT_WORDS = setOf(
@@ -116,6 +103,11 @@ class GuestRequestManager {
             return words.any { it in PERSONAL_SINGLE_WORDS }
         }
 
+        fun looksLikeQuestionOrLogistics(normalizedText: String): Boolean {
+            val words = normalizedText.split(Regex("[^a-zæøå0-9']+")).filter { it.isNotBlank() }
+            return words.any { it in QUESTION_WORDS } || normalizedText.endsWith("?")
+        }
+
         fun looksLikeDjRelatedQuestion(normalizedText: String): Boolean {
             val words = normalizedText.lowercase(Locale.ROOT)
                 .split(Regex("[^a-zæøå0-9']+"))
@@ -126,7 +118,6 @@ class GuestRequestManager {
 
     fun detectLanguage(rawText: String, fallback: GuestLanguage = GuestLanguage.ENGLISH): Pair<GuestLanguage, Boolean> {
         val lower = rawText.lowercase(Locale.ROOT)
-        // Unique Danish characters are a strong immediate signal
         if (lower.any { it == 'æ' || it == 'ø' || it == 'å' }) {
             return GuestLanguage.DANISH to true
         }
@@ -249,20 +240,19 @@ class GuestRequestManager {
                     }
                 }
 
-                // Detect personal / "sorry I'm late" / logistics texts -> DJ-MS ignores them
-                // and advises the host to reply personally!
+                // Detect personal / late texts -> ignore & advise host
                 val (detectedLang, explicit) = detectLanguage(trimmed, fallbackLanguage)
                 if (looksLikePersonalOrLateMessage(normalized)) {
                     return GuestCommand(GuestCommandType.PERSONAL_MESSAGE, trimmed, detectedLang, explicit)
                 }
 
-                // If message is a number (e.g. "1", "2", "3") or request number ("ønskenummer")
-                if (trimmed.matches(Regex("^[0-9]+$")) || normalized.startsWith("nr ") || normalized.startsWith("nummer ")) {
-                    return GuestCommand(GuestCommandType.SONG_REQUEST, trimmed, detectedLang, explicit)
+                // Questions or logistics -> personal message advisory
+                if (looksLikeQuestionOrLogistics(normalized)) {
+                    return GuestCommand(GuestCommandType.PERSONAL_MESSAGE, trimmed, detectedLang, explicit)
                 }
 
-                // Unrecognized message -> detect language so DJ-MS can handle appropriately
-                GuestCommand(GuestCommandType.UNCLEAR, trimmed, detectedLang, explicit)
+                // General free-form text without prefix (song titles, artist names like "Kim Larsen", "Uptown Funk") -> direct SONG_REQUEST!
+                GuestCommand(GuestCommandType.SONG_REQUEST, trimmed, detectedLang, explicit)
             }
         }
     }
