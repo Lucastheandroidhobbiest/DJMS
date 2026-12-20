@@ -169,6 +169,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     private var spotifyVolumeJob: Job? = null
     private var crowdMuteJob: Job? = null
     val lastSpokenText: StateFlow<String?> = ttsManager.lastSpokenText
+    val hostVoiceRecorder = ttsManager.hostVoiceRecorder
     val activeSpeaker: StateFlow<ActiveSpeaker?> = clarificationDialogManager.activeSpeaker
     val messages = clarificationDialogManager.messages
     val hostReplyAdvisories = clarificationDialogManager.hostReplyAdvisories
@@ -401,6 +402,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
     fun updateHostSettings(newSettings: HostSettings) {
         _hostSettings.value = newSettings
+        ttsManager.isVoiceOverrideEnabled = newSettings.useRecordedVoiceOverride
         refreshScheduledWindowState()
         viewModelScope.launch {
             prefsRepo.saveHostSettings(newSettings)

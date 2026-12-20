@@ -31,6 +31,56 @@ fun GuestListScreen(
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
     var manualInput by remember { mutableStateOf("") }
+    var pendingRemovalGuest by remember { mutableStateOf<String?>(null) }
+
+    pendingRemovalGuest?.let { guestName ->
+        AlertDialog(
+            onDismissRequest = { pendingRemovalGuest = null },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(32.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = if (appLanguage == GuestLanguage.DANISH) "Forsigtig — Fjern gæst?" else "Caution — Remove Guest?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = if (appLanguage == GuestLanguage.DANISH) {
+                        "Er du sikker på, at du vil fjerne '$guestName' fra gæstelisten? Vær opmærksom på at sikre dig, om de reelt var inviteret, så de ikke fjernes ved en fejl. (Der sendes ingen afvisnings-SMS)."
+                    } else {
+                        "Are you sure you want to remove '$guestName' from the guest list? Please ensure they were not invited before removing! (No rejection text will be sent)."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val updated = hostSettings.confirmedGuests.filterNot { it == guestName }
+                        onUpdateSettings(hostSettings.copy(confirmedGuests = updated))
+                        pendingRemovalGuest = null
+                    }
+                ) {
+                    Text(
+                        text = s.removeGuestAction,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemovalGuest = null }) {
+                    Text(text = if (appLanguage == GuestLanguage.DANISH) "Annuller" else "Cancel")
+                }
+            }
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -156,10 +206,7 @@ fun GuestListScreen(
                                 Text(text = guestName, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
                             }
                             TextButton(
-                                onClick = {
-                                    val updated = hostSettings.confirmedGuests.filterNot { it == guestName }
-                                    onUpdateSettings(hostSettings.copy(confirmedGuests = updated))
-                                }
+                                onClick = { pendingRemovalGuest = guestName }
                             ) {
                                 Text(s.removeGuestAction, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                             }

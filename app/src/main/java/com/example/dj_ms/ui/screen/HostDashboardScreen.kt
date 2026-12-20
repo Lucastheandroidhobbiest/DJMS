@@ -25,6 +25,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.dj_ms.audio.HostVoiceRecorder
+import com.example.dj_ms.audio.VoiceClipCategory
 import com.example.dj_ms.model.ActiveSpeaker
 import com.example.dj_ms.model.BarItem
 import com.example.dj_ms.model.BarPaymentMethod
@@ -76,6 +78,7 @@ fun HostDashboardScreen(
     messages: List<GuestMessage> = emptyList(),
     onSendSmsReply: (String, String) -> Unit = { _, _ -> },
     onOpenGuestList: () -> Unit = {},
+    hostVoiceRecorder: HostVoiceRecorder? = null,
     modifier: Modifier = Modifier
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
@@ -472,6 +475,13 @@ fun HostDashboardScreen(
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 6
+                    )
+
+                    HostVoiceRecorderCard(
+                        voiceRecorder = hostVoiceRecorder,
+                        hostSettings = hostSettings,
+                        onUpdateSettings = onUpdateSettings,
+                        appLanguage = appLanguage
                     )
 
                     // Interactive Start & End Time Selectors
@@ -1829,5 +1839,174 @@ private fun BillboardControlSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange
         )
+    }
+}
+
+@Composable
+fun HostVoiceRecorderCard(
+    voiceRecorder: HostVoiceRecorder?,
+    hostSettings: HostSettings,
+    onUpdateSettings: (HostSettings) -> Unit,
+    appLanguage: GuestLanguage,
+    modifier: Modifier = Modifier
+) {
+    if (voiceRecorder == null) return
+    var triggerRefresh by remember { mutableIntStateOf(0) }
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.Mic,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = if (appLanguage == GuestLanguage.DANISH) "Optag Værtens Egen Stemme (Egen stemme-overstyring)" else "Record Host Voice Prompts (Natural Voice Override)",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = if (appLanguage == GuestLanguage.DANISH) "Optag din egen stemme til annonceringer, så festen slipper for syntetisk robotstemme." else "Record your own human voice for announcements so guests hear your real voice instead of TTS.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            BillboardControlSwitchRow(
+                label = if (appLanguage == GuestLanguage.DANISH) "Aktivér optaget stemme (overstyr robotstemme)" else "Use Recorded Voice Prompts (Override Synthetic TTS)",
+                checked = hostSettings.useRecordedVoiceOverride,
+                onCheckedChange = { onUpdateSettings(hostSettings.copy(useRecordedVoiceOverride = it)) },
+                subtitle = if (appLanguage == GuestLanguage.DANISH) "Slå fra hvis du midlertidigt vil bruge syntetisk robotstemme selvom du har optagelser gemt." else "Disable if you temporarily want to use synthetic TTS even though you have clips recorded."
+            )
+
+            VoiceClipCategory.entries.forEach { category ->
+                val hasClip = remember(category, triggerRefresh) { voiceRecorder.hasVoiceClip(category) }
+                val categoryName = if (appLanguage == GuestLanguage.DANISH) category.displayNameDa else category.displayNameEn
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = categoryName,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (hasClip) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest
+                            ) {
+                                Text(
+                                    text = if (hasClip) {
+                                        if (appLanguage == GuestLanguage.DANISH) "Egen stemme klar 🎙️" else "Recorded 🎙️"
+                                    } else {
+                                        if (appLanguage == GuestLanguage.DANISH) "Bruger TTS (Robot)" else "Using TTS"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (hasClip) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val isRecordingThis = voiceRecorder.isRecording.collectAsState().value && voiceRecorder.activeCategory.collectAsState().value == category
+                            val isPlayingThis = voiceRecorder.isPlaying.collectAsState().value && voiceRecorder.activeCategory.collectAsState().value == category
+
+                            Button(
+                                onClick = {
+                                    if (isRecordingThis) {
+                                        voiceRecorder.stopRecording()
+                                        triggerRefresh++
+                                    } else {
+                                        voiceRecorder.startRecording(category)
+                                        triggerRefresh++
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isRecordingThis) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = if (isRecordingThis) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (isRecordingThis) {
+                                        if (appLanguage == GuestLanguage.DANISH) "Stop optagelse" else "Stop Recording"
+                                    } else {
+                                        if (appLanguage == GuestLanguage.DANISH) "Optag stemme" else "Record Voice"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                )
+                            }
+
+                            if (hasClip) {
+                                IconButton(
+                                    onClick = {
+                                        if (isPlayingThis) {
+                                            voiceRecorder.stopPlayback()
+                                        } else {
+                                            voiceRecorder.playVoiceClip(category)
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPlayingThis) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                IconButton(
+                                    onClick = {
+                                        voiceRecorder.deleteVoiceClip(category)
+                                        triggerRefresh++
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Delete,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

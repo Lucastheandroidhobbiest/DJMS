@@ -74,6 +74,7 @@ class HostPreferencesRepository(private val context: Context) {
         val BILLBOARD_ALLOW_WALK_UP_WISHES = booleanPreferencesKey("billboard_allow_walk_up_wishes")
         val BILLBOARD_SHOW_ATTENTION_SMS = booleanPreferencesKey("billboard_show_attention_sms")
         val BILLBOARD_SHOW_DRINK_TOAST = booleanPreferencesKey("billboard_show_drink_toast")
+        val USE_RECORDED_VOICE_OVERRIDE = booleanPreferencesKey("use_recorded_voice_override")
 
         val SPOTIFY_ACCESS_TOKEN = stringPreferencesKey("spotify_access_token")
         val SPOTIFY_REFRESH_TOKEN = stringPreferencesKey("spotify_refresh_token")
@@ -131,7 +132,8 @@ class HostPreferencesRepository(private val context: Context) {
             billboardShowBar = prefs[Keys.BILLBOARD_SHOW_BAR] ?: defaults.billboardShowBar,
             billboardAllowWalkUpWishes = prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] ?: defaults.billboardAllowWalkUpWishes,
             billboardShowAttentionSms = prefs[Keys.BILLBOARD_SHOW_ATTENTION_SMS] ?: defaults.billboardShowAttentionSms,
-            billboardShowDrinkToast = prefs[Keys.BILLBOARD_SHOW_DRINK_TOAST] ?: defaults.billboardShowDrinkToast
+            billboardShowDrinkToast = prefs[Keys.BILLBOARD_SHOW_DRINK_TOAST] ?: defaults.billboardShowDrinkToast,
+            useRecordedVoiceOverride = prefs[Keys.USE_RECORDED_VOICE_OVERRIDE] ?: defaults.useRecordedVoiceOverride
         )
     }
 
@@ -183,6 +185,7 @@ class HostPreferencesRepository(private val context: Context) {
             prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] = settings.billboardAllowWalkUpWishes
             prefs[Keys.BILLBOARD_SHOW_ATTENTION_SMS] = settings.billboardShowAttentionSms
             prefs[Keys.BILLBOARD_SHOW_DRINK_TOAST] = settings.billboardShowDrinkToast
+            prefs[Keys.USE_RECORDED_VOICE_OVERRIDE] = settings.useRecordedVoiceOverride
         }
     }
 

@@ -57,5 +57,6 @@ data class HostSettings(
     val billboardShowAttentionSms: Boolean = true,
     val billboardShowDrinkToast: Boolean = true,
     val autoAcceptQueue: Boolean = true,
-    val maxQueuePerGuest: Int = 3
+    val maxQueuePerGuest: Int = 3,
+    val useRecordedVoiceOverride: Boolean = true
 )

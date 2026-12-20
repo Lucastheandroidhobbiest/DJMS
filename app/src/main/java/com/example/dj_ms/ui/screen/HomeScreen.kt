@@ -93,6 +93,7 @@ fun HomeScreen(
     wrapUpRemainingSeconds: Long? = null,
     onFadeOutNow: () -> Unit = {},
     onOpenBillboard: () -> Unit = {},
+    onOpenGuestList: () -> Unit = {},
     billboardHostState: BillboardHostServerState = BillboardHostServerState(),
     onOpenSetupGuide: () -> Unit = {},
     onOpenDeviceWizard: () -> Unit = {}
@@ -1156,36 +1157,50 @@ fun HomeScreen(
                     }
                 }
 
-                // Guest SMS Callout Strip
+                // Guest List & SMS Approval Shortcut
                 Surface(
+                    onClick = onOpenGuestList,
                     shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.People,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = s.guestListButtonTitle,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = s.guestListShortcutSub,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                )
+                            }
+                        }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Message,
+                            imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(24.dp)
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = s.orTextFromPhone(activeSession.hostPhoneNumber),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Text(
-                                text = "PLAY / SPIL <song> • SPEAK / TAL • DONE / FÆRDIG • HILSEN",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
                 }
 

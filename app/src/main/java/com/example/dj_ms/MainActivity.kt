@@ -274,6 +274,7 @@ class MainActivity : ComponentActivity() {
                                             wrapUpRemainingSeconds = wrapUpRemainingSeconds,
                                             onFadeOutNow = { viewModel.fadeOutAndFinishParty() },
                                             onOpenBillboard = { showBillboardLinkDialog = true },
+                                            onOpenGuestList = { backStack.add(GuestListRoute) },
                                             billboardHostState = billboardHostState,
                                             onOpenSetupGuide = {
                                                 if (backStack.lastOrNull() != DeviceWizardRoute) {
@@ -388,6 +389,7 @@ class MainActivity : ComponentActivity() {
                                             },
                                             onOpenSpeakerSwitcher = { showSpeakerDialog = true },
                                             onOpenGuestList = { backStack.add(GuestListRoute) },
+                                            hostVoiceRecorder = viewModel.hostVoiceRecorder,
                                             onOpenSetupGuide = {
                                                 if (backStack.lastOrNull() != DeviceWizardRoute) {
                                                     backStack.add(DeviceWizardRoute)
