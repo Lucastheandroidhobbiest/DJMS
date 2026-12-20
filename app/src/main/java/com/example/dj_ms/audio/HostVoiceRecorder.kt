@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+import java.util.Locale
 
 enum class VoiceClipCategory(val displayNameDa: String, val displayNameEn: String) {
     PARTY_INTRO("Fest-velkomst & Intro", "Party Intro Speech"),
@@ -24,6 +25,7 @@ class HostVoiceRecorder(private val context: Context) {
     private var mediaRecorder: MediaRecorder? = null
     private var mediaPlayer: MediaPlayer? = null
     private var currentRecordingFile: File? = null
+    private var onPlaybackCompletionListener: (() -> Unit)? = null
 
     private val _isRecording = MutableStateFlow(false)
     val isRecording: StateFlow<Boolean> = _isRecording.asStateFlow()
@@ -39,7 +41,7 @@ class HostVoiceRecorder(private val context: Context) {
     }
 
     fun getVoiceClipFile(category: VoiceClipCategory): File {
-        return File(clipDir, "${category.name.lowercase()}.m4a")
+        return File(clipDir, "${category.name.lowercase(Locale.US)}.m4a")
     }
 
     fun hasVoiceClip(category: VoiceClipCategory): Boolean {
@@ -60,8 +62,9 @@ class HostVoiceRecorder(private val context: Context) {
         val file = getVoiceClipFile(category)
         currentRecordingFile = file
 
+        var recorder: MediaRecorder? = null
         return try {
-            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 MediaRecorder(context)
             } else {
                 @Suppress("DEPRECATION")
@@ -85,24 +88,39 @@ class HostVoiceRecorder(private val context: Context) {
             true
         } catch (e: Exception) {
             Log.e("HostVoiceRecorder", "Failed to start recording voice clip", e)
-            stopRecording()
+            recorder?.runCatching { release() }
+            mediaRecorder = null
+            _isRecording.value = false
+            _activeCategory.value = null
+            currentRecordingFile = null
             false
         }
     }
 
     fun stopRecording(): File? {
         val recorder = mediaRecorder ?: return null
+        var stoppedSuccessfully = false
         return try {
-            recorder.stop()
-            recorder.release()
-            mediaRecorder = null
-            _isRecording.value = false
+            try {
+                recorder.stop()
+                stoppedSuccessfully = true
+            } catch (e: Exception) {
+                Log.e("HostVoiceRecorder", "Error stopping recording", e)
+            } finally {
+                recorder.release()
+                mediaRecorder = null
+                _isRecording.value = false
+            }
             val file = currentRecordingFile
             currentRecordingFile = null
-            Log.i("HostVoiceRecorder", "Stopped recording voice clip successfully")
-            file
+            if (stoppedSuccessfully) {
+                Log.i("HostVoiceRecorder", "Stopped recording voice clip successfully")
+                file
+            } else {
+                null
+            }
         } catch (e: Exception) {
-            Log.e("HostVoiceRecorder", "Error stopping recording", e)
+            Log.e("HostVoiceRecorder", "Error during stopRecording cleanup", e)
             mediaRecorder = null
             _isRecording.value = false
             currentRecordingFile = null
@@ -115,31 +133,40 @@ class HostVoiceRecorder(private val context: Context) {
         val file = getVoiceClipFile(category)
         if (!file.exists() || file.length() <= 0) return false
 
+        var player: MediaPlayer? = null
         return try {
-            val player = MediaPlayer()
+            player = MediaPlayer()
             player.setDataSource(file.absolutePath)
             player.prepare()
             player.setOnCompletionListener {
+                val listener = onPlaybackCompletionListener
+                onPlaybackCompletionListener = null
                 _isPlaying.value = false
-                _activeCategory.value = null
+                if (!_isRecording.value) {
+                    _activeCategory.value = null
+                }
                 player.release()
                 mediaPlayer = null
-                onCompletion?.invoke()
+                listener?.invoke()
             }
             player.start()
             mediaPlayer = player
+            onPlaybackCompletionListener = onCompletion
             _isPlaying.value = true
             _activeCategory.value = category
             Log.i("HostVoiceRecorder", "Playing voice clip for ${category.name}")
             true
         } catch (e: Exception) {
             Log.e("HostVoiceRecorder", "Failed to play voice clip", e)
+            player?.runCatching { release() }
             stopPlayback()
             false
         }
     }
 
     fun stopPlayback() {
+        val listener = onPlaybackCompletionListener
+        onPlaybackCompletionListener = null
         mediaPlayer?.let { player ->
             runCatching {
                 if (player.isPlaying) player.stop()
@@ -151,5 +178,6 @@ class HostVoiceRecorder(private val context: Context) {
         if (!_isRecording.value) {
             _activeCategory.value = null
         }
+        listener?.invoke()
     }
 }

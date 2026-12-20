@@ -1,5 +1,9 @@
 package com.example.dj_ms.ui.screen
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +22,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -29,7 +36,6 @@ import com.example.dj_ms.audio.HostVoiceRecorder
 import com.example.dj_ms.audio.VoiceClipCategory
 import com.example.dj_ms.model.ActiveSpeaker
 import com.example.dj_ms.model.BarItem
-import com.example.dj_ms.model.BarPaymentMethod
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.GuestMessage
 import com.example.dj_ms.model.HostSettings
@@ -76,8 +82,10 @@ fun HostDashboardScreen(
     onOpenSpeakerSwitcher: () -> Unit = {},
     onOpenSetupGuide: () -> Unit = {},
     messages: List<GuestMessage> = emptyList(),
+    barOrders: List<com.example.dj_ms.model.BarOrderLog> = emptyList(),
     onSendSmsReply: (String, String) -> Unit = { _, _ -> },
     onOpenGuestList: () -> Unit = {},
+    onOpenBarOrdersLog: () -> Unit = {},
     hostVoiceRecorder: HostVoiceRecorder? = null,
     modifier: Modifier = Modifier
 ) {
@@ -264,6 +272,59 @@ fun HostDashboardScreen(
                                 text = "$pendingCount",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onError,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Card(
+                onClick = onOpenBarOrdersLog,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(42.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.LocalBar, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (appLanguage == GuestLanguage.DANISH) "🍺 Bar-overblik & Betalinger" else "🍺 Bar Log & Payments",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            text = if (appLanguage == GuestLanguage.DANISH) "Se hvem der har hentet drinks, hold styr på regnskabet & opkræv via MobilePay." else "See who grabbed drinks, track balances & request MobilePay payments.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
+                        )
+                    }
+                    val barCount = barOrders.size
+                    if (barCount > 0) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondary
+                        ) {
+                            Text(
+                                text = "$barCount",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSecondary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
@@ -1018,6 +1079,7 @@ fun HostDashboardScreen(
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             hostSettings.barItems.forEach { item ->
+                                val isSoldOut = item.stockCount != null && item.stockCount <= 0
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -1034,19 +1096,59 @@ fun HostDashboardScreen(
                                                 text = item.name,
                                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
                                             )
+                                            val stockText = item.stockCount?.let {
+                                                if (it <= 0) "⚠️ UDSELT" else "📦 $it stk. tilbage"
+                                            } ?: "🍹 Fri bar"
                                             Text(
-                                                text = "${item.price} • ${item.paymentMethod.labelDk}",
+                                                text = stockText,
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = if (isSoldOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
-                                        IconButton(
-                                            onClick = {
-                                                val updated = hostSettings.barItems.filterNot { it.id == item.id }
-                                                onUpdateSettings(hostSettings.copy(barItems = updated))
-                                            }
+
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
-                                            Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                            IconButton(
+                                                onClick = {
+                                                    val current = item.stockCount ?: 0
+                                                    val next = (current - 1).coerceAtLeast(0)
+                                                    val updated = hostSettings.barItems.map {
+                                                        if (it.id == item.id) it.copy(stockCount = next) else it
+                                                    }
+                                                    onUpdateSettings(hostSettings.copy(barItems = updated))
+                                                }
+                                            ) {
+                                                Icon(Icons.Rounded.Remove, contentDescription = "Decrease Stock", modifier = Modifier.size(18.dp))
+                                            }
+
+                                            Text(
+                                                text = item.stockCount?.toString() ?: "∞",
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                                            )
+
+                                            IconButton(
+                                                onClick = {
+                                                    val current = item.stockCount ?: 0
+                                                    val next = current + 1
+                                                    val updated = hostSettings.barItems.map {
+                                                        if (it.id == item.id) it.copy(stockCount = next) else it
+                                                    }
+                                                    onUpdateSettings(hostSettings.copy(barItems = updated))
+                                                }
+                                            ) {
+                                                Icon(Icons.Rounded.Add, contentDescription = "Increase Stock", modifier = Modifier.size(18.dp))
+                                            }
+
+                                            IconButton(
+                                                onClick = {
+                                                    val updated = hostSettings.barItems.filterNot { it.id == item.id }
+                                                    onUpdateSettings(hostSettings.copy(barItems = updated))
+                                                }
+                                            ) {
+                                                Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                            }
                                         }
                                     }
                                 }
@@ -1055,61 +1157,43 @@ fun HostDashboardScreen(
                     }
 
                     var newName by remember { mutableStateOf("") }
-                    var newPrice by remember { mutableStateOf("") }
-                    var newPayment by remember { mutableStateOf(BarPaymentMethod.BOTH) }
+                    var newStockInput by remember { mutableStateOf("") }
 
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
                             value = newName,
                             onValueChange = { newName = it },
                             label = { Text(s.barItemNameLabel) },
+                            placeholder = { Text(if (appLanguage == GuestLanguage.DANISH) "f.eks. Sodavand, Fadøl, Shots, Drinks" else "e.g. Soda, Draft Beer, Shots, Cocktails") },
+                            singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
-                            value = newPrice,
-                            onValueChange = { newPrice = it },
-                            label = { Text(s.barItemPriceLabel) },
+                            value = newStockInput,
+                            onValueChange = { newStockInput = it },
+                            label = { Text(if (appLanguage == GuestLanguage.DANISH) "Beholdning i stk. (valgfri — tom for fri bar)" else "Stock count (optional — leave blank for free bar)") },
+                            placeholder = { Text(if (appLanguage == GuestLanguage.DANISH) "f.eks. 20" else "e.g. 20") },
+                            singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            FilterChip(
-                                selected = newPayment == BarPaymentMethod.MOBILEPAY,
-                                onClick = { newPayment = BarPaymentMethod.MOBILEPAY },
-                                label = { Text("MobilePay") }
-                            )
-                            FilterChip(
-                                selected = newPayment == BarPaymentMethod.CASH,
-                                onClick = { newPayment = BarPaymentMethod.CASH },
-                                label = { Text("Kontant") }
-                            )
-                            FilterChip(
-                                selected = newPayment == BarPaymentMethod.BOTH,
-                                onClick = { newPayment = BarPaymentMethod.BOTH },
-                                label = { Text("Begge") }
-                            )
-                        }
-
                         Button(
                             onClick = {
-                                if (newName.isNotBlank() && newPrice.isNotBlank()) {
+                                if (newName.isNotBlank()) {
+                                    val stockVal = newStockInput.trim().toIntOrNull()
                                     val newItem = BarItem(
                                         name = newName.trim(),
-                                        price = newPrice.trim(),
-                                        paymentMethod = newPayment
+                                        stockCount = stockVal
                                     )
                                     val updated = hostSettings.barItems + newItem
                                     onUpdateSettings(hostSettings.copy(barItems = updated))
                                     newName = ""
-                                    newPrice = ""
+                                    newStockInput = ""
                                 }
                             },
-                            enabled = newName.isNotBlank() && newPrice.isNotBlank(),
+                            enabled = newName.isNotBlank(),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1852,6 +1936,25 @@ fun HostVoiceRecorderCard(
 ) {
     if (voiceRecorder == null) return
     var triggerRefresh by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+
+    val isRecording by voiceRecorder.isRecording.collectAsStateWithLifecycle()
+    val isPlaying by voiceRecorder.isPlaying.collectAsStateWithLifecycle()
+    val activeCategory by voiceRecorder.activeCategory.collectAsStateWithLifecycle()
+
+    var pendingCategoryToRecord by remember { mutableStateOf<VoiceClipCategory?>(null) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            pendingCategoryToRecord?.let { category ->
+                voiceRecorder.startRecording(category)
+                triggerRefresh++
+            }
+        }
+        pendingCategoryToRecord = null
+    }
 
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -1938,8 +2041,8 @@ fun HostVoiceRecorderCard(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val isRecordingThis = voiceRecorder.isRecording.collectAsState().value && voiceRecorder.activeCategory.collectAsState().value == category
-                            val isPlayingThis = voiceRecorder.isPlaying.collectAsState().value && voiceRecorder.activeCategory.collectAsState().value == category
+                            val isRecordingThis = isRecording && activeCategory == category
+                            val isPlayingThis = isPlaying && activeCategory == category
 
                             Button(
                                 onClick = {
@@ -1947,8 +2050,18 @@ fun HostVoiceRecorderCard(
                                         voiceRecorder.stopRecording()
                                         triggerRefresh++
                                     } else {
-                                        voiceRecorder.startRecording(category)
-                                        triggerRefresh++
+                                        val hasPermission = ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.RECORD_AUDIO
+                                        ) == PackageManager.PERMISSION_GRANTED
+
+                                        if (hasPermission) {
+                                            voiceRecorder.startRecording(category)
+                                            triggerRefresh++
+                                        } else {
+                                            pendingCategoryToRecord = category
+                                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(

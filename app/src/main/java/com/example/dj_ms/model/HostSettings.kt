@@ -3,18 +3,11 @@ package com.example.dj_ms.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class BarPaymentMethod(val labelDk: String, val labelEn: String) {
-    MOBILEPAY("MobilePay", "MobilePay"),
-    CASH("Kontant / Fysiske", "Cash / Physical"),
-    BOTH("MobilePay & Kontant", "MobilePay & Cash")
-}
-
-@Serializable
 data class BarItem(
     val id: String = java.util.UUID.randomUUID().toString(),
     val name: String = "",
     val price: String = "",
-    val paymentMethod: BarPaymentMethod = BarPaymentMethod.BOTH
+    val stockCount: Int? = null
 )
 
 @Serializable
@@ -40,10 +33,10 @@ data class HostSettings(
     val hostIntroduction: String = "",
     val barName: String = "DJ-MS Kioskvogn & Bar",
     val barItems: List<BarItem> = listOf(
-        BarItem(name = "Sodavand / Cider", price = "15 kr", paymentMethod = BarPaymentMethod.BOTH),
-        BarItem(name = "Fadøl / Flaskeøl", price = "25 kr", paymentMethod = BarPaymentMethod.BOTH),
-        BarItem(name = "Shots (Tequila / Snaps)", price = "20 kr", paymentMethod = BarPaymentMethod.MOBILEPAY),
-        BarItem(name = "Drinks / Cocktails", price = "40 kr", paymentMethod = BarPaymentMethod.BOTH)
+        BarItem(name = "Sodavand / Cider"),
+        BarItem(name = "Fadøl / Flaskeøl"),
+        BarItem(name = "Shots (Tequila / Snaps)"),
+        BarItem(name = "Drinks / Cocktails")
     ),
     val confirmedGuests: List<String> = emptyList(),
     val billboardShowNowPlaying: Boolean = true,
@@ -53,10 +46,8 @@ data class HostSettings(
     val billboardShowHostNumber: Boolean = true,
     val billboardShowShoutout: Boolean = true,
     val billboardShowBar: Boolean = true,
-    val billboardAllowWalkUpWishes: Boolean = true,
     val billboardShowAttentionSms: Boolean = true,
     val billboardShowDrinkToast: Boolean = true,
-    val autoAcceptQueue: Boolean = true,
-    val maxQueuePerGuest: Int = 3,
+    val billboardAllowWalkUpWishes: Boolean = true,
     val useRecordedVoiceOverride: Boolean = true
 )

@@ -22,7 +22,9 @@ import com.example.dj_ms.audio.DjTtsManager
 import com.example.dj_ms.data.HostPreferencesRepository
 import com.example.dj_ms.data.StoredSpotifyAuth
 import com.example.dj_ms.manager.ClarificationDialogManager
+import com.example.dj_ms.service.DjPartyService
 import com.example.dj_ms.model.ActiveSpeaker
+import com.example.dj_ms.model.BarOrderLog
 import com.example.dj_ms.model.EarlySongRequest
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.HostSettings
@@ -126,6 +128,13 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     private val _appLanguage = MutableStateFlow(GuestLanguage.ENGLISH)
     val appLanguage: StateFlow<GuestLanguage> = _appLanguage.asStateFlow()
 
+    private val _barOrders = MutableStateFlow<List<BarOrderLog>>(emptyList())
+    val barOrders: StateFlow<List<BarOrderLog>> = _barOrders.asStateFlow()
+
+    fun toggleBarOrderPaidStatus(orderId: String) {
+        // No-op (payments/accounting removed)
+    }
+
     // Always prompts with Danish/English flags on app launch and when preparing a new party
     private val _showLanguagePicker = MutableStateFlow(true)
     val showLanguagePicker: StateFlow<Boolean> = _showLanguagePicker.asStateFlow()
@@ -219,8 +228,18 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     init {
         refreshNetworkStatus()
         viewModelScope.launch {
+            _activeSession.collect { session ->
+                if (session != null) {
+                    DjPartyService.startService(application)
+                } else {
+                    DjPartyService.stopService(application)
+                }
+            }
+        }
+        viewModelScope.launch {
             val savedSettings = prefsRepo.hostSettingsFlow.first()
             _hostSettings.value = savedSettings
+            ttsManager.isVoiceOverrideEnabled = savedSettings.useRecordedVoiceOverride
             _lastBillboardHostAddress.value = prefsRepo.lastBillboardHostAddressFlow.first()
             refreshScheduledWindowState()
             startScheduleClockWatcher()
@@ -1050,10 +1069,104 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         rawText: String,
         sendRealSms: Boolean
     ) {
+        if (rawText.startsWith("BAR_TAKE_ITEM:")) {
+            val payload = rawText.substringAfter("BAR_TAKE_ITEM:").trim()
+            val parts = payload.split(":")
+            val itemId = parts.getOrNull(0)?.trim().orEmpty()
+            val qty = parts.getOrNull(1)?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+
+            val currentItems = _hostSettings.value.barItems
+            val targetItem = currentItems.firstOrNull { it.id == itemId || it.name.equals(itemId, ignoreCase = true) }
+            if (targetItem != null) {
+                if (targetItem.stockCount != null && targetItem.stockCount <= 0) {
+                    val reply = "Beklager! ${targetItem.name} er desværre udgået / udsolgt! 😔"
+                    if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
+                    return
+                }
+                val actualQty = targetItem.stockCount?.let { minOf(qty, it.coerceAtLeast(0)) } ?: qty
+                val updatedItems = currentItems.map { barItem ->
+                    if (barItem.id == targetItem.id && barItem.stockCount != null) {
+                        barItem.copy(stockCount = (barItem.stockCount - actualQty).coerceAtLeast(0))
+                    } else {
+                        barItem
+                    }
+                }
+                val newSettings = _hostSettings.value.copy(barItems = updatedItems)
+                _hostSettings.value = newSettings
+                viewModelScope.launch {
+                    prefsRepo.saveHostSettings(newSettings)
+                }
+
+                val newOrder = BarOrderLog(
+                    senderPhone = senderPhone,
+                    guestName = guestName.ifBlank { "Gæst" },
+                    itemName = targetItem.name,
+                    quantity = actualQty
+                )
+                _barOrders.update { listOf(newOrder) + it }
+
+                val remainingText = targetItem.stockCount?.let { " (${(it - actualQty).coerceAtLeast(0)} stk. tilbage i baren)" } ?: ""
+                val reply = "Kvittering: Du har taget ${actualQty}x ${targetItem.name}! Nyd den! 🍹✨$remainingText"
+                if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
+                syncSessionMetadata()
+            }
+            return
+        }
+
         val fallbackLang = clarificationDialogManager.getLanguageForSender(senderPhone)
             .takeIf { clarificationDialogManager.hasKnownLanguage(senderPhone) }
             ?: _appLanguage.value
         val command = guestRequestManager.parseMessage(rawText, fallbackLang)
+
+        // Check if sender is on the confirmed guest list
+        val currentGuests = _hostSettings.value.confirmedGuests
+        val isConfirmed = guestName.ifBlank { senderPhone } in currentGuests ||
+                senderPhone in currentGuests ||
+                currentGuests.any { g ->
+                    val gDigits = g.filter { it.isDigit() }
+                    val sDigits = senderPhone.filter { it.isDigit() }
+                    gDigits.length >= 8 && sDigits.length >= 8 && gDigits.endsWith(sDigits.takeLast(8))
+                }
+
+        val isClearDjCommand = command.type in setOf(
+            com.example.dj_ms.model.GuestCommandType.SONG_REQUEST,
+            com.example.dj_ms.model.GuestCommandType.SHOUTOUT,
+            com.example.dj_ms.model.GuestCommandType.SPEAK,
+            com.example.dj_ms.model.GuestCommandType.DONE_SPEAKING,
+            com.example.dj_ms.model.GuestCommandType.QUEUE_STATUS,
+            com.example.dj_ms.model.GuestCommandType.HELP
+        )
+
+        // If the sender is NOT a confirmed guest and sends a casual/unclear text, do NOT auto-reply with bot prompts!
+        if (!isConfirmed && !isClearDjCommand) {
+            clarificationDialogManager.handleIncomingMessage(
+                senderPhone = senderPhone,
+                guestName = guestName,
+                rawText = rawText,
+                command = com.example.dj_ms.model.GuestCommand(com.example.dj_ms.model.GuestCommandType.PERSONAL_MESSAGE, rawText, command.language, command.isLanguageExplicit),
+                onSendSmsReply = { _, _ -> },
+                isPrePartyOrDinner = false,
+                isRealSms = sendRealSms,
+                partyEndsInMinutes = computePartyEndsInMinutes(),
+                isPartyWrappingUp = _activeSession.value?.phase == PartyPhase.WRAPPING_UP
+            )
+            syncSessionMetadata()
+            return
+        }
+
+        // If they sent a clear DJ command and were not on the list, add them to confirmed guests now
+        if (!isConfirmed && isClearDjCommand) {
+            val senderClean = guestName.ifBlank { senderPhone }
+            if (senderClean.isNotBlank() && senderClean !in currentGuests && senderPhone !in currentGuests) {
+                val updated = currentGuests + senderClean
+                val newSettings = _hostSettings.value.copy(confirmedGuests = updated)
+                _hostSettings.value = newSettings
+                viewModelScope.launch {
+                    prefsRepo.saveHostSettings(newSettings)
+                }
+            }
+        }
+
         val currentSession = _activeSession.value
         val isPrePartyOrDinner = currentSession == null || currentSession.phase == PartyPhase.DINNER_HOUR
         val endsInMins = computePartyEndsInMinutes()
@@ -1350,6 +1463,35 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    private suspend fun resolveGuestDisplayName(senderPhone: String): String {
+        val senderDigits = senderPhone.filter { it.isDigit() }
+        val confirmedList = _hostSettings.value.confirmedGuests
+
+        for (guest in confirmedList) {
+            val guestDigits = guest.filter { it.isDigit() }
+            if (guestDigits.length >= 8 && senderDigits.length >= 8) {
+                if (guestDigits.endsWith(senderDigits.takeLast(8)) || senderDigits.endsWith(guestDigits.takeLast(8))) {
+                    val nameOnly = guest.substringBefore("(").trim()
+                    if (nameOnly.isNotBlank()) return nameOnly
+                    return guest
+                }
+            }
+        }
+
+        val contactName = contactNameResolver.resolveContactName(senderPhone)
+        if (!contactName.isNullOrBlank()) {
+            for (guest in confirmedList) {
+                val nameOnly = guest.substringBefore("(").trim()
+                if (nameOnly.equals(contactName.trim(), ignoreCase = true)) {
+                    return nameOnly
+                }
+            }
+            return contactName.trim()
+        }
+
+        return if (_appLanguage.value == GuestLanguage.DANISH) "Gæst" else "Guest"
+    }
+
     private fun updateSmsReceiverRegistration() {
         val app = getApplication<Application>()
         val shouldListen = _hostSettings.value.liveSmsEnabled &&
@@ -1358,17 +1500,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         if (shouldListen && smsCollectionJob == null) {
             smsCollectionJob = viewModelScope.launch {
                 SmsBroadcastReceiver.smsFlow.collect { (sender, message) ->
-                    val contactName = if (_hostSettings.value.useContactsLookup) {
-                        contactNameResolver.resolveContactName(sender)
-                    } else {
-                        null
-                    }
-                    val fallbackGuest = if (_appLanguage.value == GuestLanguage.DANISH) {
-                        "Gæst"
-                    } else {
-                        "Guest"
-                    }
-                    val displayName = contactName ?: fallbackGuest
+                    val displayName = resolveGuestDisplayName(sender)
                     handleGuestMessageInternal(
                         senderPhone = sender,
                         guestName = displayName,

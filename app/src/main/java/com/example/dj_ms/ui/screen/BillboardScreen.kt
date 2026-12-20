@@ -23,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -45,12 +46,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items as lazyColumnItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.BorderStroke
 import com.example.dj_ms.model.BarItem
-import com.example.dj_ms.model.BarPaymentMethod
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -176,6 +178,12 @@ fun BillboardScreen(
     var songInput by remember { mutableStateOf("") }
     var lastSubmittedKey by remember { mutableStateOf<String?>(null) }
 
+    // Dedicated Bar / Fridge order dialog
+    var showBarDialog by remember { mutableStateOf(false) }
+    var selectedBarItem by remember { mutableStateOf<BarItem?>(null) }
+    var barGuestPhone by remember { mutableStateOf("") }
+    var barGuestName by remember { mutableStateOf("") }
+
     val latestDialogReply = remember(messages, lastSubmittedKey) {
         val key = lastSubmittedKey ?: return@remember null
         messages.firstOrNull { it.senderPhone == key }
@@ -242,9 +250,9 @@ fun BillboardScreen(
 
     // Smooth relaxing progress animation that gently advances slides every 9 seconds
     val slideProgress = remember { Animatable(0f) }
-    LaunchedEffect(safeSlideIndex, activeSlides.size, isSlideshowPaused, showWalkUpDialog, isWaitingForInitialRemoteSync) {
+    LaunchedEffect(safeSlideIndex, activeSlides.size, isSlideshowPaused, showWalkUpDialog, showBarDialog, isWaitingForInitialRemoteSync) {
         slideProgress.snapTo(0f)
-        if (!isSlideshowPaused && !showWalkUpDialog && !isWaitingForInitialRemoteSync && activeSlides.size > 1) {
+        if (!isSlideshowPaused && !showWalkUpDialog && !showBarDialog && !isWaitingForInitialRemoteSync && activeSlides.size > 1) {
             slideProgress.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(durationMillis = SLIDE_DURATION_MS, easing = LinearEasing)
@@ -737,7 +745,10 @@ fun BillboardScreen(
                                     BillboardSlide.BAR_MENU -> SlideBarMenu(
                                         barName = hostSettings.barName,
                                         barItems = hostSettings.barItems,
-                                        s = s
+                                        s = s,
+                                        onOpenBarDialog = {
+                                            showBarDialog = true
+                                        }
                                     )
 
                                     BillboardSlide.TEXT_TO_REQUEST -> SlideTextToRequest(
@@ -767,7 +778,9 @@ fun BillboardScreen(
                                         phoneNumber = phoneDisplay,
                                         accentColor = slideAccent,
                                         isCompactHeight = isCompactHeight,
-                                        onTap = {
+                                        s = s,
+                                        allowWalkUpWishes = hostSettings.billboardAllowWalkUpWishes,
+                                        onWalkUpTap = {
                                             songInput = ""
                                             lastSubmittedKey = null
                                             showWalkUpDialog = true
@@ -776,7 +789,8 @@ fun BillboardScreen(
 
                                     BillboardSlide.DRINK_TOAST_REMINDER -> SlideDrinkToastReminder(
                                         accentColor = slideAccent,
-                                        isCompactHeight = isCompactHeight
+                                        isCompactHeight = isCompactHeight,
+                                        s = s
                                     )
                                 }
                             }
@@ -870,6 +884,7 @@ fun BillboardScreen(
     if (showWalkUpDialog && hostSettings.billboardAllowWalkUpWishes) {
         val isDanish = appLanguage == GuestLanguage.DANISH
         var isSpeechMode by remember { mutableStateOf(false) }
+        var guestPhoneInput by remember { mutableStateOf("") }
         val showWrapUpAlert = isPartyWrappingUpSoon || phase == PartyPhase.WRAPPING_UP
 
         AlertDialog(
@@ -949,12 +964,20 @@ fun BillboardScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = guestPhoneInput,
+                        onValueChange = { guestPhoneInput = it },
+                        label = { Text(if (isDanish) "Tlf.nr. (valgfri — modtag SMS-kvittering)" else "Phone nr. (optional — receive SMS receipt)") },
+                        placeholder = { Text(if (isDanish) "f.eks. 12345678" else "e.g. +4512345678") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     if (!isSpeechMode) {
                         OutlinedTextField(
                             value = songInput,
                             onValueChange = { songInput = it },
                             label = { Text(s.songNameLabel) },
-                            placeholder = { Text("e.g. Uptown Funk") },
+                            placeholder = { Text("e.g. Flowers - Miley Cyrus") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -979,8 +1002,10 @@ fun BillboardScreen(
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(
                                             onClick = {
-                                                val display = guestName.trim().ifBlank { "Party Guest" }
-                                                val key = "$BILLBOARD_KIOSK_PREFIX${display.lowercase(Locale.ROOT)}"
+                                                val cleanName = guestName.trim().ifBlank { if (isDanish) "Gæst" else "Party Guest" }
+                                                val cleanPhone = guestPhoneInput.trim()
+                                                val display = if (cleanPhone.isNotBlank()) "$cleanName ($cleanPhone)" else cleanName
+                                                val key = if (cleanPhone.isNotBlank()) cleanPhone else "$BILLBOARD_KIOSK_PREFIX${cleanName.lowercase(Locale.ROOT)}"
                                                 onSubmitGuestWish(key, display, if (isDanish) "JA" else "YES")
                                             },
                                             modifier = Modifier.weight(1f)
@@ -989,8 +1014,10 @@ fun BillboardScreen(
                                         }
                                         OutlinedButton(
                                             onClick = {
-                                                val display = guestName.trim().ifBlank { "Party Guest" }
-                                                val key = "$BILLBOARD_KIOSK_PREFIX${display.lowercase(Locale.ROOT)}"
+                                                val cleanName = guestName.trim().ifBlank { if (isDanish) "Gæst" else "Party Guest" }
+                                                val cleanPhone = guestPhoneInput.trim()
+                                                val display = if (cleanPhone.isNotBlank()) "$cleanName ($cleanPhone)" else cleanName
+                                                val key = if (cleanPhone.isNotBlank()) cleanPhone else "$BILLBOARD_KIOSK_PREFIX${cleanName.lowercase(Locale.ROOT)}"
                                                 onSubmitGuestWish(key, display, if (isDanish) "NEJ" else "NO")
                                             },
                                             modifier = Modifier.weight(1f)
@@ -1008,8 +1035,10 @@ fun BillboardScreen(
                 if (isSpeechMode) {
                     Button(
                         onClick = {
-                            val display = guestName.trim().ifBlank { "Party Guest" }
-                            val key = "$BILLBOARD_KIOSK_PREFIX${display.lowercase(Locale.ROOT)}"
+                            val cleanName = guestName.trim().ifBlank { if (isDanish) "Gæst" else "Party Guest" }
+                            val cleanPhone = guestPhoneInput.trim()
+                            val display = if (cleanPhone.isNotBlank()) "$cleanName ($cleanPhone)" else cleanName
+                            val key = if (cleanPhone.isNotBlank()) cleanPhone else "$BILLBOARD_KIOSK_PREFIX${cleanName.lowercase(Locale.ROOT)}"
                             lastSubmittedKey = key
                             onSubmitGuestWish(key, display, if (isDanish) "TAL" else "SPEAK")
                         },
@@ -1022,11 +1051,12 @@ fun BillboardScreen(
                         onClick = {
                             val trimmedSong = songInput.trim()
                             if (trimmedSong.isNotBlank()) {
-                                val display = guestName.trim().ifBlank { "Party Guest" }
-                                val key = "$BILLBOARD_KIOSK_PREFIX${display.lowercase(Locale.ROOT)}"
+                                val cleanName = guestName.trim().ifBlank { if (isDanish) "Gæst" else "Party Guest" }
+                                val cleanPhone = guestPhoneInput.trim()
+                                val display = if (cleanPhone.isNotBlank()) "$cleanName ($cleanPhone)" else cleanName
+                                val key = if (cleanPhone.isNotBlank()) cleanPhone else "$BILLBOARD_KIOSK_PREFIX${cleanName.lowercase(Locale.ROOT)}"
                                 lastSubmittedKey = key
-                                val prefix = if (isDanish) "SPIL" else "PLAY"
-                                onSubmitGuestWish(key, display, "$prefix $trimmedSong")
+                                onSubmitGuestWish(key, display, trimmedSong)
                                 songInput = ""
                             }
                         },
@@ -1038,6 +1068,217 @@ fun BillboardScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showWalkUpDialog = false }) {
+                    Text(s.close)
+                }
+            }
+        )
+    }
+
+    // Dedicated Bar / Fridge Self-Serve Order Dialog (unlimited time, pauses slideshow)
+    if (showBarDialog) {
+        val isDanish = appLanguage == GuestLanguage.DANISH
+        var barOrderQuantity by remember { mutableIntStateOf(1) }
+        AlertDialog(
+            onDismissRequest = { showBarDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.LocalBar,
+                    contentDescription = null,
+                    tint = Color(0xFFFFB300),
+                    modifier = Modifier.size(32.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = if (isDanish) "🍹 ${hostSettings.barName.ifBlank { "Bar & Køleskab" }}" else "🍹 ${hostSettings.barName.ifBlank { "Bar & Refreshments" }}",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = if (isDanish) {
+                            "Vælg den drikkevare du vil hente i køleskabet, og vælg dit navn nedenfor."
+                        } else {
+                            "Select the drink you want to grab from the fridge, and pick your name below."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        hostSettings.barItems.forEach { item ->
+                            val isSoldOut = item.stockCount != null && item.stockCount <= 0
+                            val isSelected = selectedBarItem?.id == item.id
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else if (isSoldOut) Color(0xFF3E1010).copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                border = BorderStroke(1.5.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = !isSoldOut) { selectedBarItem = item }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.name,
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                        )
+                                        val stockInfo = item.stockCount?.let { if (it <= 0) "⚠️ UDSELT" else "📦 $it stk. tilbage" } ?: "🍹 Fri bar"
+                                        Text(
+                                            text = stockInfo,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (isSoldOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    RadioButton(
+                                        selected = isSelected,
+                                        onClick = { if (!isSoldOut) selectedBarItem = item },
+                                        enabled = !isSoldOut
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (selectedBarItem != null) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = if (isDanish) "Antal du henter:" else "Quantity to take:",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    IconButton(
+                                        onClick = { if (barOrderQuantity > 1) barOrderQuantity-- },
+                                        enabled = barOrderQuantity > 1
+                                    ) {
+                                        Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Decrease", modifier = Modifier.size(28.dp))
+                                    }
+                                    Text(
+                                        text = "$barOrderQuantity stk.",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            val maxAvail = selectedBarItem?.stockCount
+                                            if (maxAvail == null || barOrderQuantity < maxAvail) {
+                                                barOrderQuantity++
+                                            }
+                                        }
+                                    ) {
+                                        Icon(Icons.Rounded.AddCircleOutline, contentDescription = "Increase", modifier = Modifier.size(28.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                    Text(
+                        text = if (isDanish) "👤 Hvem henter drikkevaren? (Vælg fra gæstelisten):" else "👤 Who is getting the drink? (Select from Guest List):",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+
+                    if (hostSettings.confirmedGuests.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            hostSettings.confirmedGuests.forEach { guest ->
+                                val cleanName = guest.substringBefore("(").trim()
+                                val isSelected = barGuestName == cleanName
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { barGuestName = cleanName },
+                                    label = { Text(cleanName, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)) },
+                                    leadingIcon = {
+                                        if (isSelected) Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = barGuestName,
+                        onValueChange = { barGuestName = it },
+                        label = { Text(if (isDanish) "Deltagernavn (eller skriv nyt)" else "Participant name (or type new)") },
+                        placeholder = { Text(if (isDanish) "f.eks. Sara" else "e.g. Sarah") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = barGuestPhone,
+                        onValueChange = { barGuestPhone = it },
+                        label = { Text(if (isDanish) "Tlf.nr. (valgfri — for SMS-kvittering)" else "Phone nr. (optional — for SMS receipt)") },
+                        placeholder = { Text(if (isDanish) "f.eks. 12345678" else "e.g. +4512345678") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (latestDialogReply != null && latestDialogReply.replyLog?.startsWith("Grib din telefon") == true) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFF1DB954).copy(alpha = 0.2f),
+                            border = BorderStroke(1.dp, Color(0xFF1DB954)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (isDanish) "Grib din telefon, og tjek din bestilling, som du henter fra køleskabet! 🍹✨" else "Grab your phone and check your order to collect from the fridge! 🍹✨",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color(0xFF1DB954),
+                                modifier = Modifier.padding(12.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val item = selectedBarItem ?: return@Button
+                        val name = barGuestName.trim().ifBlank { if (isDanish) "Gæst" else "Guest" }
+                        val phone = barGuestPhone.trim()
+                        val display = if (phone.isNotBlank()) "$name ($phone)" else name
+                        val key = if (phone.isNotBlank()) phone else "$BILLBOARD_KIOSK_PREFIX${name.lowercase(Locale.ROOT)}"
+                        lastSubmittedKey = key
+                        onSubmitGuestWish(key, display, "BAR_TAKE_ITEM:${item.id}:$barOrderQuantity")
+                    },
+                    enabled = selectedBarItem != null && selectedBarItem?.let { it.stockCount == null || it.stockCount > 0 } == true
+                ) {
+                    Text(if (isDanish) "Bekræft & Hent 🍹" else "Confirm & Collect 🍹")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBarDialog = false }) {
                     Text(s.close)
                 }
             }
@@ -2137,39 +2378,14 @@ private fun SlideTextToRequest(
                     }
 
                     Text(
-                        text = "PLAY / SPIL <song>  •  SPEAK / TAL  •  HILSEN / SHOUTOUT",
+                        text = "${s.billboardCmdSong}  •  TAL / SPEAK  •  HILSEN / SHOUTOUT",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = Color.White.copy(alpha = 0.85f),
                         textAlign = TextAlign.Center
                     )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = onWalkUpTap,
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF1DB954),
-                            contentColor = Color.White
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
-                        contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp),
-                        modifier = Modifier
-                            .widthIn(max = 680.dp)
-                            .fillMaxWidth()
-                    ) {
-                        Icon(imageVector = Icons.Rounded.LibraryMusic, contentDescription = null, modifier = Modifier.size(28.dp))
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = s.billboardSlideRequests,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.sp
-                            )
-                        )
-                    }
                 }
 
-                if (allowWalkUpWishes) {
+                if (allowWalkUpWishes && !showHostNumber) {
                     Button(
                         onClick = onWalkUpTap,
                         modifier = Modifier
@@ -2320,8 +2536,8 @@ private fun slideLabel(slide: BillboardSlide, s: DjStrings): String = when (slid
     BillboardSlide.BAR_MENU -> s.billboardSlideBar
     BillboardSlide.TEXT_TO_REQUEST -> s.billboardSlideRequests
     BillboardSlide.LATEST_SHOUTOUT -> s.billboardSlideShoutout
-    BillboardSlide.ATTENTION_SMS_REQUEST -> "ønsk på tablet"
-    BillboardSlide.DRINK_TOAST_REMINDER -> "Skål & Drinks"
+    BillboardSlide.ATTENTION_SMS_REQUEST -> if (s.billboardQuickWishCta.isNotBlank()) s.billboardQuickWishCta else "Ønsk på tablet"
+    BillboardSlide.DRINK_TOAST_REMINDER -> "Bestil og hent"
 }
 
 private fun slideIcon(slide: BillboardSlide): ImageVector = when (slide) {
@@ -2341,7 +2557,9 @@ private fun SlideAttentionSmsRequest(
     phoneNumber: String,
     accentColor: Color,
     isCompactHeight: Boolean,
-    onTap: () -> Unit
+    s: DjStrings,
+    allowWalkUpWishes: Boolean = false,
+    onWalkUpTap: () -> Unit = {}
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "smsPulse")
     val scale by infiniteTransition.animateFloat(
@@ -2357,8 +2575,7 @@ private fun SlideAttentionSmsRequest(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
-            .clickable(onClick = onTap),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -2394,7 +2611,7 @@ private fun SlideAttentionSmsRequest(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "🎵 VIL DU BESTEMME NÆSTE NUMMER?",
+                    text = s.billboardAttentionSmsTitle,
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.5.sp
@@ -2407,9 +2624,9 @@ private fun SlideAttentionSmsRequest(
 
                 Text(
                     text = if (phoneNumber.isNotBlank()) {
-                        "hvis du foretrækker at sende SMS - så skriv til $phoneNumber med dit sangønske"
+                        s.billboardAttentionSmsSubPhone(phoneNumber)
                     } else {
-                        "Tryk her på skærmen for at åbne ønskelister og vælge dine yndlingssange til festen!"
+                        s.billboardAttentionSmsSubTouch
                     },
                     style = MaterialTheme.typography.bodyLarge.copy(
                         lineHeight = 26.sp
@@ -2418,32 +2635,32 @@ private fun SlideAttentionSmsRequest(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(28.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = accentColor,
-                    modifier = Modifier.height(54.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 28.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                if (allowWalkUpWishes) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Button(
+                        onClick = onWalkUpTap,
+                        shape = RoundedCornerShape(24.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF1DB954),
+                            contentColor = Color.White
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.TouchApp,
-                            contentDescription = null,
-                            tint = Color.Black,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "TRYK HER FOR AT VÆLGE MUSIK",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = Color.Black
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(imageVector = Icons.Rounded.TouchApp, contentDescription = null, modifier = Modifier.size(22.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = if (s.billboardQuickWishCta.isNotBlank()) "✨ ${s.billboardQuickWishCta.uppercase()} ✨" else "✨ TRYK HER FOR AT ØNSKE SANG ✨",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Black,
+                                    color = Color.White
+                                )
                             )
-                        )
+                        }
                     }
                 }
             }
@@ -2454,7 +2671,8 @@ private fun SlideAttentionSmsRequest(
 @Composable
 private fun SlideDrinkToastReminder(
     accentColor: Color,
-    isCompactHeight: Boolean
+    isCompactHeight: Boolean,
+    s: DjStrings
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "toastPulse")
     val pulse by infiniteTransition.animateFloat(
@@ -2506,7 +2724,7 @@ private fun SlideDrinkToastReminder(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "🥂 GLEM IKKE AT SKÅLE!",
+                    text = s.billboardDrinkToastTitle,
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.5.sp
@@ -2518,7 +2736,7 @@ private fun SlideDrinkToastReminder(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Vi serverer forfriskninger og lækre drinks hele aftenen.\nSkål for en uforglemmelig aften med gode venner og fantastisk musik! 🍹✨",
+                    text = s.billboardDrinkToastBody,
                     style = MaterialTheme.typography.bodyLarge.copy(
                         lineHeight = 26.sp
                     ),
@@ -2539,7 +2757,7 @@ private fun SlideDrinkToastReminder(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "SKÅL OG GOD FEST! 🍻",
+                            text = s.billboardDrinkToastCta,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = Color.Black
@@ -2556,7 +2774,8 @@ private fun SlideDrinkToastReminder(
 private fun SlideBarMenu(
     barName: String,
     barItems: List<BarItem>,
-    s: DjStrings
+    s: DjStrings,
+    onOpenBarDialog: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -2602,6 +2821,30 @@ private fun SlideBarMenu(
 
                 HorizontalDivider(color = Color(0xFFFFB300).copy(alpha = 0.2f))
 
+                if (onOpenBarDialog != null) {
+                    Button(
+                        onClick = onOpenBarDialog,
+                        shape = RoundedCornerShape(20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFFFB300),
+                            contentColor = Color.Black
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                    ) {
+                        Icon(imageVector = Icons.Rounded.LocalBar, contentDescription = null, modifier = Modifier.size(24.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "🍹 ÅBN BAREN & VÆLG DIT NAVN / BESTIL 🍹",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Black,
+                                color = Color.Black
+                            )
+                        )
+                    }
+                }
+
                 if (barItems.isEmpty()) {
                     Text(
                         text = s.barMenuEmpty,
@@ -2620,15 +2863,19 @@ private fun SlideBarMenu(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(barItems) { item ->
+                            val isSoldOut = item.stockCount != null && item.stockCount <= 0
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                color = Color.White.copy(alpha = 0.06f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
+                                color = if (isSoldOut) Color(0xFF3E1010).copy(alpha = 0.85f) else Color.White.copy(alpha = 0.06f),
+                                border = BorderStroke(1.dp, if (isSoldOut) Color.Red.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.12f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = !isSoldOut) { onOpenBarDialog?.invoke() }
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(16.dp),
+                                        .padding(14.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
@@ -2638,27 +2885,22 @@ private fun SlideBarMenu(
                                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                             color = Color.White
                                         )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = Color(0xFF1DB954).copy(alpha = 0.2f)
-                                        ) {
-                                            Text(
-                                                text = item.paymentMethod.labelDk,
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = Color(0xFF1DB954),
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                            )
+                                        item.stockCount?.let { stock ->
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = if (isSoldOut) Color.Red.copy(alpha = 0.25f) else Color(0xFFFFB300).copy(alpha = 0.2f)
+                                            ) {
+                                                Text(
+                                                    text = if (isSoldOut) "UDSELT" else "$stock stk. tilbage",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = if (isSoldOut) Color(0xFFFF8A80) else Color(0xFFFFD54F),
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                )
+                                            }
                                         }
                                     }
 
-                                    Spacer(modifier = Modifier.width(12.dp))
-
-                                    Text(
-                                        text = item.price,
-                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
-                                        color = Color(0xFFFFB300)
-                                    )
                                 }
                             }
                         }

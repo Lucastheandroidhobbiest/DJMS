@@ -89,6 +89,10 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
         return suspendCancellableCoroutine { cont ->
             _isSpeaking.value = true
             _lastSpokenText.value = "[Host Voice Recording: ${category.name}]"
+            cont.invokeOnCancellation {
+                hostVoiceRecorder.stopPlayback()
+                _isSpeaking.value = false
+            }
             val success = hostVoiceRecorder.playVoiceClip(category) {
                 _isSpeaking.value = false
                 if (cont.isActive) cont.resume(true)
@@ -245,7 +249,7 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
                 append(". Send en SMS til $cleanPhone på dansk eller engelsk, så sætter jeg din sang i kø lige efter det nummer, der spiller på Spotify. ")
                 append("Vil du også dele et par ord med vennerne? Bare skriv til mig, så dæmper jeg musikken indtil du er færdig og giver besked. ")
                 append("Her er nøglekommandoerne: ")
-                append("Skriv SPIL eller PLAY efterfulgt af en sang for at sætte den i kø. ")
+                append("Skriv sangens titel eller både sang og kunstner for at sætte den i kø. ")
                 append("Skriv TAL eller SPEAK for at dæmpe musikken mens du taler, og skriv FÆRDIG eller DONE når du er færdig. ")
                 append("Skriv HILSEN eller SHOUTOUT efterfulgt af din besked for at få den læst højt. ")
                 append("Skriv KØ eller HJÆLP når som helst. ")
@@ -260,8 +264,8 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
                 append(". Give a text to $cleanPhone in English or Danish, and I will put your song in line right after the currently playing music on Spotify. ")
                 append("Wanna share a few words with your fellas too? Just text me, and I will ensure to fade the music until you're finished, and let me know. ")
                 append("Here are your key commands: ")
-                append("Text PLAY or SPIL followed by a song name to queue a track. ")
-                append("Text SPEAK or TAL to fade the music while you talk, and text DONE or FÆRDIG when you're finished. ")
+                append("Text the song title or song and artist to queue a track. ")
+                append("Text SPEAK or TAL to fade the music while you share a few words, and text DONE or FÆRDIG when you're finished. ")
                 append("Text SHOUTOUT or HILSEN followed by your message to have me read it aloud. ")
                 append("Text QUEUE or KØ to check what's up next, or HELP anytime. ")
                 append("Let's get this party started!")
@@ -275,13 +279,13 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
         val cleanPhone = hostPhoneNumber.ifBlank { if (language == GuestLanguage.DANISH) "værten" else "the host" }
         val text = if (language == GuestLanguage.DANISH) {
             "Hurtig påmindelse fra DJ-MS! Skriv til $cleanPhone på dansk eller engelsk: " +
-                "SPIL eller PLAY plus en sang for at sætte musik i kø. " +
+                "Skriv sangens titel eller både sang og kunstner for at sætte musik i kø. " +
                 "TAL eller SPEAK for at dæmpe musikken mens du deler et par ord, og derefter FÆRDIG. " +
                 "HILSEN eller SHOUTOUT plus din besked for en live annoncering. " +
                 "Eller skriv KØ eller HJÆLP når som helst!"
         } else {
             "Quick reminder from DJ-MS! Text $cleanPhone in English or Danish: " +
-                "PLAY or SPIL plus a song name to queue music. " +
+                "Text the song title or song and artist to queue music. " +
                 "SPEAK or TAL to fade the music while you share a few words, then DONE or FÆRDIG when finished. " +
                 "SHOUTOUT or HILSEN plus your message for a live announcement. " +
                 "Or text QUEUE or HELP anytime!"
