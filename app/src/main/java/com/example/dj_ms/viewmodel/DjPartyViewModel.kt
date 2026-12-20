@@ -234,6 +234,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
                 } else {
                     DjPartyService.stopService(application)
                 }
+                updateSmsReceiverRegistration()
             }
         }
         viewModelScope.launch {
@@ -1498,6 +1499,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     private fun updateSmsReceiverRegistration() {
         val app = getApplication<Application>()
         val shouldListen = _hostSettings.value.liveSmsEnabled &&
+            _activeSession.value != null &&
             ContextCompat.checkSelfPermission(app, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
 
         if (shouldListen && smsCollectionJob == null) {
