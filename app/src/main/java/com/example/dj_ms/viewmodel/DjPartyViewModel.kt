@@ -1120,12 +1120,15 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
         // Check if sender is on the confirmed guest list
         val currentGuests = _hostSettings.value.confirmedGuests
-        val isConfirmed = guestName.ifBlank { senderPhone } in currentGuests ||
+        val cleanGuestName = guestName.substringBefore("(").trim()
+        val isConfirmed = cleanGuestName.ifBlank { senderPhone } in currentGuests ||
                 senderPhone in currentGuests ||
                 currentGuests.any { g ->
+                    val gName = g.substringBefore("(").trim()
                     val gDigits = g.filter { it.isDigit() }
                     val sDigits = senderPhone.filter { it.isDigit() }
-                    gDigits.length >= 8 && sDigits.length >= 8 && gDigits.endsWith(sDigits.takeLast(8))
+                    (cleanGuestName.isNotBlank() && gName.equals(cleanGuestName, ignoreCase = true)) ||
+                    (gDigits.length >= 8 && sDigits.length >= 8 && gDigits.endsWith(sDigits.takeLast(8)))
                 }
 
         val isClearDjCommand = command.type in setOf(

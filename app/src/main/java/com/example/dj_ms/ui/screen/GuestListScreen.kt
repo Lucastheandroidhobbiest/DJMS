@@ -81,7 +81,7 @@ fun GuestListScreen(
                             }
                         }
 
-                        val guestToAdd = name.trim().ifBlank { phoneNumber.trim() }
+                        val guestToAdd = if (phoneNumber.isNotBlank()) "${name.trim()} (${phoneNumber.trim()})" else name.trim()
                         val recipient = phoneNumber.ifBlank { name }
                         if (guestToAdd.isNotBlank() && guestToAdd !in hostSettings.confirmedGuests) {
                             val updated = hostSettings.confirmedGuests + guestToAdd
