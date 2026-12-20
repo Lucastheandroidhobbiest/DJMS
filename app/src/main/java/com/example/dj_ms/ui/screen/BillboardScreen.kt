@@ -1,6 +1,7 @@
 package com.example.dj_ms.ui.screen
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -124,12 +125,36 @@ fun BillboardScreen(
         }
     }
 
-    // Keep the tablet/phone screen awake while running as a live Event Billboard
+    // Keep tablet screen fixed in landscape, at full brightness, and awake while running as Billboard
     DisposableEffect(context) {
-        val window = (context as? Activity)?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val activity = context as? Activity
+        val window = activity?.window
+        val originalOrientation = activity?.requestedOrientation
+        val originalBrightness = window?.attributes?.screenBrightness
+
+        // 1. Lock screen orientation fixed in landscape mode
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+
+        // 2. Force full 100% screen brightness for maximum visibility on tablet billboard
+        window?.let { win ->
+            val lp = win.attributes
+            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+            win.attributes = lp
+            win.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+
         onDispose {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            activity?.let { act ->
+                if (originalOrientation != null) {
+                    act.requestedOrientation = originalOrientation
+                }
+            }
+            window?.let { win ->
+                val lp = win.attributes
+                lp.screenBrightness = originalBrightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                win.attributes = lp
+                win.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
         }
     }
 
@@ -2295,7 +2320,7 @@ private fun slideLabel(slide: BillboardSlide, s: DjStrings): String = when (slid
     BillboardSlide.BAR_MENU -> s.billboardSlideBar
     BillboardSlide.TEXT_TO_REQUEST -> s.billboardSlideRequests
     BillboardSlide.LATEST_SHOUTOUT -> s.billboardSlideShoutout
-    BillboardSlide.ATTENTION_SMS_REQUEST -> "Sangønske"
+    BillboardSlide.ATTENTION_SMS_REQUEST -> "ønsk på tablet"
     BillboardSlide.DRINK_TOAST_REMINDER -> "Skål & Drinks"
 }
 
@@ -2382,9 +2407,9 @@ private fun SlideAttentionSmsRequest(
 
                 Text(
                     text = if (phoneNumber.isNotBlank()) {
-                        "Send en SMS til $phoneNumber med dit sangønske, eller tryk her på skærmen for at vælge direkte!"
+                        "hvis du foretrækker at sende SMS - så skriv til $phoneNumber med dit sangønske"
                     } else {
-                        "Tryk her på skærmen for at åbne ønske-lister og vælge dine yndlingssange til festen!"
+                        "Tryk her på skærmen for at åbne ønskelister og vælge dine yndlingssange til festen!"
                     },
                     style = MaterialTheme.typography.bodyLarge.copy(
                         lineHeight = 26.sp
