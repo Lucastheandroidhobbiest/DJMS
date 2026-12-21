@@ -2792,12 +2792,12 @@ private fun SlideAttentionSmsRequest(
     ) {
         Surface(
             shape = RoundedCornerShape(32.dp),
-            color = Color(0xFF131825).copy(alpha = 0.92f),
+            color = Color.Black,
             tonalElevation = 16.dp,
             shadowElevation = 24.dp,
-            border = BorderStroke(2.dp, accentColor),
+            border = BorderStroke(2.dp, Color.White.copy(alpha = 0.4f)),
             modifier = Modifier
-                .widthIn(max = 680.dp)
+                .widthIn(max = 720.dp)
                 .fillMaxWidth()
                 .scale(scale)
         ) {
@@ -2808,13 +2808,13 @@ private fun SlideAttentionSmsRequest(
                 Box(
                     modifier = Modifier
                         .size(80.dp)
-                        .background(accentColor.copy(alpha = 0.2f), shape = CircleShape),
+                        .background(accentColor.copy(alpha = 0.25f), shape = CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Message,
                         contentDescription = null,
-                        tint = accentColor,
+                        tint = Color.White,
                         modifier = Modifier.size(40.dp)
                     )
                 }
@@ -2823,15 +2823,17 @@ private fun SlideAttentionSmsRequest(
 
                 Text(
                     text = s.billboardAttentionSmsTitle,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.5.sp
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontSize = 22.sp,
+                        color = Color.White,
+                        letterSpacing = 1.2.sp
                     ),
-                    color = Color.White,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
                     text = if (phoneNumber.isNotBlank()) {
@@ -2839,10 +2841,13 @@ private fun SlideAttentionSmsRequest(
                     } else {
                         s.billboardAttentionSmsSubTouch
                     },
-                    style = MaterialTheme.typography.bodyLarge.copy(
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = Color.White,
                         lineHeight = 26.sp
                     ),
-                    color = Color.White.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center
                 )
 
