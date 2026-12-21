@@ -52,6 +52,14 @@ private class FakeVoiceSpeaker : DjVoiceSpeaker {
         speak("Intro for $hostName at $hostPhoneNumber", language)
     }
 
+    override suspend fun announcePrePartyWelcome(
+        partyTitle: String,
+        hostPhoneNumber: String,
+        language: GuestLanguage
+    ) {
+        speak("Pre-party welcome for $partyTitle", language)
+    }
+
     override suspend fun announceCommands(hostPhoneNumber: String, language: GuestLanguage) {
         speak("Commands for $hostPhoneNumber", language)
     }

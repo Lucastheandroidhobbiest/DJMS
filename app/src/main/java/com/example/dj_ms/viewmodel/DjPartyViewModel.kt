@@ -1039,14 +1039,10 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
     fun announceCompanionWaiting() {
         viewModelScope.launch {
-            duckingManager.acquireDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
-            try {
-                ttsManager.speak("Fremviser parat til parring med mobilapp", GuestLanguage.DANISH)
-                kotlinx.coroutines.delay(800L)
-                ttsManager.speak("Viewer ready for pairing with mobile app", GuestLanguage.ENGLISH)
-            } finally {
-                duckingManager.releaseDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
-            }
+            val title = _hostSettings.value.partyTitle
+            val phone = _hostSettings.value.hostPhoneNumber
+            val lang = _appLanguage.value
+            ttsManager.announcePrePartyWelcome(title, phone, lang)
         }
     }
 

@@ -35,6 +35,11 @@ interface DjVoiceSpeaker {
         partyTitle: String,
         language: GuestLanguage = GuestLanguage.ENGLISH
     )
+    suspend fun announcePrePartyWelcome(
+        partyTitle: String,
+        hostPhoneNumber: String = "",
+        language: GuestLanguage = GuestLanguage.DANISH
+    )
     suspend fun announceCommands(
         hostPhoneNumber: String,
         language: GuestLanguage = GuestLanguage.ENGLISH
@@ -289,6 +294,20 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
                 "SPEAK or TAL to fade the music while you share a few words, then DONE or FÆRDIG when finished. " +
                 "SHOUTOUT or HILSEN plus your message for a live announcement. " +
                 "Or text QUEUE or HELP anytime!"
+        }
+        speak(text, language)
+    }
+
+    override suspend fun announcePrePartyWelcome(
+        partyTitle: String,
+        hostPhoneNumber: String,
+        language: GuestLanguage
+    ) {
+        val cleanTitle = partyTitle.ifBlank { if (language == GuestLanguage.DANISH) "festen" else "the party" }
+        val text = if (language == GuestLanguage.DANISH) {
+            "Velkommen til $cleanTitle. Hvis du ikke har mit nummer, kan du stadig nå at angive dit navn, ønske til en sang med eller uden kunstnernavn på tabletten her, før den store fest - og ellers finder du en ledig plads og forplanter dig på. Hvis du kommer i bil, så husk at registrere din bil på iPad'en ved indgangen — så kan du holde på parkeringspladsen i 24 timer og bare slappe af! Du kan også tilføje drikkevarer til deling med hele fællesskabet, hvis du vil og har det med, før du sætter dig. Jeg takker fordi du kommer! Du kan altid se det praktiske i løbet af festen, indslag som ønsket af andre, når jeg åbner for festligheden."
+        } else {
+            "Welcome to $cleanTitle. If you don't have my number, you can still enter your name and song request with or without artist name on the tablet here before the big party - and otherwise find an open seat and make yourself comfortable. If you arrived by car, please remember to register your vehicle on the iPad at the entrance so you can park for 24 hours and just relax! You can also add drinks to share with the whole community if you want and brought any before sitting down. Thank you for coming! You can always see practical details during the party, entries requested by others, when the host opens the festivities."
         }
         speak(text, language)
     }
