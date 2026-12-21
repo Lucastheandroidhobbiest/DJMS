@@ -1484,6 +1484,21 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun purgeGuestDataForGdpr() {
+        val currentSettings = _hostSettings.value
+        val clearedSettings = currentSettings.copy(
+            confirmedGuests = emptyList(),
+            confirmedGuestProfiles = emptyList()
+        )
+        _hostSettings.value = clearedSettings
+        _barOrders.value = emptyList()
+        clarificationDialogManager.clearSession(clearMessageHistory = true, clearEarlyRequests = true)
+
+        viewModelScope.launch {
+            prefsRepo.saveHostSettings(clearedSettings)
+        }
+    }
+
     private fun startPartyEndWatcher(endTimeMs: Long) {
         partyEndWatcherJob?.cancel()
         partyEndWatcherJob = viewModelScope.launch {

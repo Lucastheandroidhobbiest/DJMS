@@ -9,8 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.dj_ms.model.BarOrderLog
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.PartyRecap
 import com.example.dj_ms.model.RecapShoutout
@@ -33,9 +33,53 @@ fun PartyRecapScreen(
     recap: PartyRecap,
     appLanguage: GuestLanguage,
     onPrepareNextParty: () -> Unit,
+    barOrders: List<BarOrderLog> = emptyList(),
+    onPurgeGdprData: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
+    val isDanish = appLanguage == GuestLanguage.DANISH
+    var showGdprConfirmDialog by remember { mutableStateOf(false) }
+
+    if (showGdprConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showGdprConfirmDialog = false },
+            icon = {
+                Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+            },
+            title = {
+                Text(
+                    text = if (isDanish) "🔒 GDPR Rengøring — Slet gæstedata?" else "🔒 GDPR Erasure — Delete Guest Data?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = if (isDanish) {
+                        "Dette sletter permanent alle gæstenavne, telefonnumre, SMS-logs og bar-bestillinger fra selve appen. (Dine personlige kontakter i telefonens adressebog berøres IKKE)."
+                    } else {
+                        "This permanently deletes all guest names, phone numbers, SMS logs, and bar orders from the app DataStore. (Your personal phone contacts remain unaffected)."
+                    }
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onPurgeGdprData()
+                        showGdprConfirmDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(if (isDanish) "Slet gæstedata i appen" else "Purge App Guest Data")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGdprConfirmDialog = false }) {
+                    Text(if (isDanish) "Annuller" else "Cancel")
+                }
+            }
+        )
+    }
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -137,6 +181,47 @@ fun PartyRecapScreen(
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                         color = Color.White
                                     )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Bar & Drinks Summary Section
+            if (barOrders.isNotEmpty()) {
+                val totalDrinks = barOrders.sumOf { it.quantity }
+                val drinkTypes = barOrders.groupBy { it.itemName }
+                    .mapValues { entry -> entry.value.sumOf { it.quantity } }
+
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.LocalBar, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = if (isDanish) "Drikkevarer hentet fra baren ($totalDrinks stk.)" else "Drinks collected from bar ($totalDrinks total)",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            drinkTypes.forEach { (drinkName, qty) ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("• $drinkName", style = MaterialTheme.typography.bodyMedium)
+                                    Text("$qty stk.", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
@@ -390,6 +475,24 @@ fun PartyRecapScreen(
                     Text(
                         text = s.prepareNextPartyCta,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
+                    )
+                }
+            }
+
+            // GDPR Compliance Data Erasure Button
+            item {
+                OutlinedButton(
+                    onClick = { showGdprConfirmDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isDanish) "🔒 Slet gæstedata fra appen (GDPR Compliance)" else "🔒 Purge guest data from app (GDPR)",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))

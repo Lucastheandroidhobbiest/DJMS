@@ -218,7 +218,9 @@ class MainActivity : ComponentActivity() {
                         PartyRecapScreen(
                             recap = currentRecap,
                             appLanguage = appLanguage,
-                            onPrepareNextParty = { viewModel.dismissRecapAndPrepareNextParty() }
+                            onPrepareNextParty = { viewModel.dismissRecapAndPrepareNextParty() },
+                            barOrders = barOrders,
+                            onPurgeGdprData = { viewModel.purgeGuestDataForGdpr() }
                         )
                     } else if (showLanguagePicker) {
                         LanguageSelectionScreen(
