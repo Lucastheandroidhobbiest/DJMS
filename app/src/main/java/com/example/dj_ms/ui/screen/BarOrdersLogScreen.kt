@@ -11,7 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.dj_ms.model.BarOrderLog
@@ -30,9 +29,14 @@ fun BarOrdersLogScreen(
     modifier: Modifier = Modifier
 ) {
     val isDanish = appLanguage == GuestLanguage.DANISH
+    var selectedViewTab by remember { mutableIntStateOf(0) } // 0 = Timeline Log, 1 = Guest Breakdown
 
     val totalItemsCount = orders.sumOf { it.quantity }
-    val uniqueGuestsCount = orders.map { it.guestName.ifBlank { it.senderPhone } }.distinct().size
+    val uniqueGuestsCount = orders.map { it.guestName.substringBefore("(").trim().ifBlank { it.senderPhone } }.distinct().size
+
+    val ordersByGuest = remember(orders) {
+        orders.groupBy { it.guestName.substringBefore("(").trim().ifBlank { if (isDanish) "Ukendt Gæst" else "Unknown Guest" } }
+    }
 
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
@@ -136,12 +140,25 @@ fun BarOrdersLogScreen(
                 }
             }
 
-            // Orders list title
+            // View Mode Filter Chips
             item {
-                Text(
-                    text = if (isDanish) "Seneste drikkevarer hentet af gæster" else "Recent drinks collected by guests",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedViewTab == 0,
+                        onClick = { selectedViewTab = 0 },
+                        label = { Text(if (isDanish) "⏱️ Tidslinje (Seneste)" else "⏱️ Timeline") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilterChip(
+                        selected = selectedViewTab == 1,
+                        onClick = { selectedViewTab = 1 },
+                        label = { Text(if (isDanish) "👥 Opgørelse pr. Gæst" else "👥 By Guest") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             if (orders.isEmpty()) {
@@ -159,7 +176,8 @@ fun BarOrdersLogScreen(
                         )
                     }
                 }
-            } else {
+            } else if (selectedViewTab == 0) {
+                // Timeline List
                 items(orders, key = { it.id }) { order ->
                     val timeStr = remember(order.timestampMs) { timeFormat.format(Date(order.timestampMs)) }
                     Surface(
@@ -206,6 +224,82 @@ fun BarOrdersLogScreen(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Grouped by Guest Breakdown
+                items(ordersByGuest.keys.toList()) { guestName ->
+                    val guestOrders = ordersByGuest[guestName].orEmpty()
+                    val guestTotalQty = guestOrders.sumOf { it.quantity }
+                    val itemCounts = guestOrders.groupBy { it.itemName }
+                        .mapValues { entry -> entry.value.sumOf { it.quantity } }
+
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Person,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = guestName,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                ) {
+                                    Text(
+                                        text = "$guestTotalQty stk. i alt",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                itemCounts.forEach { (itemName, qty) ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "• $itemName",
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        Text(
+                                            text = "$qty stk.",
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

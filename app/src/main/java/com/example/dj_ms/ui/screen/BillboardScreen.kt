@@ -1145,7 +1145,11 @@ fun BillboardScreen(
     // Dedicated Bar / Fridge Self-Serve Order Dialog (unlimited time, pauses slideshow)
     if (showBarDialog) {
         val isDanish = appLanguage == GuestLanguage.DANISH
+        var barDialogMode by remember { mutableIntStateOf(0) }
         var barOrderQuantity by remember { mutableIntStateOf(1) }
+        var barContributionName by remember { mutableStateOf("") }
+        var barContributionQty by remember { mutableIntStateOf(6) }
+
         AlertDialog(
             onDismissRequest = { showBarDialog = false },
             icon = {
@@ -1169,56 +1173,140 @@ fun BillboardScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text(
-                        text = if (isDanish) {
-                            "Vælg den drikkevare du vil hente i køleskabet, og vælg dit navn nedenfor."
-                        } else {
-                            "Select the drink you want to grab from the fridge, and pick your name below."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = barDialogMode == 0,
+                            onClick = { barDialogMode = 0 },
+                            label = { Text(if (isDanish) "🍹 Hent drikkevare" else "🍹 Take Drink", maxLines = 1) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = barDialogMode == 1,
+                            onClick = { barDialogMode = 1 },
+                            label = { Text(if (isDanish) "🎁 Bidrag til baren" else "🎁 Contribute Drinks", maxLines = 1) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        hostSettings.barItems.forEach { item ->
-                            val isSoldOut = item.stockCount != null && item.stockCount <= 0
-                            val isSelected = selectedBarItem?.id == item.id
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else if (isSoldOut) Color(0xFF3E1010).copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                border = BorderStroke(1.5.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = !isSoldOut) { selectedBarItem = item }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                    if (barDialogMode == 0) {
+                        Text(
+                            text = if (isDanish) {
+                                "Vælg den drikkevare du vil hente i køleskabet, og vælg dit navn nedenfor."
+                            } else {
+                                "Select the drink you want to grab from the fridge, and pick your name below."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            hostSettings.barItems.forEach { item ->
+                                val isSoldOut = item.stockCount != null && item.stockCount <= 0
+                                val isSelected = selectedBarItem?.id == item.id
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else if (isSoldOut) Color(0xFF3E1010).copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(1.5.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = !isSoldOut) { selectedBarItem = item }
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = item.name,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                                        )
-                                        val stockInfo = item.stockCount?.let { if (it <= 0) "⚠️ UDSELT" else "📦 $it stk. tilbage" } ?: "🍹 Fri bar"
-                                        Text(
-                                            text = stockInfo,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = if (isSoldOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                    Row(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.name,
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                            )
+                                            val stockInfo = item.stockCount?.let { if (it <= 0) "⚠️ UDSELT" else "📦 $it stk. tilbage" } ?: "🍹 Fri bar"
+                                            Text(
+                                                text = stockInfo,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = if (isSoldOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        RadioButton(
+                                            selected = isSelected,
+                                            onClick = { if (!isSoldOut) selectedBarItem = item },
+                                            enabled = !isSoldOut
                                         )
                                     }
-                                    RadioButton(
-                                        selected = isSelected,
-                                        onClick = { if (!isSoldOut) selectedBarItem = item },
-                                        enabled = !isSoldOut
-                                    )
                                 }
                             }
                         }
-                    }
 
-                    if (selectedBarItem != null) {
+                        if (selectedBarItem != null) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = if (isDanish) "Antal du henter:" else "Quantity to take:",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        IconButton(
+                                            onClick = { if (barOrderQuantity > 1) barOrderQuantity-- },
+                                            enabled = barOrderQuantity > 1
+                                        ) {
+                                            Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Decrease", modifier = Modifier.size(28.dp))
+                                        }
+                                        Text(
+                                            text = "$barOrderQuantity stk.",
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                        )
+                                        IconButton(
+                                            onClick = {
+                                                val maxAvail = selectedBarItem?.stockCount
+                                                if (maxAvail == null || barOrderQuantity < maxAvail) {
+                                                    barOrderQuantity++
+                                                }
+                                            }
+                                        ) {
+                                            Icon(Icons.Rounded.AddCircleOutline, contentDescription = "Increase", modifier = Modifier.size(28.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // Contribution Mode
+                        Text(
+                            text = if (isDanish) {
+                                "Har du taget dine egne drikkevarer med, som alle frit må tage af? Tilføj dem her, så baren holdes fyldt!"
+                            } else {
+                                "Brought your own drinks to share? Add them here so everyone can enjoy!"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        OutlinedTextField(
+                            value = barContributionName,
+                            onValueChange = { barContributionName = it },
+                            label = { Text(if (isDanish) "Hvad lægger du i køleskabet?" else "What are you adding to the fridge?") },
+                            placeholder = { Text(if (isDanish) "f.eks. Grøn Tuborg, Fanta, Cider" else "e.g. Tuborg Beer, Fanta, Cider") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1232,7 +1320,7 @@ fun BillboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = if (isDanish) "Antal du henter:" else "Quantity to take:",
+                                    text = if (isDanish) "Antal du lægger i:" else "Quantity added:",
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                 )
                                 Row(
@@ -1240,22 +1328,17 @@ fun BillboardScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     IconButton(
-                                        onClick = { if (barOrderQuantity > 1) barOrderQuantity-- },
-                                        enabled = barOrderQuantity > 1
+                                        onClick = { if (barContributionQty > 1) barContributionQty-- },
+                                        enabled = barContributionQty > 1
                                     ) {
                                         Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Decrease", modifier = Modifier.size(28.dp))
                                     }
                                     Text(
-                                        text = "$barOrderQuantity stk.",
+                                        text = "$barContributionQty stk.",
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                                     )
                                     IconButton(
-                                        onClick = {
-                                            val maxAvail = selectedBarItem?.stockCount
-                                            if (maxAvail == null || barOrderQuantity < maxAvail) {
-                                                barOrderQuantity++
-                                            }
-                                        }
+                                        onClick = { barContributionQty++ }
                                     ) {
                                         Icon(Icons.Rounded.AddCircleOutline, contentDescription = "Increase", modifier = Modifier.size(28.dp))
                                     }
@@ -1267,7 +1350,7 @@ fun BillboardScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
                     Text(
-                        text = if (isDanish) "👤 Hvem henter drikkevaren? (Vælg fra gæstelisten):" else "👤 Who is getting the drink? (Select from Guest List):",
+                        text = if (isDanish) "👤 Vælg dit navn (Gæsteliste):" else "👤 Select your name (Guest List):",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
 
@@ -1349,7 +1432,7 @@ fun BillboardScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    if (latestDialogReply != null && latestDialogReply.replyLog?.startsWith("Grib din telefon") == true) {
+                    if (latestDialogReply != null && (latestDialogReply.replyLog?.contains("køleskab") == true || latestDialogReply.replyLog?.contains("Mange tak") == true)) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = Color(0xFF1DB954).copy(alpha = 0.2f),
@@ -1357,7 +1440,7 @@ fun BillboardScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = if (isDanish) "Grib din telefon, og tjek din bestilling, som du henter fra køleskabet! 🍹✨" else "Grab your phone and check your order to collect from the fridge! 🍹✨",
+                                text = "${latestDialogReply.replyLog} 🍹✨",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 color = Color(0xFF1DB954),
                                 modifier = Modifier.padding(12.dp),
@@ -1368,19 +1451,39 @@ fun BillboardScreen(
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        val item = selectedBarItem ?: return@Button
-                        val name = barGuestName.trim().ifBlank { if (isDanish) "Gæst" else "Guest" }
-                        val phone = barGuestPhone.trim()
-                        val display = if (phone.isNotBlank()) "$name ($phone)" else name
-                        val key = if (phone.isNotBlank()) phone else "$BILLBOARD_KIOSK_PREFIX${name.lowercase(Locale.ROOT)}"
-                        lastSubmittedKey = key
-                        onSubmitGuestWish(key, display, "BAR_TAKE_ITEM:${item.id}:$barOrderQuantity")
-                    },
-                    enabled = selectedBarItem != null && selectedBarItem?.let { it.stockCount == null || it.stockCount > 0 } == true
-                ) {
-                    Text(if (isDanish) "Bekræft & Hent 🍹" else "Confirm & Collect 🍹")
+                if (barDialogMode == 1) {
+                    Button(
+                        onClick = {
+                            val item = barContributionName.trim()
+                            if (item.isNotBlank()) {
+                                val name = barGuestName.trim().ifBlank { if (isDanish) "Gæst" else "Guest" }
+                                val phone = barGuestPhone.trim()
+                                val display = if (phone.isNotBlank()) "$name ($phone)" else name
+                                val key = if (phone.isNotBlank()) phone else "$BILLBOARD_KIOSK_PREFIX${name.lowercase(Locale.ROOT)}"
+                                lastSubmittedKey = key
+                                onSubmitGuestWish(key, display, "BAR_ADD_CONTRIBUTION:$item:$barContributionQty:$display")
+                                barContributionName = ""
+                            }
+                        },
+                        enabled = barContributionName.trim().isNotBlank()
+                    ) {
+                        Text(if (isDanish) "Tilføj til køleskabet 🎁" else "Add to Fridge 🎁")
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            val item = selectedBarItem ?: return@Button
+                            val name = barGuestName.trim().ifBlank { if (isDanish) "Gæst" else "Guest" }
+                            val phone = barGuestPhone.trim()
+                            val display = if (phone.isNotBlank()) "$name ($phone)" else name
+                            val key = if (phone.isNotBlank()) phone else "$BILLBOARD_KIOSK_PREFIX${name.lowercase(Locale.ROOT)}"
+                            lastSubmittedKey = key
+                            onSubmitGuestWish(key, display, "BAR_TAKE_ITEM:${item.id}:$barOrderQuantity")
+                        },
+                        enabled = selectedBarItem != null && selectedBarItem?.let { it.stockCount == null || it.stockCount > 0 } == true
+                    ) {
+                        Text(if (isDanish) "Bekræft & Hent 🍹" else "Confirm & Collect 🍹")
+                    }
                 }
             },
             dismissButton = {

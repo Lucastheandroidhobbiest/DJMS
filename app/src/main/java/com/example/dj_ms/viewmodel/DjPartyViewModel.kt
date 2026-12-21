@@ -24,6 +24,7 @@ import com.example.dj_ms.data.StoredSpotifyAuth
 import com.example.dj_ms.manager.ClarificationDialogManager
 import com.example.dj_ms.service.DjPartyService
 import com.example.dj_ms.model.ActiveSpeaker
+import com.example.dj_ms.model.BarItem
 import com.example.dj_ms.model.BarOrderLog
 import com.example.dj_ms.model.EarlySongRequest
 import com.example.dj_ms.model.GuestLanguage
@@ -1109,6 +1110,42 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
                 val remainingText = targetItem.stockCount?.let { " (${(it - actualQty).coerceAtLeast(0)} stk. tilbage i baren)" } ?: ""
                 val reply = "Kvittering: Du har taget ${actualQty}x ${targetItem.name}! Nyd den! 🍹✨$remainingText"
+                if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
+                syncSessionMetadata()
+            }
+            return
+        }
+
+        if (rawText.startsWith("BAR_ADD_CONTRIBUTION:")) {
+            val payload = rawText.substringAfter("BAR_ADD_CONTRIBUTION:").trim()
+            val parts = payload.split(":")
+            val itemNameRaw = parts.getOrNull(0)?.trim().orEmpty()
+            val qty = parts.getOrNull(1)?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+            val contributor = parts.getOrNull(2)?.trim().orEmpty().ifBlank { guestName.substringBefore("(").trim() }
+
+            if (itemNameRaw.isNotBlank()) {
+                val currentItems = _hostSettings.value.barItems
+                val existing = currentItems.firstOrNull { it.name.equals(itemNameRaw, ignoreCase = true) || it.name.contains(itemNameRaw, ignoreCase = true) }
+                val updatedItems = if (existing != null) {
+                    currentItems.map { item ->
+                        if (item.id == existing.id) {
+                            val currentStock = item.stockCount ?: 0
+                            item.copy(stockCount = currentStock + qty)
+                        } else {
+                            item
+                        }
+                    }
+                } else {
+                    val formattedName = if (contributor.isNotBlank()) "$itemNameRaw (fra $contributor)" else itemNameRaw
+                    val newItem = BarItem(name = formattedName, stockCount = qty)
+                    currentItems + newItem
+                }
+                val newSettings = _hostSettings.value.copy(barItems = updatedItems)
+                _hostSettings.value = newSettings
+                viewModelScope.launch {
+                    prefsRepo.saveHostSettings(newSettings)
+                }
+                val reply = "Mange tak, $contributor! Du har tilføjet ${qty}x $itemNameRaw til fælles-køleskabet! 🎁🍹"
                 if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
                 syncSessionMetadata()
             }
