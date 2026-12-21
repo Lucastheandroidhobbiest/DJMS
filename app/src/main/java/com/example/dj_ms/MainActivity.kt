@@ -47,10 +47,13 @@ import com.example.dj_ms.ui.components.SpeakerOutputDialog
 import com.example.dj_ms.ui.screen.BarOrdersLogScreen
 import com.example.dj_ms.ui.screen.BillboardScreen
 import com.example.dj_ms.ui.screen.DeviceSetupWizardScreen
+import com.example.dj_ms.ui.screen.DjMixDeckScreen
 import com.example.dj_ms.ui.screen.GuestListScreen
 import com.example.dj_ms.ui.screen.HomeScreen
 import com.example.dj_ms.ui.screen.HostDashboardScreen
 import com.example.dj_ms.ui.screen.PartyRecapScreen
+import com.example.dj_ms.ui.screen.PracticalPrePartyNotesScreen
+import com.example.dj_ms.ui.screen.PrePartyPlannerScreen
 import com.example.dj_ms.ui.strings.djStrings
 import com.example.dj_ms.ui.theme.Dj_MSTheme
 import com.example.dj_ms.viewmodel.DjPartyViewModel
@@ -75,6 +78,12 @@ private data object BillboardRoute : NavKey
 
 @Serializable
 private data object DeviceWizardRoute : NavKey
+
+@Serializable
+private data object PrePartyPlannerRoute : NavKey
+
+@Serializable
+private data object DjMixDeckRoute : NavKey
 
 class MainActivity : ComponentActivity() {
 
@@ -129,6 +138,8 @@ class MainActivity : ComponentActivity() {
                     val appLanguage by viewModel.appLanguage.collectAsStateWithLifecycle()
                     val s = remember(appLanguage) { djStrings(appLanguage) }
                     val showLanguagePicker by viewModel.showLanguagePicker.collectAsStateWithLifecycle()
+                    val showSetupWizard by viewModel.showSetupWizard.collectAsStateWithLifecycle()
+                    val showPrePartyNotes by viewModel.showPrePartyNotes.collectAsStateWithLifecycle()
                     val isPreparingNewPartyPrompt by viewModel.isPreparingNewPartyPrompt.collectAsStateWithLifecycle()
                     val localAudioOutput by viewModel.localAudioOutput.collectAsStateWithLifecycle()
                     val spotifyDevices by viewModel.spotifyDevices.collectAsStateWithLifecycle()
@@ -227,6 +238,83 @@ class MainActivity : ComponentActivity() {
                             isPreparingNewParty = isPreparingNewPartyPrompt,
                             onSelectLanguage = { viewModel.selectAppLanguage(it) }
                         )
+                    } else if (showSetupWizard) {
+                        DeviceSetupWizardScreen(
+                            hostServerState = billboardHostState,
+                            clientConnectionState = billboardClientState,
+                            discoveredHosts = discoveredBillboardHosts,
+                            isDiscovering = isDiscoveringBillboardHosts,
+                            lastHostAddress = lastBillboardHostAddress,
+                            spotifyState = spotifyState,
+                            spotifyClientId = hostSettings.spotifyClientId,
+                            localAudioOutput = localAudioOutput,
+                            spotifyDevices = spotifyDevices,
+                            isWifiConnected = isWifiConnected,
+                            wifiLocalIp = wifiLocalIp,
+                            appLanguage = appLanguage,
+                            onRefreshAudioOutputs = { viewModel.refreshAudioOutputs() },
+                            onRefreshNetworkStatus = { viewModel.refreshNetworkStatus() },
+                            onOpenBluetoothSettings = {
+                                val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+                                runCatching { startActivity(intent) }
+                            },
+                            onOpenWifiSettings = {
+                                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    Intent(Settings.Panel.ACTION_WIFI)
+                                } else {
+                                    Intent(Settings.ACTION_WIFI_SETTINGS)
+                                }
+                                runCatching { startActivity(intent) }.onFailure {
+                                    runCatching { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+                                }
+                            },
+                            onOpenSpeakersDialog = { showSpeakerDialog = true },
+                            onConnectSpotifyOAuth = { clientId ->
+                                coroutineScope.launch {
+                                    val authIntent = viewModel.prepareSpotifyLoginIntent(clientId)
+                                    if (authIntent != null) {
+                                        runCatching { startActivity(authIntent) }
+                                    }
+                                }
+                            },
+                            onConnectSpotifyDemo = { viewModel.connectSpotifyDemo() },
+                            onToggleHostBroadcast = { enabled ->
+                                if (enabled) {
+                                    runWithLocalNetworkPermission {
+                                        viewModel.setBillboardHostBroadcastEnabled(true)
+                                    }
+                                } else {
+                                    viewModel.setBillboardHostBroadcastEnabled(false)
+                                }
+                            },
+                            onStartDiscovery = {
+                                runWithLocalNetworkPermission {
+                                    viewModel.startBillboardHostDiscovery()
+                                }
+                            },
+                            onStopDiscovery = { viewModel.stopBillboardHostDiscovery() },
+                            onConnectToHost = { addr ->
+                                runWithLocalNetworkPermission {
+                                    viewModel.connectToRemoteBillboardHost(addr)
+                                }
+                            },
+                            onLaunchBillboard = { viewModel.proceedFromSetupWizard() },
+                            onOpenLocalBillboard = {
+                                viewModel.disconnectRemoteBillboard()
+                                viewModel.proceedFromSetupWizard()
+                            },
+                            onOpenHostSetup = { viewModel.proceedFromSetupWizard() },
+                            onFinish = { viewModel.proceedFromSetupWizard() }
+                        )
+                    } else if (showPrePartyNotes) {
+                        PracticalPrePartyNotesScreen(
+                            hostSettings = hostSettings,
+                            billboardHostState = billboardHostState,
+                            appLanguage = appLanguage,
+                            onStartPartyNow = { viewModel.startPartyFromNotes() },
+                            onProceedToStandbyHome = { viewModel.proceedFromPrePartyNotesToHome() },
+                            onOpenSetupGuide = { viewModel.openLanguagePicker(forNewParty = false) }
+                        )
                     } else {
                         NavDisplay(
                             backStack = backStack,
@@ -292,7 +380,14 @@ class MainActivity : ComponentActivity() {
                                                 if (backStack.lastOrNull() != DeviceWizardRoute) {
                                                     backStack.add(DeviceWizardRoute)
                                                 }
-                                            }
+                                            },
+                                            onOpenPrePartyPlanner = {
+                                                backStack.add(PrePartyPlannerRoute)
+                                            },
+                                            onOpenDjMixDeck = {
+                                                backStack.add(DjMixDeckRoute)
+                                            },
+                                            barOrders = barOrders
                                         )
                                     }
 
@@ -602,6 +697,44 @@ class MainActivity : ComponentActivity() {
                                                     backStack.removeLastOrNull()
                                                 }
                                             }
+                                        )
+                                    }
+
+                                    is PrePartyPlannerRoute -> NavEntry(key) {
+                                        PrePartyPlannerScreen(
+                                            hostSettings = hostSettings,
+                                            onUpdateSettings = { viewModel.updateHostSettings(it) },
+                                            onNavigateBackToHome = {
+                                                if (backStack.size > 1) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                            },
+                                            appLanguage = appLanguage,
+                                            onOpenGuestList = { backStack.add(GuestListRoute) }
+                                        )
+                                    }
+
+                                    is DjMixDeckRoute -> NavEntry(key) {
+                                        DjMixDeckScreen(
+                                            currentTrack = currentTrack,
+                                            queue = queue,
+                                            isCrowdMuted = isCrowdMuted,
+                                            isPlaybackPaused = isPlaybackPaused,
+                                            volumeFraction = djVolumeFraction,
+                                            onRefreshVolume = { viewModel.refreshDeckVolume() },
+                                            onCrowdMuteChanged = { mute -> viewModel.setCrowdMute(mute) },
+                                            onVolumeFractionChanged = { frac, isUser -> viewModel.setDjVolumeFraction(frac, isUser) },
+                                            onRewind10s = { viewModel.rewindPlayback10s() },
+                                            onTogglePlayPause = { viewModel.togglePlayPause() },
+                                            onSkipNext = { viewModel.skipToNextTrack() },
+                                            onMoveTrack = { from, to -> viewModel.moveQueueTrack(from, to) },
+                                            onPlayTrackNow = { trackId -> viewModel.playQueueTrackNow(trackId) },
+                                            onBack = {
+                                                if (backStack.size > 1) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                            },
+                                            appLanguage = appLanguage
                                         )
                                     }
 

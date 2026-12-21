@@ -87,12 +87,97 @@ private enum class BillboardSlide {
     MENU_TONIGHT,
     EVENT_SCHEDULE,
     BAR_MENU,
+    VENUE_RULES,
     TEXT_TO_REQUEST,
     LATEST_SHOUTOUT,
     ATTENTION_SMS_REQUEST,
     DRINK_TOAST_REMINDER,
     GOODBEY_RECAP
+}
 
+enum class BillboardThemePreset(
+    val id: String,
+    val title: String,
+    val isDark: Boolean,
+    val primaryAccent: Color,
+    val secondaryAccent: Color,
+    val bgGradient: List<Color>,
+    val cardBg: Color,
+    val textPrimary: Color,
+    val textSecondary: Color
+) {
+    NEON_NIGHTS(
+        id = "NEON_NIGHTS",
+        title = "Neon Nights 🌌",
+        isDark = true,
+        primaryAccent = Color(0xFF00E5FF),
+        secondaryAccent = Color(0xFFFF2E93),
+        bgGradient = listOf(Color(0xFF0F1020), Color(0xFF090912), Color(0xFF140D24)),
+        cardBg = Color(0xFF1B1630).copy(alpha = 0.82f),
+        textPrimary = Color.White,
+        textSecondary = Color.White.copy(alpha = 0.72f)
+    ),
+    MIDNIGHT_GOLD(
+        id = "MIDNIGHT_GOLD",
+        title = "Midnight Gold 🎷",
+        isDark = true,
+        primaryAccent = Color(0xFFFFD54F),
+        secondaryAccent = Color(0xFFFFB300),
+        bgGradient = listOf(Color(0xFF1E170A), Color(0xFF0D0B08), Color(0xFF1A1208)),
+        cardBg = Color(0xFF281F10).copy(alpha = 0.85f),
+        textPrimary = Color.White,
+        textSecondary = Color(0xFFFFECB3).copy(alpha = 0.75f)
+    ),
+    CYBERPUNK(
+        id = "CYBERPUNK",
+        title = "Cyberpunk ⚡",
+        isDark = true,
+        primaryAccent = Color(0xFFFF2E93),
+        secondaryAccent = Color(0xFF00E5FF),
+        bgGradient = listOf(Color(0xFF230722), Color(0xFF090510), Color(0xFF1F082B)),
+        cardBg = Color(0xFF2C0F2F).copy(alpha = 0.85f),
+        textPrimary = Color.White,
+        textSecondary = Color(0xFFFF80AB).copy(alpha = 0.85f)
+    ),
+    SUNSET_PARTY(
+        id = "SUNSET_PARTY",
+        title = "Sunset Party 🌅",
+        isDark = true,
+        primaryAccent = Color(0xFFFF6E40),
+        secondaryAccent = Color(0xFFFFD740),
+        bgGradient = listOf(Color(0xFF280E14), Color(0xFF0F070A), Color(0xFF220C1F)),
+        cardBg = Color(0xFF33141C).copy(alpha = 0.85f),
+        textPrimary = Color.White,
+        textSecondary = Color(0xFFFFCCBC).copy(alpha = 0.85f)
+    ),
+    CLEAN_LIGHT(
+        id = "CLEAN_LIGHT",
+        title = "Crisp Light ☀️",
+        isDark = false,
+        primaryAccent = Color(0xFF00897B),
+        secondaryAccent = Color(0xFF1E88E5),
+        bgGradient = listOf(Color(0xFFF8FAFC), Color(0xFFE2E8F0), Color(0xFFCBD5E1)),
+        cardBg = Color(0xFFFFFFFF).copy(alpha = 0.94f),
+        textPrimary = Color(0xFF0F172A),
+        textSecondary = Color(0xFF475569)
+    ),
+    ELEGANT_DARK(
+        id = "ELEGANT_DARK",
+        title = "Luxury Obsidian 💎",
+        isDark = true,
+        primaryAccent = Color(0xFFB388FF),
+        secondaryAccent = Color(0xFF82B1FF),
+        bgGradient = listOf(Color(0xFF121420), Color(0xFF080910), Color(0xFF111428)),
+        cardBg = Color(0xFF1C2035).copy(alpha = 0.85f),
+        textPrimary = Color.White,
+        textSecondary = Color(0xFFD1C4E9).copy(alpha = 0.75f)
+    );
+
+    companion object {
+        fun fromId(id: String?): BillboardThemePreset {
+            return entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: NEON_NIGHTS
+        }
+    }
 }
 
 @Composable
@@ -121,7 +206,8 @@ fun BillboardScreen(
     partyRecap: com.example.dj_ms.model.PartyRecap? = null,
     barOrdersCount: Int = 0,
     onAnnounceWaiting: () -> Unit = {},
-    onOpenSetupGuide: () -> Unit = {}
+    onOpenSetupGuide: () -> Unit = {},
+    onUpdateHostSettings: ((HostSettings) -> Unit)? = null
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
     val context = LocalContext.current
@@ -132,6 +218,18 @@ fun BillboardScreen(
             barOrdersCount = barOrdersCount,
             appLanguage = appLanguage,
             s = s,
+            onExitBillboard = onExitBillboard
+        )
+        return
+    }
+
+    val isBillboardActive = hostSettings.isBillboardActivated || activeSession != null
+    if (!isBillboardActive) {
+        SlidePracticalDetailsAndGdprNotice(
+            hostSettings = hostSettings,
+            appLanguage = appLanguage,
+            s = s,
+            onOpenSetupGuide = onOpenSetupGuide,
             onExitBillboard = onExitBillboard
         )
         return
@@ -238,6 +336,9 @@ fun BillboardScreen(
             if (hostSettings.billboardShowBar && hostSettings.barItems.isNotEmpty()) {
                 add(BillboardSlide.BAR_MENU)
             }
+            if (hostSettings.billboardShowVenueRules && hostSettings.venueRulesAndGuidance.isNotBlank()) {
+                add(BillboardSlide.VENUE_RULES)
+            }
             if (hostSettings.billboardShowAttentionSms && (hostSettings.billboardShowHostNumber || hostSettings.billboardAllowWalkUpWishes)) {
                 add(BillboardSlide.ATTENTION_SMS_REQUEST)
             }
@@ -322,6 +423,7 @@ fun BillboardScreen(
         MENU_TONIGHT -> Color(0xFFFFB300)
         EVENT_SCHEDULE -> Color(0xFFB388FF)
         BAR_MENU -> Color(0xFFFFB300)
+        VENUE_RULES -> Color(0xFF00E5FF)
         TEXT_TO_REQUEST -> Color(0xFFFF4081)
         LATEST_SHOUTOUT -> Color(0xFFFF80AB)
         ATTENTION_SMS_REQUEST -> Color(0xFF00E5FF)
@@ -333,6 +435,7 @@ fun BillboardScreen(
         MENU_TONIGHT -> listOf(Color(0xFF1D1308), Color(0xFF0C090C), Color(0xFF1A100A))
         EVENT_SCHEDULE -> listOf(Color(0xFF130E26), Color(0xFF090913), Color(0xFF190E29))
         BAR_MENU -> listOf(Color(0xFF1D1308), Color(0xFF0C090C), Color(0xFF1A100A))
+        VENUE_RULES -> listOf(Color(0xFF0D111D), Color(0xFF080A12), Color(0xFF111728))
         TOP_3_UP_NEXT -> listOf(Color(0xFF091722), Color(0xFF080A12), Color(0xFF101528))
         TEXT_TO_REQUEST -> listOf(Color(0xFF1E0D26), Color(0xFF0A0913), Color(0xFF260B1E))
         LATEST_SHOUTOUT -> listOf(Color(0xFF220E24), Color(0xFF0B0914), Color(0xFF1C0C24))
@@ -768,6 +871,13 @@ fun BillboardScreen(
                                         onOpenBarDialog = {
                                             showBarDialog = true
                                         }
+                                    )
+
+                                    VENUE_RULES -> SlideVenueRulesAndGuidance(
+                                        venueRules = hostSettings.venueRulesAndGuidance,
+                                        accentColor = slideAccent,
+                                        appLanguage = appLanguage,
+                                        s = s
                                     )
 
                                     TEXT_TO_REQUEST -> SlideTextToRequest(
@@ -2743,6 +2853,7 @@ private fun slideLabel(slide: BillboardSlide, s: DjStrings): String = when (slid
     MENU_TONIGHT -> s.billboardSlideMenu
     EVENT_SCHEDULE -> s.billboardSlideSchedule
     BAR_MENU -> s.billboardSlideBar
+    VENUE_RULES -> "Praktisk Info & Toilet"
     TEXT_TO_REQUEST -> s.billboardSlideRequests
     LATEST_SHOUTOUT -> s.billboardSlideShoutout
     ATTENTION_SMS_REQUEST -> if (s.billboardQuickWishCta.isNotBlank()) s.billboardQuickWishCta else "Ønsk på tablet"
@@ -2756,6 +2867,7 @@ private fun slideIcon(slide: BillboardSlide): ImageVector = when (slide) {
     MENU_TONIGHT -> Icons.Rounded.RestaurantMenu
     EVENT_SCHEDULE -> Icons.Rounded.Event
     BAR_MENU -> Icons.Rounded.LocalBar
+    VENUE_RULES -> Icons.Rounded.Info
     TEXT_TO_REQUEST -> Icons.AutoMirrored.Rounded.Message
     LATEST_SHOUTOUT -> Icons.Rounded.Campaign
     ATTENTION_SMS_REQUEST -> Icons.AutoMirrored.Rounded.Message
@@ -3374,5 +3486,350 @@ fun BillboardLandscapePreview() {
             onSubmitGuestWish = { _, _, _ -> },
             onExitBillboard = {}
         )
+    }
+}
+
+@Composable
+private fun SlideVenueRulesAndGuidance(
+    venueRules: String,
+    accentColor: Color,
+    appLanguage: GuestLanguage,
+    s: DjStrings
+) {
+    val isDanish = appLanguage == GuestLanguage.DANISH
+    Card(
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFF0F111A).copy(alpha = 0.94f)
+        ),
+        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(26.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = accentColor.copy(alpha = 0.2f),
+                    modifier = Modifier.size(46.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+                Column {
+                    Text(
+                        text = if (isDanish) "Praktisk Information & Toilet-Vejledning" else "Practical Info & Restroom Guidance",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                        color = Color.White
+                    )
+                    Text(
+                        text = if (isDanish) "Regler og information til gæster" else "Venue rules and guidance",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.72f)
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color.White.copy(alpha = 0.06f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = venueRules.ifBlank {
+                        if (isDanish)
+                            "🚻 Toiletter: Findes for enden af gangen til højre.\n🚭 Rygning: Kun udendørs på terrassen.\n🍹 Bar: Bestilling via SMS eller i baren."
+                        else
+                            "Restrooms located down the hall.\nSmoking outdoors on terrace only.\nDrink orders via SMS or at bar."
+                    },
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Medium,
+                        lineHeight = 24.sp
+                    ),
+                    color = Color.White,
+                    modifier = Modifier.padding(18.dp)
+                )
+            }
+
+            // GDPR Privacy Disclosure Note Footer
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = accentColor.copy(alpha = 0.12f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Security,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = if (isDanish)
+                            "GDPR Note: DJ-MS indsamler og behandler kun gæst-navne og telefonnumre til musikønsker og taler. Alle logfiler og kontaktdata slettes automatisk ved festens afslutning — både på vært-telefonen og tablet-billboardet."
+                        else
+                            "GDPR Notice: DJ-MS processes guest names and phone numbers solely for song requests and announcements. All logs are automatically deleted at event end — both on host device and tablet billboard.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlidePracticalDetailsAndGdprNotice(
+    hostSettings: HostSettings,
+    appLanguage: GuestLanguage,
+    s: DjStrings,
+    onOpenSetupGuide: () -> Unit,
+    onExitBillboard: () -> Unit
+) {
+    val isDanish = appLanguage == GuestLanguage.DANISH
+    val resolvedPhone = hostSettings.hostPhoneNumber.ifBlank { if (isDanish) "Værtens nummer" else "Host's number" }
+    val resolvedStartTime = hostSettings.startTime.ifBlank { "21:00" }
+    val resolvedEndTime = hostSettings.endTime.ifBlank { "02:00" }
+    val resolvedTitle = hostSettings.partyTitle.ifBlank { "DJ-MS Event" }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF090A12))
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 840.dp)
+                .fillMaxWidth()
+                .padding(20.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                DjMsLogo(size = 72.dp, isLive = false, showWordmark = true)
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFFFFB300).copy(alpha = 0.18f),
+                    border = BorderStroke(1.dp, Color(0xFFFFB300).copy(alpha = 0.4f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Schedule,
+                            contentDescription = null,
+                            tint = Color(0xFFFFB300),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isDanish)
+                                "Praktisk Standby • Venter på feststart ($resolvedStartTime)"
+                            else
+                                "Practical Standby • Waiting for event start ($resolvedStartTime)",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color(0xFFFFB300)
+                        )
+                    }
+                }
+            }
+
+            // Practical Details & Venue Rules Card
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF141726)),
+                border = BorderStroke(1.5.dp, Color(0xFF00E5FF).copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFF00E5FF).copy(alpha = 0.2f),
+                            modifier = Modifier.size(42.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Info,
+                                    contentDescription = null,
+                                    tint = Color(0xFF00E5FF),
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                        Column {
+                            Text(
+                                text = if (isDanish) "Praktisk Information & Vejledning til Gæster" else "Practical Info & Venue Guidance",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                                color = Color.White
+                            )
+                            Text(
+                                text = resolvedTitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White.copy(alpha = 0.72f)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White.copy(alpha = 0.06f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = hostSettings.venueRulesAndGuidance.ifBlank {
+                                if (isDanish)
+                                    "Restrooms located down the hall.\nSmoking outdoors on terrace only.\nDrink orders via SMS or at bar."
+                                else
+                                    "Restrooms located down the hall.\nSmoking outdoors on terrace only.\nDrink orders via SMS or at bar."
+                            },
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontWeight = FontWeight.Medium,
+                                lineHeight = 24.sp
+                            ),
+                            color = Color.White,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFF1DB954).copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, Color(0xFF1DB954).copy(alpha = 0.4f)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.Message, contentDescription = null, tint = Color(0xFF1DB954), modifier = Modifier.size(20.dp))
+                                Column {
+                                    Text(
+                                        text = if (isDanish) "Send SMS Ønsker" else "Text Song Wishes",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = resolvedPhone,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFF1DB954)
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFF7C4DFF).copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, Color(0xFF7C4DFF).copy(alpha = 0.4f)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = Color(0xFFB388FF), modifier = Modifier.size(20.dp))
+                                Column {
+                                    Text(
+                                        text = if (isDanish) "Fest Tidsrum" else "Party Window",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = "$resolvedStartTime – $resolvedEndTime",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFFB388FF)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // GDPR Privacy Disclosure Card
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF19152B)),
+                border = BorderStroke(1.dp, Color(0xFF7C4DFF).copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Security,
+                        contentDescription = null,
+                        tint = Color(0xFFB388FF),
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Text(
+                        text = if (isDanish)
+                            "🛡️ GDPR Information: DJ-MS indsamler og behandler kun gæsters navne og telefonnumre til at levere musikønsker, shoutouts og taler. Alle logfiler og kontaktdata slettes automatisk ved festens afslutning i overensstemmelse med GDPR — både på værtsenheden og tablet-billboardet."
+                        else
+                            "🛡️ GDPR Notice: DJ-MS processes guest names and phone numbers solely for song requests, shoutouts and mic announcements. All logs are automatically deleted at event end — both on host device and tablet billboard.",
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                        color = Color.White.copy(alpha = 0.88f)
+                    )
+                }
+            }
+
+            // Status Indicator & Buttons
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color.White.copy(alpha = 0.08f)
+            ) {
+                Text(
+                    text = if (isDanish)
+                        "🔒 Venter på at værten starter festen / aktiverer billboardet fra telefonen..."
+                    else
+                        "🔒 Waiting for host to start event / activate billboard from phone...",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.72f),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
     }
 }

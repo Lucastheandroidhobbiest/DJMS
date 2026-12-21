@@ -48,6 +48,7 @@ import com.example.dj_ms.sync.BillboardSnapshot
 import com.example.dj_ms.sync.DiscoveredBillboardHost
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -136,9 +137,15 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         // No-op (payments/accounting removed)
     }
 
-    // Always prompts with Danish/English flags on app launch and when preparing a new party
+    // Sequential onboarding state: 1. Language -> 2. Device Pairing -> 3. Practical Pre-Party Notes
     private val _showLanguagePicker = MutableStateFlow(true)
     val showLanguagePicker: StateFlow<Boolean> = _showLanguagePicker.asStateFlow()
+
+    private val _showSetupWizard = MutableStateFlow(false)
+    val showSetupWizard: StateFlow<Boolean> = _showSetupWizard.asStateFlow()
+
+    private val _showPrePartyNotes = MutableStateFlow(false)
+    val showPrePartyNotes: StateFlow<Boolean> = _showPrePartyNotes.asStateFlow()
 
     private val _isPreparingNewPartyPrompt = MutableStateFlow(false)
     val isPreparingNewPartyPrompt: StateFlow<Boolean> = _isPreparingNewPartyPrompt.asStateFlow()
@@ -187,6 +194,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     val queue = spotifyQueueManager.queue
     val currentTrack = spotifyQueueManager.currentTrack
     val spotifyError = spotifyQueueManager.lastSpotifyError
+    val isOfflineFallback = spotifyQueueManager.isOfflineFallback
 
     private var smsCollectionJob: Job? = null
     private var dinnerTimerJob: Job? = null
@@ -228,6 +236,13 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         refreshNetworkStatus()
+        viewModelScope.launch {
+            combine(billboardHostServer.state, billboardClientManager.connectionState) { host, client ->
+                (host.isHosting && host.connectedClients > 0) || (client is BillboardClientConnectionState.Connected)
+            }.collect { isLinked ->
+                ttsManager.isWifiLinked = isLinked
+            }
+        }
         viewModelScope.launch {
             _activeSession.collect { session ->
                 if (session != null) {
@@ -411,10 +426,33 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         _appLanguage.value = language
         _showLanguagePicker.value = false
         _isPreparingNewPartyPrompt.value = false
+        _showSetupWizard.value = true
+        _showPrePartyNotes.value = false
     }
 
     fun setTabletBillboardMode() {
         _showLanguagePicker.value = false
+        _showSetupWizard.value = false
+        _showPrePartyNotes.value = false
+    }
+
+    fun proceedFromSetupWizard() {
+        _showSetupWizard.value = false
+        _showPrePartyNotes.value = true
+    }
+
+    fun setBillboardActivated(activated: Boolean) {
+        val updated = _hostSettings.value.copy(isBillboardActivated = activated)
+        updateHostSettings(updated)
+    }
+
+    fun proceedFromPrePartyNotesToHome() {
+        _showPrePartyNotes.value = false
+    }
+
+    fun startPartyFromNotes() {
+        _showPrePartyNotes.value = false
+        startParty()
     }
 
     fun openLanguagePicker(forNewParty: Boolean = false) {
@@ -434,7 +472,16 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
     private fun refreshScheduledWindowState() {
         val s = _hostSettings.value
-        _isWithinScheduledWindow.value = isTimeInWindow(s.startTime, s.endTime)
+        val wasInWindow = _isWithinScheduledWindow.value
+        val nowInWindow = isTimeInWindow(s.startTime, s.endTime)
+        _isWithinScheduledWindow.value = nowInWindow
+
+        if (nowInWindow && !wasInWindow && _activeSession.value == null && _lastPartyRecap.value == null) {
+            _showLanguagePicker.value = false
+            _showSetupWizard.value = false
+            _showPrePartyNotes.value = false
+            startParty()
+        }
     }
 
     private fun startScheduleClockWatcher() {
@@ -622,6 +669,8 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         _lastPartyRecap.value = null
         _isPreparingNewPartyPrompt.value = true
         _showLanguagePicker.value = true
+        _showSetupWizard.value = false
+        _showPrePartyNotes.value = false
     }
 
     fun connectSpotifyDemo() {
@@ -792,7 +841,9 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         activeWelcomeSoundtrackLabel = null
         activeWrapUpSoundtrackLabel = null
 
-        val settings = _hostSettings.value
+        val settings = _hostSettings.value.copy(isBillboardActivated = true)
+        _hostSettings.value = settings
+        viewModelScope.launch { prefsRepo.saveHostSettings(settings) }
         val (startMs, endMs) = computeScheduleWindow(settings.startTime, settings.endTime)
         val hasDinnerHour = settings.dinnerEnabled || settings.dinnerDurationMinutes > 0
         val (dinnerEndMs, dinnerMinutes) = if (settings.dinnerEnabled) {
@@ -1006,7 +1057,8 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
                     hostName = settings.hostName.ifBlank { "Host" },
                     hostPhoneNumber = settings.hostPhoneNumber,
                     partyTitle = settings.partyTitle.ifBlank { "the party" },
-                    language = _appLanguage.value
+                    language = _appLanguage.value,
+                    isManualTrigger = true
                 )
             } finally {
                 duckingManager.releaseDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
@@ -1030,7 +1082,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             duckingManager.acquireDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
             try {
-                ttsManager.announceCommands(phone, _appLanguage.value)
+                ttsManager.announceCommands(phone, _appLanguage.value, isManualTrigger = true)
             } finally {
                 duckingManager.releaseDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
             }

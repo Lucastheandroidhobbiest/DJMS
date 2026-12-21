@@ -62,7 +62,8 @@ data class QueueTrack(
     val albumArtUrl: String?,
     val requestedBy: String,
     val spotifyUri: String? = null,
-    val durationMs: Long = 210000L
+    val durationMs: Long = 210000L,
+    val isLocalFallback: Boolean = false
 )
 
 @Serializable

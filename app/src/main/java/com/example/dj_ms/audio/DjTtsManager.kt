@@ -22,50 +22,59 @@ import kotlin.coroutines.resume
 interface DjVoiceSpeaker {
     val isSpeaking: StateFlow<Boolean>
     val lastSpokenText: StateFlow<String?>
-    suspend fun speak(text: String, language: GuestLanguage = GuestLanguage.ENGLISH): Boolean
+    var isWifiLinked: Boolean
+    suspend fun speak(text: String, language: GuestLanguage = GuestLanguage.DANISH, isManualTrigger: Boolean = false): Boolean
     suspend fun announceDinnerHourStart(
         hostName: String,
         partyTitle: String,
         durationMinutes: Int,
-        language: GuestLanguage = GuestLanguage.ENGLISH
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isManualTrigger: Boolean = false
     )
     suspend fun announcePartyIntro(
         hostName: String,
         hostPhoneNumber: String,
         partyTitle: String,
-        language: GuestLanguage = GuestLanguage.ENGLISH
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isManualTrigger: Boolean = false
     )
     suspend fun announcePrePartyWelcome(
         partyTitle: String,
         hostPhoneNumber: String = "",
-        language: GuestLanguage = GuestLanguage.DANISH
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isManualTrigger: Boolean = false
     )
     suspend fun announceCommands(
         hostPhoneNumber: String,
-        language: GuestLanguage = GuestLanguage.ENGLISH
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isManualTrigger: Boolean = false
     )
     suspend fun announceSongQueued(
         guestName: String,
         trackTitle: String,
         trackArtist: String,
-        language: GuestLanguage = GuestLanguage.ENGLISH,
-        isReturningGuest: Boolean = false
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isReturningGuest: Boolean = false,
+        isManualTrigger: Boolean = false
     )
     suspend fun announceLatestRequesters(
         requesters: List<String>,
-        language: GuestLanguage = GuestLanguage.ENGLISH
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isManualTrigger: Boolean = false
     )
-    suspend fun announceLiveSpeechStart(guestName: String, language: GuestLanguage = GuestLanguage.ENGLISH)
-    suspend fun announceLiveSpeechEnd(guestName: String, language: GuestLanguage = GuestLanguage.ENGLISH)
+    suspend fun announceLiveSpeechStart(guestName: String, language: GuestLanguage = GuestLanguage.DANISH, isManualTrigger: Boolean = false)
+    suspend fun announceLiveSpeechEnd(guestName: String, language: GuestLanguage = GuestLanguage.DANISH, isManualTrigger: Boolean = false)
     suspend fun announceShoutout(
         guestName: String,
         message: String,
-        language: GuestLanguage = GuestLanguage.ENGLISH
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isManualTrigger: Boolean = false
     )
     suspend fun announcePartyOutro(
         hostName: String,
         partyTitle: String,
-        language: GuestLanguage = GuestLanguage.ENGLISH
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isManualTrigger: Boolean = false
     )
     fun shutdown()
 }
@@ -75,6 +84,8 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
     private val initializedDeferred = CompletableDeferred<Boolean>()
     private val speakMutex = Mutex()
     private val pendingUtterances = ConcurrentHashMap<String, CancellableContinuation<Boolean>>()
+
+    override var isWifiLinked: Boolean = false
 
     private val danishLocale = Locale.forLanguageTag("da-DK")
     private val englishLocale = Locale.US
@@ -117,9 +128,10 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
                     val daAvail = tts.isLanguageAvailable(danishLocale)
                     isDanishVoiceAvailable = daAvail >= TextToSpeech.LANG_AVAILABLE
 
-                    val langResult = tts.setLanguage(englishLocale)
+                    val initialLocale = if (isDanishVoiceAvailable) danishLocale else englishLocale
+                    val langResult = tts.setLanguage(initialLocale)
                     if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        Log.w("DjTtsManager", "US English not available, falling back to default locale")
+                        Log.w("DjTtsManager", "Target locale not available, falling back to default locale")
                         tts.language = Locale.getDefault()
                     }
                     tts.setSpeechRate(1.02f)
@@ -160,7 +172,11 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
         }
     }
 
-    override suspend fun speak(text: String, language: GuestLanguage): Boolean = speakMutex.withLock {
+    override suspend fun speak(text: String, language: GuestLanguage, isManualTrigger: Boolean): Boolean = speakMutex.withLock {
+        if (!isWifiLinked && !isManualTrigger) {
+            Log.i("DjTtsManager", "Devices not linked over Wi-Fi — TTS speech suppressed.")
+            return@withLock false
+        }
         _lastSpokenText.value = text
         val ready = withTimeoutOrNull(3_000L) { initializedDeferred.await() } ?: false
         val tts = textToSpeech
@@ -208,7 +224,8 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
         hostName: String,
         partyTitle: String,
         durationMinutes: Int,
-        language: GuestLanguage
+        language: GuestLanguage,
+        isManualTrigger: Boolean
     ) {
         if (playVoiceClipCategory(VoiceClipCategory.DINNER_INTRO)) return
         val cleanHost = hostName.ifBlank { if (language == GuestLanguage.DANISH) "værten" else "your host" }
@@ -233,14 +250,15 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
                 append("Once dinner hour wraps up, DJ-MS will turn up the volume and launch the greater party time!")
             }
         }
-        speak(text, language)
+        speak(text, language, isManualTrigger)
     }
 
     override suspend fun announcePartyIntro(
         hostName: String,
         hostPhoneNumber: String,
         partyTitle: String,
-        language: GuestLanguage
+        language: GuestLanguage,
+        isManualTrigger: Boolean
     ) {
         if (playVoiceClipCategory(VoiceClipCategory.PARTY_INTRO)) return
         val cleanHost = hostName.ifBlank { if (language == GuestLanguage.DANISH) "værten" else "your host" }
@@ -276,10 +294,10 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
                 append("Let's get this party started!")
             }
         }
-        speak(introText, language)
+        speak(introText, language, isManualTrigger)
     }
 
-    override suspend fun announceCommands(hostPhoneNumber: String, language: GuestLanguage) {
+    override suspend fun announceCommands(hostPhoneNumber: String, language: GuestLanguage, isManualTrigger: Boolean) {
         if (playVoiceClipCategory(VoiceClipCategory.COMMANDS_GUIDE)) return
         val cleanPhone = hostPhoneNumber.ifBlank { if (language == GuestLanguage.DANISH) "værten" else "the host" }
         val text = if (language == GuestLanguage.DANISH) {
@@ -295,13 +313,14 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
                 "SHOUTOUT or HILSEN plus your message for a live announcement. " +
                 "Or text QUEUE or HELP anytime!"
         }
-        speak(text, language)
+        speak(text, language, isManualTrigger)
     }
 
     override suspend fun announcePrePartyWelcome(
         partyTitle: String,
         hostPhoneNumber: String,
-        language: GuestLanguage
+        language: GuestLanguage,
+        isManualTrigger: Boolean
     ) {
         val cleanTitle = partyTitle.ifBlank { if (language == GuestLanguage.DANISH) "festen" else "the party" }
         val text = if (language == GuestLanguage.DANISH) {
@@ -309,7 +328,7 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
         } else {
             "Welcome to $cleanTitle. If you don't have my number, you can still enter your name and song request with or without artist name on the tablet here before the big party - and otherwise find an open seat and make yourself comfortable. If you arrived by car, please remember to register your vehicle on the iPad at the entrance so you can park for 24 hours and just relax! You can also add drinks to share with the whole community if you want and brought any before sitting down. Thank you for coming! You can always see practical details during the party, entries requested by others, when the host opens the festivities."
         }
-        speak(text, language)
+        speak(text, language, isManualTrigger)
     }
 
     override suspend fun announceSongQueued(
@@ -317,7 +336,8 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
         trackTitle: String,
         trackArtist: String,
         language: GuestLanguage,
-        isReturningGuest: Boolean
+        isReturningGuest: Boolean,
+        isManualTrigger: Boolean
     ) {
         if (language == GuestLanguage.DANISH && isDanishVoiceAvailable) {
             val text = if (isReturningGuest) {
@@ -325,20 +345,21 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
             } else {
                 "Første ønske fra $guestName! På vej i Spotify-køen: $trackTitle af $trackArtist."
             }
-            speak(text, GuestLanguage.DANISH)
+            speak(text, GuestLanguage.DANISH, isManualTrigger)
         } else {
             val text = if (isReturningGuest) {
                 "Welcome back $guestName! Back in the Spotify queue with $trackTitle by $trackArtist."
             } else {
                 "Shoutout to $guestName on their first wish! Coming up in the Spotify queue: $trackTitle by $trackArtist."
             }
-            speak(text, GuestLanguage.ENGLISH)
+            speak(text, GuestLanguage.ENGLISH, isManualTrigger)
         }
     }
 
     override suspend fun announceLatestRequesters(
         requesters: List<String>,
-        language: GuestLanguage
+        language: GuestLanguage,
+        isManualTrigger: Boolean
     ) {
         if (requesters.isEmpty()) {
             val emptyText = if (language == GuestLanguage.DANISH && isDanishVoiceAvailable) {
@@ -346,7 +367,7 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
             } else {
                 "No wishes in yet! Text your favorite track to get the queue rolling!"
             }
-            speak(emptyText, language)
+            speak(emptyText, language, isManualTrigger)
             return
         }
 
@@ -362,36 +383,36 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
         } else {
             "Big shoutout over the speaker to our latest wishes coming in from $joined! Keep those requests rolling!"
         }
-        speak(text, language)
+        speak(text, language, isManualTrigger)
     }
 
-    override suspend fun announceLiveSpeechStart(guestName: String, language: GuestLanguage) {
+    override suspend fun announceLiveSpeechStart(guestName: String, language: GuestLanguage, isManualTrigger: Boolean) {
         if (playVoiceClipCategory(VoiceClipCategory.MIC_SPEECH_START)) return
         if (language == GuestLanguage.DANISH && isDanishVoiceAvailable) {
-            speak("Hør lige her alle sammen! $guestName vil gerne dele et par ord. Jeg dæmper musikken nu. Skriv FÆRDIG når du er klar igen!", GuestLanguage.DANISH)
+            speak("Hør lige her alle sammen! $guestName vil gerne dele et par ord. Jeg dæmper musikken nu. Skriv FÆRDIG når du er klar igen!", GuestLanguage.DANISH, isManualTrigger)
         } else {
-            speak("Hold up, everyone! $guestName wants to share a few words with you all. Fading the music now. Text DONE when you're finished!", GuestLanguage.ENGLISH)
+            speak("Hold up, everyone! $guestName wants to share a few words with you all. Fading the music now. Text DONE when you're finished!", GuestLanguage.ENGLISH, isManualTrigger)
         }
     }
 
-    override suspend fun announceLiveSpeechEnd(guestName: String, language: GuestLanguage) {
+    override suspend fun announceLiveSpeechEnd(guestName: String, language: GuestLanguage, isManualTrigger: Boolean) {
         if (playVoiceClipCategory(VoiceClipCategory.MIC_SPEECH_END)) return
         if (language == GuestLanguage.DANISH && isDanishVoiceAvailable) {
-            speak("Giv en hånd til $guestName! Så skruer vi op for musikken igen!", GuestLanguage.DANISH)
+            speak("Giv en hånd til $guestName! Så skruer vi op for musikken igen!", GuestLanguage.DANISH, isManualTrigger)
         } else {
-            speak("Give it up for $guestName! Bringing the music right back up!", GuestLanguage.ENGLISH)
+            speak("Give it up for $guestName! Bringing the music right back up!", GuestLanguage.ENGLISH, isManualTrigger)
         }
     }
 
-    override suspend fun announceShoutout(guestName: String, message: String, language: GuestLanguage) {
+    override suspend fun announceShoutout(guestName: String, message: String, language: GuestLanguage, isManualTrigger: Boolean) {
         if (language == GuestLanguage.DANISH && isDanishVoiceAvailable) {
-            speak("Hilsen fra $guestName: $message! Lad os holde festen i gang!", GuestLanguage.DANISH)
+            speak("Hilsen fra $guestName: $message! Lad os holde festen i gang!", GuestLanguage.DANISH, isManualTrigger)
         } else {
-            speak("Yo! Shoutout from $guestName: $message. Let's keep the energy high!", GuestLanguage.ENGLISH)
+            speak("Yo! Shoutout from $guestName: $message. Let's keep the energy high!", GuestLanguage.ENGLISH, isManualTrigger)
         }
     }
 
-    override suspend fun announcePartyOutro(hostName: String, partyTitle: String, language: GuestLanguage) {
+    override suspend fun announcePartyOutro(hostName: String, partyTitle: String, language: GuestLanguage, isManualTrigger: Boolean) {
         if (playVoiceClipCategory(VoiceClipCategory.PARTY_OUTRO)) return
         val cleanHost = hostName.ifBlank { if (language == GuestLanguage.DANISH) "værten" else "your host" }
         val text = if (language == GuestLanguage.DANISH) {
@@ -399,7 +420,7 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
         } else {
             "That's a wrap for $partyTitle! This has been DJ-MS on behalf of $cleanHost. Thanks for partying with us tonight!"
         }
-        speak(text, language)
+        speak(text, language, isManualTrigger)
     }
 
     override fun shutdown() {

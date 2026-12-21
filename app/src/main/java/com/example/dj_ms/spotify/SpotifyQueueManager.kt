@@ -67,6 +67,9 @@ class SpotifyQueueManager(
     private val _isPlaybackPaused = MutableStateFlow(false)
     val isPlaybackPaused: StateFlow<Boolean> = _isPlaybackPaused.asStateFlow()
 
+    private val _isOfflineFallback = MutableStateFlow(false)
+    val isOfflineFallback: StateFlow<Boolean> = _isOfflineFallback.asStateFlow()
+
     private var savedSpotifyVolume: Int? = null
     private val guestRequestedByUri = mutableMapOf<String, String>()
     private val hiddenRemoteQueueUris = mutableSetOf<String>()
@@ -106,10 +109,15 @@ class SpotifyQueueManager(
     }
 
     suspend fun syncWithSpotify(): SpotifySyncResult {
-        val token = tokenProvider() ?: return SpotifySyncResult.NotConnected
+        val token = tokenProvider()
+        if (token == null) {
+            _isOfflineFallback.value = true
+            return SpotifySyncResult.NotConnected
+        }
         val result = apiClient.getQueueSnapshot(token)
         return result.fold(
             onSuccess = { (current, remoteQueue) ->
+                _isOfflineFallback.value = false
                 val activeRemoteUris = remoteQueue.mapNotNull { it.spotifyUri }.toSet()
                 hiddenRemoteQueueUris.retainAll(activeRemoteUris)
 
@@ -135,6 +143,7 @@ class SpotifyQueueManager(
                 SpotifySyncResult.Synced(taggedCurrent, _queue.value.size)
             },
             onFailure = { err ->
+                _isOfflineFallback.value = true
                 val msg = err.message ?: "Failed to sync with Spotify"
                 _lastSpotifyError.value = msg
                 SpotifySyncResult.Error(msg)

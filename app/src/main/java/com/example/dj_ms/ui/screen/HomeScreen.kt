@@ -1,5 +1,6 @@
 package com.example.dj_ms.ui.screen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -38,7 +39,9 @@ import com.example.dj_ms.model.PartyPhase
 import com.example.dj_ms.model.PartySession
 import com.example.dj_ms.model.QueueTrack
 import com.example.dj_ms.model.RequestStatus
+import com.example.dj_ms.model.BarOrderLog
 import com.example.dj_ms.ui.components.CompactFlagButton
+import com.example.dj_ms.ui.components.DinnerMenuAndFridgeBarDialog
 import com.example.dj_ms.ui.components.DjMsLogo
 import com.example.dj_ms.ui.strings.djStrings
 import com.example.dj_ms.ui.theme.Dj_MSTheme
@@ -96,7 +99,10 @@ fun HomeScreen(
     onOpenGuestList: () -> Unit = {},
     billboardHostState: BillboardHostServerState = BillboardHostServerState(),
     onOpenSetupGuide: () -> Unit = {},
-    onOpenDeviceWizard: () -> Unit = {}
+    onOpenDeviceWizard: () -> Unit = {},
+    onOpenPrePartyPlanner: () -> Unit = {},
+    onOpenDjMixDeck: () -> Unit = {},
+    barOrders: List<BarOrderLog> = emptyList()
 ) {
     val isPartyLive = activeSession != null
     val isDinnerHour = activeSession?.phase == PartyPhase.DINNER_HOUR
@@ -297,6 +303,312 @@ fun HomeScreen(
                                 contentDescription = "Dismiss",
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer
                             )
+                        }
+                    }
+                }
+            }
+
+            if (!hostSettings.isBillboardActivated && !isPartyLive) {
+                Surface(
+                    onClick = { onStartParty() },
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFF1DB954).copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, Color(0xFF1DB954).copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFF1DB954),
+                            modifier = Modifier.size(42.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Tv,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (appLanguage == GuestLanguage.DANISH) "Aktiver Billboard & Start Festen 📺" else "Activate Billboard & Start Event 📺",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (appLanguage == GuestLanguage.DANISH) "Tabletten viser kun praktisk info indtil du trykker her" else "Tablet displays practical info only until you tap here",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = Color(0xFF1DB954)
+                        )
+                    }
+                }
+            }
+
+            // =============================================================================
+            // DINNER SERVICE COUNTDOWN & FRIDGE BEVERAGE BAR CARD
+            // =============================================================================
+            var showDinnerBarDialog by remember { mutableStateOf(false) }
+
+            val formatDinnerTime: (Long?) -> String = { secs ->
+                if (secs == null || secs <= 0L) "00:00"
+                else String.format(Locale.getDefault(), "%02d:%02d", secs / 60, secs % 60)
+            }
+
+            val isDinnerActive = dinnerRemainingSeconds != null && dinnerRemainingSeconds > 0L
+
+            Surface(
+                onClick = { showDinnerBarDialog = true },
+                shape = RoundedCornerShape(20.dp),
+                color = if (isDinnerActive) Color(0xFFFFB300).copy(alpha = 0.16f) else MaterialTheme.colorScheme.primaryContainer,
+                border = BorderStroke(1.dp, if (isDinnerActive) Color(0xFFFFB300).copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isDinnerActive) Color(0xFFFFB300) else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(42.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isDinnerActive) Icons.Rounded.Timer else Icons.Rounded.RestaurantMenu,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isDinnerActive)
+                                if (appLanguage == GuestLanguage.DANISH) "Middagsnedtælling: ${formatDinnerTime(dinnerRemainingSeconds)}" else "Dinner Countdown: ${formatDinnerTime(dinnerRemainingSeconds)}"
+                            else
+                                if (appLanguage == GuestLanguage.DANISH) "Aftenens Menu & Køleskabs-Bar" else "Evening Menu & Fridge Bar",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (isDinnerActive)
+                                if (appLanguage == GuestLanguage.DANISH) "Middagsbetjening igang — tryk for menu & kolde drikke" else "Dinner service active — tap for menu & cold drinks"
+                            else
+                                if (appLanguage == GuestLanguage.DANISH) "Se aftenens menu & hent kolde drikke fra køleskabet" else "View evening menu & collect cold drinks from fridge",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            if (showDinnerBarDialog) {
+                DinnerMenuAndFridgeBarDialog(
+                    hostSettings = hostSettings,
+                    dinnerRemainingSeconds = dinnerRemainingSeconds,
+                    barOrders = barOrders,
+                    appLanguage = appLanguage,
+                    onDismiss = { showDinnerBarDialog = false },
+                    onRecordFridgeOrder = { guestName, guestPhone, item ->
+                        val key = if (guestPhone.isNotBlank()) guestPhone else "kiosk:fridge:${java.util.UUID.randomUUID().toString().take(6)}"
+                        onSubmitGuestWish(key, guestName, "BAR_ORDER:${item.id}:1")
+                    },
+                    onAddFridgeContribution = { item, qty, name ->
+                        onSubmitGuestWish("kiosk:fridge:contrib", name, "BAR_ADD_CONTRIBUTION:$item:$qty:$name")
+                    }
+                )
+            }
+
+            // =============================================================================
+            // QUICK ACTION SHORTCUT BUTTONS (Pre-Party Planner, Mix Deck, Guest List, etc.)
+            // =============================================================================
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Apps,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Event Direct Shortcuts",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            onClick = onOpenPrePartyPlanner,
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Event,
+                                    contentDescription = "Plan Pre-Party",
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "Pre-Party Planner",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "Schedule & speeches",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            onClick = onOpenDjMixDeck,
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFF7C4DFF).copy(alpha = 0.18f),
+                            border = BorderStroke(1.dp, Color(0xFF7C4DFF).copy(alpha = 0.4f)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Equalizer,
+                                    contentDescription = "DJ Mix Deck",
+                                    tint = Color(0xFFB388FF),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "DJ Mix Deck",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Faders & crowd drops",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            onClick = onOpenGuestList,
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.People,
+                                    contentDescription = "Guest List",
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "Guest List & SMS",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Text(
+                                        text = "Approvals & SMS",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            onClick = onOpenBillboard,
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFF1DB954).copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, Color(0xFF1DB954).copy(alpha = 0.4f)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Tv,
+                                    contentDescription = "Billboard Sync",
+                                    tint = Color(0xFF1DB954),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "Billboard Tablet",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Link display tablet",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
                 }

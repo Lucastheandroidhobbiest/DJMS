@@ -26,9 +26,11 @@ private class FakeVoiceSpeaker : DjVoiceSpeaker {
     private val _lastSpokenText = MutableStateFlow<String?>(null)
     override val lastSpokenText: StateFlow<String?> = _lastSpokenText.asStateFlow()
 
+    override var isWifiLinked: Boolean = true
+
     val spokenHistory = mutableListOf<String>()
 
-    override suspend fun speak(text: String, language: GuestLanguage): Boolean {
+    override suspend fun speak(text: String, language: GuestLanguage, isManualTrigger: Boolean): Boolean {
         _lastSpokenText.value = text
         spokenHistory.add(text)
         return true
@@ -38,30 +40,33 @@ private class FakeVoiceSpeaker : DjVoiceSpeaker {
         hostName: String,
         partyTitle: String,
         durationMinutes: Int,
-        language: GuestLanguage
+        language: GuestLanguage,
+        isManualTrigger: Boolean
     ) {
-        speak("Dinner hour for $hostName ($durationMinutes min)", language)
+        speak("Dinner hour for $hostName ($durationMinutes min)", language, isManualTrigger)
     }
 
     override suspend fun announcePartyIntro(
         hostName: String,
         hostPhoneNumber: String,
         partyTitle: String,
-        language: GuestLanguage
+        language: GuestLanguage,
+        isManualTrigger: Boolean
     ) {
-        speak("Intro for $hostName at $hostPhoneNumber", language)
+        speak("Intro for $hostName at $hostPhoneNumber", language, isManualTrigger)
     }
 
     override suspend fun announcePrePartyWelcome(
         partyTitle: String,
         hostPhoneNumber: String,
-        language: GuestLanguage
+        language: GuestLanguage,
+        isManualTrigger: Boolean
     ) {
-        speak("Pre-party welcome for $partyTitle", language)
+        speak("Pre-party welcome for $partyTitle", language, isManualTrigger)
     }
 
-    override suspend fun announceCommands(hostPhoneNumber: String, language: GuestLanguage) {
-        speak("Commands for $hostPhoneNumber", language)
+    override suspend fun announceCommands(hostPhoneNumber: String, language: GuestLanguage, isManualTrigger: Boolean) {
+        speak("Commands for $hostPhoneNumber", language, isManualTrigger)
     }
 
     override suspend fun announceSongQueued(
@@ -69,33 +74,35 @@ private class FakeVoiceSpeaker : DjVoiceSpeaker {
         trackTitle: String,
         trackArtist: String,
         language: GuestLanguage,
-        isReturningGuest: Boolean
+        isReturningGuest: Boolean,
+        isManualTrigger: Boolean
     ) {
         val tag = if (isReturningGuest) "Returning" else "First"
-        speak("$tag: Queued $trackTitle by $trackArtist for $guestName", language)
+        speak("$tag: Queued $trackTitle by $trackArtist for $guestName", language, isManualTrigger)
     }
 
     override suspend fun announceLatestRequesters(
         requesters: List<String>,
-        language: GuestLanguage
+        language: GuestLanguage,
+        isManualTrigger: Boolean
     ) {
-        speak("Latest requesters: ${requesters.joinToString(", ")}", language)
+        speak("Latest requesters: ${requesters.joinToString(", ")}", language, isManualTrigger)
     }
 
-    override suspend fun announceLiveSpeechStart(guestName: String, language: GuestLanguage) {
-        speak("Live speech start for $guestName", language)
+    override suspend fun announceLiveSpeechStart(guestName: String, language: GuestLanguage, isManualTrigger: Boolean) {
+        speak("Live speech start for $guestName", language, isManualTrigger)
     }
 
-    override suspend fun announceLiveSpeechEnd(guestName: String, language: GuestLanguage) {
-        speak("Live speech end for $guestName", language)
+    override suspend fun announceLiveSpeechEnd(guestName: String, language: GuestLanguage, isManualTrigger: Boolean) {
+        speak("Live speech end for $guestName", language, isManualTrigger)
     }
 
-    override suspend fun announceShoutout(guestName: String, message: String, language: GuestLanguage) {
-        speak("Shoutout from $guestName: $message", language)
+    override suspend fun announceShoutout(guestName: String, message: String, language: GuestLanguage, isManualTrigger: Boolean) {
+        speak("Shoutout from $guestName: $message", language, isManualTrigger)
     }
 
-    override suspend fun announcePartyOutro(hostName: String, partyTitle: String, language: GuestLanguage) {
-        speak("Outro for $hostName", language)
+    override suspend fun announcePartyOutro(hostName: String, partyTitle: String, language: GuestLanguage, isManualTrigger: Boolean) {
+        speak("Outro for $hostName", language, isManualTrigger)
     }
 
     override fun shutdown() {}

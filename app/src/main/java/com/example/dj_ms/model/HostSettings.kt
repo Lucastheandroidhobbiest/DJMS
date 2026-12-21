@@ -58,5 +58,11 @@ data class HostSettings(
     val billboardShowAttentionSms: Boolean = true,
     val billboardShowDrinkToast: Boolean = true,
     val billboardAllowWalkUpWishes: Boolean = true,
-    val useRecordedVoiceOverride: Boolean = true
+    val useRecordedVoiceOverride: Boolean = true,
+    val billboardTheme: String = "NEON_NIGHTS",
+    val billboardDarkMode: Boolean = true,
+    val isPrePartyPreparationComplete: Boolean = false,
+    val venueRulesAndGuidance: String = "🚻 Toiletter: Findes for enden af gangen til højre.\n🚭 Rygning: Kun udendørs på terrassen.\n🍹 Bar & Betjening: Bestil drikkevarer direkte på SMS eller i baren.\n🎉 Pas godt på hinanden & nyd festen!",
+    val billboardShowVenueRules: Boolean = true,
+    val isBillboardActivated: Boolean = false
 )

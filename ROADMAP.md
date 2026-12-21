@@ -16,12 +16,25 @@ This document outlines the core vision, feature milestones, architectural goals,
 * **Step 2: Tablet Billboard Display:**
   * Displays the latest Top 3 requests that will play after the current song.
   * Displays a culinary menu for the guests if food/catering is provided throughout the day.
-  * Displays the schedule for speeches by the host or guests upon a request to DJ-MS, tracking the scheduled party timeline to ensure all requests can be fulfilled—unless the party is wrapping up soon, in which case guests are informed.
+  * Displays the schedule for speeches by the host or guests upon a request to DJ-MS, tracking the scheduled party timeline to ensure all requests can be fulfilled—unless the party is wrapping up soon, in which case guests are informed on text or through the speakers.
 * **Step 3: Device Setup Wizard:**
   * Provides a clear, step-by-step setup wizard walking hosts through Bluetooth, Wi-Fi/Hotspot, AUX, and device pairing.
   * As the host prepares connections, a large checkmark appears with *"Connection established — click next to proceed"*.
   * Presents instructions step-by-step (one at a time) rather than a long, overwhelming checklist to keep setup easy and effortless.
 * **Conversational SMS Requests:** Guests can request songs, ask to speak on the mic, or send shoutouts via standard SMS in English or Danish without needing an app download.
+
+---
+## goals
+
+  * Tomorrow
+  * Morning: not scheduled, but I'm giving a "sound", when I'm ready 
+  * assessment for bugs & UI-tweaking, as soon as I'm by the keys to instruct
+  * There are still minor things to be addressed, such as the GDPR notice and the note that names and additional data is logged during the party 
+  * lunchbreak between 12:00 or 13:00
+  * afternoon: not scheduled
+  * app-testing and further tuning
+  * evening: not scheduled
+  * Development wrapup, before bedtime, at least after 23:00
 
 ---
 
@@ -41,15 +54,18 @@ This document outlines the core vision, feature milestones, architectural goals,
 - [x] **Interactive DJ Mix Deck:** Fader controls, crowd mute-drop button (*"HEY!"*), and queue manipulation (`DjMixDeckScreen`).
 - [x] **Comprehensive Party Recap:** End-of-party summary capturing party stats, total wishes, top requesters, requested tracks, shoutouts, and mic speakers (`PartyRecapScreen`).
 
-### Phase 2: Refinements & User Experience Enhancements (In Progress / Next Up)
-- [ ] **Custom Billboard Visual Themes:** Support for custom background themes, dark/light modes, and dynamic event color palettes on the billboard slideshow.
-- [ ] **Enhanced Offline Fallback:** Local media library playback fallback when Spotify internet connection is temporarily unavailable.
-- [ ] **Companion Remote Expansion:** Additional remote controls for companion phone devices joining as secondary host controllers.
-- [ ] **Expanded Multi-Lingual Locales:** Additional language options for SMS parsing and speech synthesis (e.g. Swedish, German).
+### Phase 2: Refinements & User Experience Enhancements (Completed)
+- [x] **Custom Billboard Visual Themes:** Support for a collection of background themes (*Neon Nights*, *Midnight Gold*, *Cyberpunk*, *Sunset Party*, *Crisp Light*, *Luxury Obsidian*), dark/light modes, and dynamic event color palettes on the billboard slideshow (the tablet).
+- [x] **Enhanced Offline Fallback:** Local media library & demo playback fallback when Spotify internet connection is temporarily unavailable.
+- [x] **Improved Showcasing on Tablet/Billboard:** Max 100% screen brightness (`BRIGHTNESS_OVERRIDE_FULL`) and strict sensor landscape orientation (`SCREEN_ORIENTATION_SENSOR_LANDSCAPE`) throughout the entire event.
+- [x] **Refined App Design for Phone & Pre-Party Planner:** Dedicated Pre-Party Master Planner screen (`PrePartyPlannerScreen`) and easily accessible, clearly labeled shortcut buttons on `HomeScreen` (Pre-Party Planner, DJ Mix Deck, Guest List, Billboard Sync, Bar Orders, Master Settings) with back navigation to Home.
+- [x] **Multi-Device Responsive Element Scaling:** Auto-calculated scale bounds across phone and tablet display resolutions.
+- [x] **Custom App Launcher Icon:** High-quality vector vinyl turntable logo applied to Android launcher so both Phone and Tablet displays present a distinct DJ-MS launcher icon.
+
 
 ### Phase 3: Long-Term Innovations (Future Expansion)
-- [ ] **Cloud Party Recap Sync:** Optional cloud backup and shareable web links for host party recaps.
-- [ ] **AI-Driven Crowd Vibe Matching:** Intelligent recommendation engine suggesting seamless transitions based on guest wish genres.
+- [ ] **AI-Driven Crowd Vibe Matching:** Intelligent recommendation engine, suggesting seamless transitions based on the selected guest, wish genres/favorite song selected more than once.
+
 
 ---
 
