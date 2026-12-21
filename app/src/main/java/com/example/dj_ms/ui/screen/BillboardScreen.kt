@@ -69,6 +69,7 @@ import com.example.dj_ms.model.PartySession
 import com.example.dj_ms.model.QueueTrack
 import com.example.dj_ms.model.RequestStatus
 import com.example.dj_ms.ui.components.DjMsLogo
+import com.example.dj_ms.ui.screen.BillboardSlide.*
 import com.example.dj_ms.ui.strings.DjStrings
 import com.example.dj_ms.ui.strings.djStrings
 import com.example.dj_ms.ui.theme.Dj_MSTheme
@@ -89,7 +90,9 @@ private enum class BillboardSlide {
     TEXT_TO_REQUEST,
     LATEST_SHOUTOUT,
     ATTENTION_SMS_REQUEST,
-    DRINK_TOAST_REMINDER
+    DRINK_TOAST_REMINDER,
+    GOODBEY_RECAP
+
 }
 
 @Composable
@@ -115,11 +118,24 @@ fun BillboardScreen(
     isWaitingForInitialRemoteSync: Boolean = false,
     partyEndsInMinutes: Int? = null,
     isPartyWrappingUpSoon: Boolean = false,
+    partyRecap: com.example.dj_ms.model.PartyRecap? = null,
+    barOrdersCount: Int = 0,
     onAnnounceWaiting: () -> Unit = {},
     onOpenSetupGuide: () -> Unit = {}
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
     val context = LocalContext.current
+
+    if (partyRecap != null) {
+        SlidePartyOutroRecap(
+            recap = partyRecap,
+            barOrdersCount = barOrdersCount,
+            appLanguage = appLanguage,
+            s = s,
+            onExitBillboard = onExitBillboard
+        )
+        return
+    }
 
     LaunchedEffect(isWaitingForInitialRemoteSync) {
         if (isWaitingForInitialRemoteSync) {
@@ -296,37 +312,40 @@ fun BillboardScreen(
     }
 
     val slideAccent = when (currentSlide) {
-        BillboardSlide.NOW_PLAYING -> when (phase) {
+        NOW_PLAYING -> when (phase) {
             PartyPhase.DINNER_HOUR -> Color(0xFFFFB300)
             PartyPhase.WRAPPING_UP -> Color(0xFFCE93D8)
             PartyPhase.PARTY_LIVE -> Color(0xFF1DB954)
             null -> Color(0xFF7C4DFF)
         }
-        BillboardSlide.TOP_3_UP_NEXT -> Color(0xFF00E5FF)
-        BillboardSlide.MENU_TONIGHT -> Color(0xFFFFB300)
-        BillboardSlide.EVENT_SCHEDULE -> Color(0xFFB388FF)
-        BillboardSlide.BAR_MENU -> Color(0xFFFFB300)
-        BillboardSlide.TEXT_TO_REQUEST -> Color(0xFFFF4081)
-        BillboardSlide.LATEST_SHOUTOUT -> Color(0xFFFF80AB)
-        BillboardSlide.ATTENTION_SMS_REQUEST -> Color(0xFF00E5FF)
-        BillboardSlide.DRINK_TOAST_REMINDER -> Color(0xFFFFB300)
+        TOP_3_UP_NEXT -> Color(0xFF00E5FF)
+        MENU_TONIGHT -> Color(0xFFFFB300)
+        EVENT_SCHEDULE -> Color(0xFFB388FF)
+        BAR_MENU -> Color(0xFFFFB300)
+        TEXT_TO_REQUEST -> Color(0xFFFF4081)
+        LATEST_SHOUTOUT -> Color(0xFFFF80AB)
+        ATTENTION_SMS_REQUEST -> Color(0xFF00E5FF)
+        DRINK_TOAST_REMINDER -> Color(0xFFFFB300)
+        GOODBEY_RECAP -> Color(0xFF1DB954)
     }
 
     val bgGradient = when (currentSlide) {
-        BillboardSlide.MENU_TONIGHT -> listOf(Color(0xFF1D1308), Color(0xFF0C090C), Color(0xFF1A100A))
-        BillboardSlide.EVENT_SCHEDULE -> listOf(Color(0xFF130E26), Color(0xFF090913), Color(0xFF190E29))
-        BillboardSlide.BAR_MENU -> listOf(Color(0xFF1D1308), Color(0xFF0C090C), Color(0xFF1A100A))
-        BillboardSlide.TOP_3_UP_NEXT -> listOf(Color(0xFF091722), Color(0xFF080A12), Color(0xFF101528))
-        BillboardSlide.TEXT_TO_REQUEST -> listOf(Color(0xFF1E0D26), Color(0xFF0A0913), Color(0xFF260B1E))
-        BillboardSlide.LATEST_SHOUTOUT -> listOf(Color(0xFF220E24), Color(0xFF0B0914), Color(0xFF1C0C24))
-        BillboardSlide.ATTENTION_SMS_REQUEST -> listOf(Color(0xFF0D1B2A), Color(0xFF090A10), Color(0xFF1B1428))
-        BillboardSlide.DRINK_TOAST_REMINDER -> listOf(Color(0xFF261A08), Color(0xFF0D0B09), Color(0xFF201308))
-        BillboardSlide.NOW_PLAYING -> when (phase) {
+        MENU_TONIGHT -> listOf(Color(0xFF1D1308), Color(0xFF0C090C), Color(0xFF1A100A))
+        EVENT_SCHEDULE -> listOf(Color(0xFF130E26), Color(0xFF090913), Color(0xFF190E29))
+        BAR_MENU -> listOf(Color(0xFF1D1308), Color(0xFF0C090C), Color(0xFF1A100A))
+        TOP_3_UP_NEXT -> listOf(Color(0xFF091722), Color(0xFF080A12), Color(0xFF101528))
+        TEXT_TO_REQUEST -> listOf(Color(0xFF1E0D26), Color(0xFF0A0913), Color(0xFF260B1E))
+        LATEST_SHOUTOUT -> listOf(Color(0xFF220E24), Color(0xFF0B0914), Color(0xFF1C0C24))
+        ATTENTION_SMS_REQUEST -> listOf(Color(0xFF0D1B2A), Color(0xFF090A10), Color(0xFF1B1428))
+        DRINK_TOAST_REMINDER -> listOf(Color(0xFF261A08), Color(0xFF0D0B09), Color(0xFF201308))
+        NOW_PLAYING -> when (phase) {
             PartyPhase.DINNER_HOUR -> listOf(Color(0xFF1A1109), Color(0xFF0C0A0E), Color(0xFF161018))
             PartyPhase.WRAPPING_UP -> listOf(Color(0xFF1A0D2E), Color(0xFF0B0914), Color(0xFF220A26))
             PartyPhase.PARTY_LIVE -> listOf(Color(0xFF0B1622), Color(0xFF090912), Color(0xFF160B24))
             null -> listOf(Color(0xFF0F1020), Color(0xFF090912), Color(0xFF140D24))
         }
+
+        GOODBEY_RECAP -> listOf(Color(0xFF0C0914), Color(0xFF090912), Color(0xFF130E26))
     }
 
     val dinnerEnabledForBoard = hostSettings.dinnerEnabled || phase == PartyPhase.DINNER_HOUR
@@ -693,7 +712,7 @@ fun BillboardScreen(
                                     .fillMaxWidth()
                             ) {
                                 when (slide) {
-                                    BillboardSlide.NOW_PLAYING -> SlideNowPlaying(
+                                    NOW_PLAYING -> SlideNowPlaying(
                                         currentTrack = currentTrack,
                                         phase = phase,
                                         isDucked = isDucked,
@@ -708,7 +727,7 @@ fun BillboardScreen(
                                         wrapUpRemainingSeconds = wrapUpRemainingSeconds
                                     )
 
-                                    BillboardSlide.TOP_3_UP_NEXT -> SlideTop3UpNext(
+                                    TOP_3_UP_NEXT -> SlideTop3UpNext(
                                         queue = queue,
                                         earlyRequests = earlyRequests,
                                         phase = phase,
@@ -718,14 +737,14 @@ fun BillboardScreen(
                                         s = s
                                     )
 
-                                    BillboardSlide.MENU_TONIGHT -> SlideMenuTonight(
+                                    MENU_TONIGHT -> SlideMenuTonight(
                                         menuText = hostSettings.tonightMenu,
                                         isWide = isWideBoard,
                                         isCompactHeight = isCompactHeight,
                                         s = s
                                     )
 
-                                    BillboardSlide.EVENT_SCHEDULE -> SlideEventSchedule(
+                                    EVENT_SCHEDULE -> SlideEventSchedule(
                                         dinnerEnabled = dinnerEnabledForBoard,
                                         dinnerStart = resolvedDinnerStart,
                                         dinnerEnd = resolvedDinnerEnd,
@@ -742,7 +761,7 @@ fun BillboardScreen(
                                         s = s
                                     )
 
-                                    BillboardSlide.BAR_MENU -> SlideBarMenu(
+                                    BAR_MENU -> SlideBarMenu(
                                         barName = hostSettings.barName,
                                         barItems = hostSettings.barItems,
                                         s = s,
@@ -751,7 +770,7 @@ fun BillboardScreen(
                                         }
                                     )
 
-                                    BillboardSlide.TEXT_TO_REQUEST -> SlideTextToRequest(
+                                    TEXT_TO_REQUEST -> SlideTextToRequest(
                                         phoneNumber = phoneDisplay,
                                         showHostNumber = hostSettings.billboardShowHostNumber,
                                         allowWalkUpWishes = hostSettings.billboardAllowWalkUpWishes,
@@ -765,7 +784,7 @@ fun BillboardScreen(
                                         }
                                     )
 
-                                    BillboardSlide.LATEST_SHOUTOUT -> SlideLatestShoutout(
+                                    LATEST_SHOUTOUT -> SlideLatestShoutout(
                                         guestName = latestShoutout?.guestName.orEmpty(),
                                         message = latestShoutout?.let {
                                             it.command.payload.ifBlank { it.rawText }
@@ -774,7 +793,7 @@ fun BillboardScreen(
                                         s = s
                                     )
 
-                                    BillboardSlide.ATTENTION_SMS_REQUEST -> SlideAttentionSmsRequest(
+                                    ATTENTION_SMS_REQUEST -> SlideAttentionSmsRequest(
                                         phoneNumber = phoneDisplay,
                                         accentColor = slideAccent,
                                         isCompactHeight = isCompactHeight,
@@ -787,11 +806,23 @@ fun BillboardScreen(
                                         }
                                     )
 
-                                    BillboardSlide.DRINK_TOAST_REMINDER -> SlideDrinkToastReminder(
+                                    DRINK_TOAST_REMINDER -> SlideDrinkToastReminder(
                                         accentColor = slideAccent,
                                         isCompactHeight = isCompactHeight,
                                         s = s
                                     )
+
+                                    GOODBEY_RECAP -> {
+                                        partyRecap?.let {
+                                            SlidePartyOutroRecap(
+                                                recap = it,
+                                                barOrdersCount = barOrdersCount,
+                                                appLanguage = appLanguage,
+                                                s = s,
+                                                onExitBillboard = onExitBillboard
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -956,6 +987,43 @@ fun BillboardScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val duplicateCollision = remember(guestName, hostSettings.confirmedGuests) {
+                        val trimmed = guestName.trim()
+                        if (trimmed.isNotBlank() && hostSettings.confirmedGuests.any { it.substringBefore("(").trim().equals(trimmed, ignoreCase = true) }) {
+                            com.example.dj_ms.sms.GuestNameHelper.generateFunNickname(trimmed, hostSettings.confirmedGuests)
+                        } else {
+                            null
+                        }
+                    }
+
+                    if (duplicateCollision != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.EmojiPeople, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
+                                Column {
+                                    Text(
+                                        text = if (isDanish) "Der er allerede en '${guestName.trim()}' til festen! 👯" else "There is already a '${guestName.trim()}' at the party! 👯",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                    Text(
+                                        text = if (isDanish) "DJ-MS anbefaler kaldenavnet: '$duplicateCollision' (eller skriv dit eget unike navn)." else "DJ-MS suggests nickname: '$duplicateCollision' (or type your own custom name).",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                                    )
+                                }
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = guestName,
                         onValueChange = { guestName = it },
@@ -1233,6 +1301,44 @@ fun BillboardScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+
+                    val barDuplicateCollision = remember(barGuestName, hostSettings.confirmedGuests) {
+                        val trimmed = barGuestName.trim()
+                        if (trimmed.isNotBlank() && hostSettings.confirmedGuests.any { it.substringBefore("(").trim().equals(trimmed, ignoreCase = true) }) {
+                            com.example.dj_ms.sms.GuestNameHelper.generateFunNickname(trimmed, hostSettings.confirmedGuests)
+                        } else {
+                            null
+                        }
+                    }
+
+                    if (barDuplicateCollision != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.EmojiPeople, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
+                                Column {
+                                    Text(
+                                        text = if (isDanish) "Der er allerede en '${barGuestName.trim()}' til festen! 👯" else "There is already a '${barGuestName.trim()}' at the party! 👯",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                    Text(
+                                        text = if (isDanish) "DJ-MS anbefaler kaldenavnet: '$barDuplicateCollision' (eller skriv dit eget unike navn)." else "DJ-MS suggests nickname: '$barDuplicateCollision' (or type your own custom name).",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     OutlinedTextField(
                         value = barGuestPhone,
@@ -2529,27 +2635,29 @@ private fun SlideDockPill(
 }
 
 private fun slideLabel(slide: BillboardSlide, s: DjStrings): String = when (slide) {
-    BillboardSlide.NOW_PLAYING -> s.billboardSlideNowPlaying
-    BillboardSlide.TOP_3_UP_NEXT -> s.billboardSlideTop3
-    BillboardSlide.MENU_TONIGHT -> s.billboardSlideMenu
-    BillboardSlide.EVENT_SCHEDULE -> s.billboardSlideSchedule
-    BillboardSlide.BAR_MENU -> s.billboardSlideBar
-    BillboardSlide.TEXT_TO_REQUEST -> s.billboardSlideRequests
-    BillboardSlide.LATEST_SHOUTOUT -> s.billboardSlideShoutout
-    BillboardSlide.ATTENTION_SMS_REQUEST -> if (s.billboardQuickWishCta.isNotBlank()) s.billboardQuickWishCta else "Ønsk på tablet"
-    BillboardSlide.DRINK_TOAST_REMINDER -> "Bestil og hent"
+    NOW_PLAYING -> s.billboardSlideNowPlaying
+    TOP_3_UP_NEXT -> s.billboardSlideTop3
+    MENU_TONIGHT -> s.billboardSlideMenu
+    EVENT_SCHEDULE -> s.billboardSlideSchedule
+    BAR_MENU -> s.billboardSlideBar
+    TEXT_TO_REQUEST -> s.billboardSlideRequests
+    LATEST_SHOUTOUT -> s.billboardSlideShoutout
+    ATTENTION_SMS_REQUEST -> if (s.billboardQuickWishCta.isNotBlank()) s.billboardQuickWishCta else "Ønsk på tablet"
+    DRINK_TOAST_REMINDER -> "Bestil og hent"
+    GOODBEY_RECAP -> "Tak for i aften"
 }
 
 private fun slideIcon(slide: BillboardSlide): ImageVector = when (slide) {
-    BillboardSlide.NOW_PLAYING -> Icons.Rounded.MusicNote
-    BillboardSlide.TOP_3_UP_NEXT -> Icons.AutoMirrored.Rounded.QueueMusic
-    BillboardSlide.MENU_TONIGHT -> Icons.Rounded.RestaurantMenu
-    BillboardSlide.EVENT_SCHEDULE -> Icons.Rounded.Event
-    BillboardSlide.BAR_MENU -> Icons.Rounded.LocalBar
-    BillboardSlide.TEXT_TO_REQUEST -> Icons.AutoMirrored.Rounded.Message
-    BillboardSlide.LATEST_SHOUTOUT -> Icons.Rounded.Campaign
-    BillboardSlide.ATTENTION_SMS_REQUEST -> Icons.AutoMirrored.Rounded.Message
-    BillboardSlide.DRINK_TOAST_REMINDER -> Icons.Rounded.LocalBar
+    NOW_PLAYING -> Icons.Rounded.MusicNote
+    TOP_3_UP_NEXT -> Icons.AutoMirrored.Rounded.QueueMusic
+    MENU_TONIGHT -> Icons.Rounded.RestaurantMenu
+    EVENT_SCHEDULE -> Icons.Rounded.Event
+    BAR_MENU -> Icons.Rounded.LocalBar
+    TEXT_TO_REQUEST -> Icons.AutoMirrored.Rounded.Message
+    LATEST_SHOUTOUT -> Icons.Rounded.Campaign
+    ATTENTION_SMS_REQUEST -> Icons.AutoMirrored.Rounded.Message
+    DRINK_TOAST_REMINDER -> Icons.Rounded.LocalBar
+    GOODBEY_RECAP -> Icons.Rounded.Celebration
 }
 
 @Composable
@@ -2906,6 +3014,191 @@ private fun SlideBarMenu(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlidePartyOutroRecap(
+    recap: com.example.dj_ms.model.PartyRecap,
+    barOrdersCount: Int,
+    appLanguage: GuestLanguage,
+    s: DjStrings,
+    onExitBillboard: () -> Unit
+) {
+    val isDanish = appLanguage == GuestLanguage.DANISH
+    val host = recap.hostName.ifBlank { if (isDanish) "Værten" else "The Host" }
+    val title = recap.partyTitle.ifBlank { "Saturday Night Vibes" }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = Color(0xFF0C0914)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(28.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            // Header Banner
+            Surface(
+                shape = RoundedCornerShape(32.dp),
+                color = Color(0xFF1DB954).copy(alpha = 0.18f),
+                border = BorderStroke(2.dp, Color(0xFF1DB954))
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = if (isDanish) "🎉 TAK FOR EN DEJLIG FEST! 🎉" else "🎉 THANKS FOR A WONDERFUL PARTY! 🎉",
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.sp
+                        ),
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = if (isDanish) "DJ-MS & $host takker for i aften — $title • God tur hjem! 🎶✨" else "DJ-MS & $host thank you for tonight — $title • Have a safe trip home! 🎶✨",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            // Stats Cards
+            Row(
+                modifier = Modifier.widthIn(max = 1000.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.People, contentDescription = null, tint = Color(0xFF00E5FF), modifier = Modifier.size(22.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(if (isDanish) "Gæster & Sange" else "Guests & Songs", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                        }
+                        Text("${recap.uniqueGuestsCount} ${if (isDanish) "bekræftede gæster" else "guests"}", style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.9f))
+                        Text("${recap.totalWishesCount} ${if (isDanish) "ønskede sange i køen" else "song requests"}", style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.9f))
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = Color(0xFFFFB300), modifier = Modifier.size(22.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(if (isDanish) "Top Ønske-Gæst (MVP)" else "Top Requester (MVP)", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                        }
+                        Text(recap.topRequesterName ?: if (isDanish) "Alle gæster" else "All guests", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = Color(0xFFFFD54F))
+                        Text("${recap.topRequesterCount} ${if (isDanish) "ønsker indsendt" else "requests submitted"}", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f))
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.LocalBar, contentDescription = null, tint = Color(0xFFFF80AB), modifier = Modifier.size(22.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(if (isDanish) "Drikkevarer & Bar" else "Bar & Drinks", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                        }
+                        Text("$barOrdersCount ${if (isDanish) "drinks & sodavand hentet" else "drinks collected"}", style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.9f))
+                        Text("${recap.shoutouts.size} ${if (isDanish) "live hilsner sendt" else "shoutouts sent"}", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f))
+                    }
+                }
+            }
+
+            // Top Requested Tracks List
+            if (recap.requestedTracks.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.White.copy(alpha = 0.05f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                    modifier = Modifier.widthIn(max = 1000.dp).fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.QueueMusic, contentDescription = null, tint = Color(0xFF1DB954), modifier = Modifier.size(22.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = if (isDanish) "Aftenens Banger-Spilleliste 🎵" else "Tonight's Banger Playlist 🎵",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            recap.requestedTracks.take(8).forEachIndexed { idx, track ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Text("${idx + 1}.", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFF1DB954))
+                                        Column {
+                                            Text(track.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                                            Text(track.artist, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.7f))
+                                        }
+                                    }
+                                    Text(
+                                        text = "${if (isDanish) "Ønsket af" else "By"} ${track.requestedBy}",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = Color(0xFFFFD54F)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Close Billboard Button
+            Button(
+                onClick = onExitBillboard,
+                shape = RoundedCornerShape(20.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.White.copy(alpha = 0.15f),
+                    contentColor = Color.White
+                ),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+            ) {
+                Icon(Icons.Rounded.Close, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(if (isDanish) "Luk skærmen" else "Close Screen", fontWeight = FontWeight.Bold)
             }
         }
     }

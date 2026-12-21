@@ -321,6 +321,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             wrapUpRemainingSeconds = _wrapUpRemainingSeconds.value,
             partyEndsInMinutes = endsInMins,
             isPartyWrappingUpSoon = wrappingUpSoon,
+            partyRecap = _lastPartyRecap.value,
             appLanguage = _appLanguage.value,
             updatedAtMs = System.currentTimeMillis()
         )
@@ -1158,10 +1159,16 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             return
         }
 
-        // If they sent a clear DJ command and were not on the list, add them to confirmed guests now
+        // If they sent a clear DJ command and were not on the list, add them with a fun unique nickname if name collision occurs
         if (!isConfirmed && isClearDjCommand) {
-            val senderClean = guestName.ifBlank { senderPhone }
-            if (senderClean.isNotBlank() && senderClean !in currentGuests && senderPhone !in currentGuests) {
+            val rawName = guestName.substringBefore("(").trim().ifBlank { senderPhone }
+            val uniqueName = com.example.dj_ms.sms.GuestNameHelper.generateFunNickname(rawName, currentGuests)
+            val senderClean = if (senderPhone.isNotBlank() && !senderPhone.startsWith("kiosk:")) {
+                "$uniqueName ($senderPhone)"
+            } else {
+                uniqueName
+            }
+            if (senderClean !in currentGuests && senderPhone !in currentGuests) {
                 val updated = currentGuests + senderClean
                 val newSettings = _hostSettings.value.copy(confirmedGuests = updated)
                 _hostSettings.value = newSettings

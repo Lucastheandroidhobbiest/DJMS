@@ -5,6 +5,40 @@ import com.example.dj_ms.model.GuestCommandType
 import com.example.dj_ms.model.GuestLanguage
 import java.util.Locale
 
+object GuestNameHelper {
+    fun generateFunNickname(baseName: String, existingGuests: List<String>): String {
+        val cleanBase = baseName.substringBefore("(").trim()
+        if (cleanBase.isBlank()) return "Gæst #2"
+
+        val existingClean = existingGuests.map { it.substringBefore("(").trim().lowercase(Locale.ROOT) }
+        if (cleanBase.lowercase(Locale.ROOT) !in existingClean) {
+            return cleanBase
+        }
+
+        val funTemplates = listOf(
+            "$cleanBase 2.0",
+            "$cleanBase #2",
+            "Party $cleanBase",
+            "Den Vilde $cleanBase",
+            "Kaptajn $cleanBase",
+            "DJ $cleanBase",
+            "Super $cleanBase"
+        )
+
+        for (candidate in funTemplates) {
+            if (candidate.lowercase(Locale.ROOT) !in existingClean) {
+                return candidate
+            }
+        }
+
+        var index = 2
+        while ("${cleanBase}_$index".lowercase(Locale.ROOT) in existingClean) {
+            index++
+        }
+        return "$cleanBase #$index"
+    }
+}
+
 class GuestRequestManager {
 
     companion object {

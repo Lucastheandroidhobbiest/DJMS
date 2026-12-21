@@ -5,6 +5,7 @@ import com.example.dj_ms.model.EarlySongRequest
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.GuestMessage
 import com.example.dj_ms.model.HostSettings
+import com.example.dj_ms.model.PartyRecap
 import com.example.dj_ms.model.PartySession
 import com.example.dj_ms.model.QueueTrack
 import com.squareup.moshi.Moshi
@@ -30,6 +31,7 @@ data class BillboardSnapshot(
     val wrapUpRemainingSeconds: Long? = null,
     val partyEndsInMinutes: Int? = null,
     val isPartyWrappingUpSoon: Boolean = false,
+    val partyRecap: PartyRecap? = null,
     val appLanguage: GuestLanguage = GuestLanguage.ENGLISH,
     val updatedAtMs: Long = System.currentTimeMillis()
 )
