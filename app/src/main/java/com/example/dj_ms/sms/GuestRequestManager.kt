@@ -8,7 +8,7 @@ import java.util.Locale
 object GuestNameHelper {
     fun generateFunNickname(baseName: String, existingGuests: List<String>): String {
         val cleanBase = baseName.substringBefore("(").trim()
-        if (cleanBase.isBlank()) return "Gæst #2"
+        if (cleanBase.isBlank()) return "Party Gæst"
 
         val existingClean = existingGuests.map { it.substringBefore("(").trim().lowercase(Locale.ROOT) }
         if (cleanBase.lowercase(Locale.ROOT) !in existingClean) {
@@ -18,11 +18,16 @@ object GuestNameHelper {
         val funTemplates = listOf(
             "$cleanBase 2.0",
             "$cleanBase #2",
-            "Party $cleanBase",
             "Den Vilde $cleanBase",
             "Kaptajn $cleanBase",
             "DJ $cleanBase",
-            "Super $cleanBase"
+            "Super $cleanBase",
+            "Party $cleanBase",
+            "Kong $cleanBase",
+            "$cleanBase The Legend",
+            "Mester $cleanBase",
+            "Champ $cleanBase",
+            "$cleanBase 3.0"
         )
 
         for (candidate in funTemplates) {
@@ -32,7 +37,7 @@ object GuestNameHelper {
         }
 
         var index = 2
-        while ("${cleanBase}_$index".lowercase(Locale.ROOT) in existingClean) {
+        while ("${cleanBase}_$index".lowercase(Locale.ROOT) in existingClean || "$cleanBase #$index".lowercase(Locale.ROOT) in existingClean) {
             index++
         }
         return "$cleanBase #$index"
