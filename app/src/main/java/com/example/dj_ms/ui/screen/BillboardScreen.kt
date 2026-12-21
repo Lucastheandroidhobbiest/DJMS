@@ -2746,7 +2746,7 @@ private fun slideLabel(slide: BillboardSlide, s: DjStrings): String = when (slid
     TEXT_TO_REQUEST -> s.billboardSlideRequests
     LATEST_SHOUTOUT -> s.billboardSlideShoutout
     ATTENTION_SMS_REQUEST -> if (s.billboardQuickWishCta.isNotBlank()) s.billboardQuickWishCta else "Ønsk på tablet"
-    DRINK_TOAST_REMINDER -> "Bestil og hent"
+    DRINK_TOAST_REMINDER -> "Snacks og drikke"
     GOODBEY_RECAP -> "Tak for i aften"
 }
 

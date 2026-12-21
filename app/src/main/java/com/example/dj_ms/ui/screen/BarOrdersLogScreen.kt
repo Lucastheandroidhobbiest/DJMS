@@ -3,6 +3,7 @@ package com.example.dj_ms.ui.screen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -14,7 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.dj_ms.model.BarOrderLog
+import com.example.dj_ms.model.EarlySongRequest
+import com.example.dj_ms.model.GuestCommandType
 import com.example.dj_ms.model.GuestLanguage
+import com.example.dj_ms.model.GuestMessage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -23,18 +27,37 @@ import java.util.Locale
 @Composable
 fun BarOrdersLogScreen(
     orders: List<BarOrderLog>,
+    messages: List<GuestMessage> = emptyList(),
+    earlyRequests: List<EarlySongRequest> = emptyList(),
     onTogglePaidStatus: (String) -> Unit = {},
     onBack: () -> Unit,
     appLanguage: GuestLanguage = GuestLanguage.ENGLISH,
     modifier: Modifier = Modifier
 ) {
     val isDanish = appLanguage == GuestLanguage.DANISH
-    var selectedViewTab by remember { mutableIntStateOf(0) } // 0 = Timeline Log, 1 = Guest Breakdown
+    var selectedViewTab by remember { mutableIntStateOf(0) } // 0 = Drinks, 1 = Song Requests, 2 = Guest Breakdown
 
     val totalItemsCount = orders.sumOf { it.quantity }
-    val uniqueGuestsCount = orders.map { it.guestName.substringBefore("(").trim().ifBlank { it.senderPhone } }.distinct().size
+    val uniqueGuestsCount = (orders.map { it.guestName.substringBefore("(").trim() } +
+            messages.map { it.guestName.substringBefore("(").trim() } +
+            earlyRequests.map { it.guestName.substringBefore("(").trim() })
+        .filter { it.isNotBlank() && !it.equals("Guest", true) && !it.equals("Gæst", true) }
+        .distinct().size
 
-    val ordersByGuest = remember(orders) {
+    val songRequestsList = remember(messages, earlyRequests) {
+        val earlyLogs = earlyRequests.map {
+            Triple("Tidlig Ønske", it.guestName, "${it.track.title} — ${it.track.artist}")
+        }
+        val msgLogs = messages.filter {
+            it.command.type == GuestCommandType.SONG_REQUEST || it.rawText.isNotBlank()
+        }.map {
+            val source = if (it.senderPhone.startsWith("kiosk:")) "💻 Tablet Kiosk" else "📱 SMS"
+            Triple(source, it.guestName, it.rawText)
+        }
+        (earlyLogs + msgLogs)
+    }
+
+    val ordersByGuest = remember(orders, messages) {
         orders.groupBy { it.guestName.substringBefore("(").trim().ifBlank { if (isDanish) "Ukendt Gæst" else "Unknown Guest" } }
     }
 
@@ -46,7 +69,7 @@ fun BarOrdersLogScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (isDanish) "🍺 Drikkevare-log & Overblik" else "🍺 Drink Log & Overview",
+                        text = if (isDanish) "📋 Festens Hændelseslog & Baren" else "📋 Party Event Log & Bar",
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -82,14 +105,14 @@ fun BarOrdersLogScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Rounded.LocalBar,
+                                imageVector = Icons.Rounded.ListAlt,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = if (isDanish) "Overblik: Hvad er hentet i køleskabet?" else "Overview: What was taken from the fridge?",
+                                text = if (isDanish) "Overblik over festens hændelser" else "Overview of Party Events",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -105,13 +128,13 @@ fun BarOrdersLogScreen(
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
                                     Text(
-                                        text = if (isDanish) "Drikkevarer hentet" else "Total Drinks Taken",
+                                        text = if (isDanish) "Sange valgt" else "Songs Chosen",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "$totalItemsCount stk.",
-                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                                        text = "${songRequestsList.size} sange",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -124,13 +147,13 @@ fun BarOrdersLogScreen(
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
                                     Text(
-                                        text = if (isDanish) "Aktive gæster" else "Active Guests",
+                                        text = if (isDanish) "Drikkevarer hentet" else "Drinks Taken",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                     Text(
-                                        text = "$uniqueGuestsCount gæster",
-                                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                                        text = "$totalItemsCount stk.",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.secondary
                                     )
                                 }
@@ -149,122 +172,143 @@ fun BarOrdersLogScreen(
                     FilterChip(
                         selected = selectedViewTab == 0,
                         onClick = { selectedViewTab = 0 },
-                        label = { Text(if (isDanish) "⏱️ Tidslinje (Seneste)" else "⏱️ Timeline") },
+                        label = { Text(if (isDanish) "🍺 Drikkevarer" else "🍺 Drinks") },
                         modifier = Modifier.weight(1f)
                     )
                     FilterChip(
                         selected = selectedViewTab == 1,
                         onClick = { selectedViewTab = 1 },
-                        label = { Text(if (isDanish) "👥 Opgørelse pr. Gæst" else "👥 By Guest") },
+                        label = { Text(if (isDanish) "🎵 Sang-log" else "🎵 Songs") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilterChip(
+                        selected = selectedViewTab == 2,
+                        onClick = { selectedViewTab = 2 },
+                        label = { Text(if (isDanish) "👥 Gæsteoverblik" else "👥 Guests") },
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
 
-            if (orders.isEmpty()) {
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = if (isDanish) "Ingen drikkevarer er registrerede hentet fra baren endnu." else "No drink orders recorded from the bar yet.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(18.dp)
-                        )
-                    }
-                }
-            } else if (selectedViewTab == 0) {
-                // Timeline List
-                items(orders, key = { it.id }) { order ->
-                    val timeStr = remember(order.timestampMs) { timeFormat.format(Date(order.timestampMs)) }
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+            if (selectedViewTab == 0) {
+                // Drinks Timeline
+                if (orders.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
+                            Text(
+                                text = if (isDanish) "Ingen drikkevarer er registrerede hentet fra baren endnu." else "No drink orders recorded from the bar yet.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(18.dp)
+                            )
+                        }
+                    }
+                } else {
+                    items(orders, key = { it.id }) { order ->
+                        val timeStr = remember(order.timestampMs) { timeFormat.format(Date(order.timestampMs)) }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = timeStr,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Text(
+                                            text = order.guestName.substringBefore("(").trim(),
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = timeStr,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = order.guestName.substringBefore("(").trim(),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                        text = "${order.quantity}x ${order.itemName}",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "${order.quantity}x ${order.itemName}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                                )
-                            }
 
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = "${order.quantity} stk. 🍹",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Text(
+                                        text = "${order.quantity} stk. 🍹",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            } else {
-                // Grouped by Guest Breakdown
-                items(ordersByGuest.keys.toList()) { guestName ->
-                    val guestOrders = ordersByGuest[guestName].orEmpty()
-                    val guestTotalQty = guestOrders.sumOf { it.quantity }
-                    val itemCounts = guestOrders.groupBy { it.itemName }
-                        .mapValues { entry -> entry.value.sumOf { it.quantity } }
-
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+            } else if (selectedViewTab == 1) {
+                // Song Requests History
+                if (songRequestsList.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (isDanish) "Ingen sange valgt endnu." else "No songs requested yet.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(18.dp)
+                            )
+                        }
+                    }
+                } else {
+                    itemsIndexed(songRequestsList) { idx, (source, guest, songText) ->
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Person,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "${idx + 1}.",
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Text(
+                                            text = guest.substringBefore("(").trim(),
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = guestName,
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                        text = songText,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                                     )
                                 }
 
@@ -273,31 +317,103 @@ fun BarOrdersLogScreen(
                                     color = MaterialTheme.colorScheme.secondaryContainer
                                 ) {
                                     Text(
-                                        text = "$guestTotalQty stk. i alt",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        text = source,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            } else {
+                // Grouped by Guest Breakdown
+                if (ordersByGuest.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (isDanish) "Ingen gæste-registreringer endnu." else "No guest entries yet.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(18.dp)
+                            )
+                        }
+                    }
+                } else {
+                    items(ordersByGuest.keys.toList()) { guestName ->
+                        val guestOrders = ordersByGuest[guestName].orEmpty()
+                        val guestTotalQty = guestOrders.sumOf { it.quantity }
+                        val itemCounts = guestOrders.groupBy { it.itemName }
+                            .mapValues { entry -> entry.value.sumOf { it.quantity } }
 
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                itemCounts.forEach { (itemName, qty) ->
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Person,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            text = guestName,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                        )
+                                    }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.secondaryContainer
                                     ) {
                                         Text(
-                                            text = "• $itemName",
-                                            style = MaterialTheme.typography.bodyMedium
+                                            text = "$guestTotalQty stk. i alt",
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                         )
-                                        Text(
-                                            text = "$qty stk.",
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
+                                    }
+                                }
+
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    itemCounts.forEach { (itemName, qty) ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "• $itemName",
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
+                                            Text(
+                                                text = "$qty stk.",
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
                                 }
                             }

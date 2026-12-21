@@ -425,6 +425,8 @@ class MainActivity : ComponentActivity() {
                                     is BarOrdersLogRoute -> NavEntry(key) {
                                         BarOrdersLogScreen(
                                             orders = barOrders,
+                                            messages = messages,
+                                            earlyRequests = earlyRequests,
                                             onTogglePaidStatus = { viewModel.toggleBarOrderPaidStatus(it) },
                                             onBack = {
                                                 if (backStack.size > 1) {
