@@ -37,6 +37,59 @@ fun GuestListScreen(
     val context = LocalContext.current
     var manualInput by remember { mutableStateOf("") }
     var pendingRemovalGuest by remember { mutableStateOf<String?>(null) }
+    var pendingRenameGuest by remember { mutableStateOf<String?>(null) }
+    var renameInput by remember { mutableStateOf("") }
+
+    pendingRenameGuest?.let { oldGuest ->
+        AlertDialog(
+            onDismissRequest = { pendingRenameGuest = null },
+            title = {
+                Text(
+                    text = if (appLanguage == GuestLanguage.DANISH) "Omdøb gæst / ændr kaldenavn" else "Rename guest / edit nickname",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (appLanguage == GuestLanguage.DANISH) {
+                            "Angiv det nye kaldenavn for denne gæst. Unikt ID og historik bevares."
+                        } else {
+                            "Enter the new nickname for this guest. Unique ID and history are preserved."
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = renameInput,
+                        onValueChange = { renameInput = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val newName = renameInput.trim()
+                        if (newName.isNotBlank()) {
+                            val updated = hostSettings.confirmedGuests.map {
+                                if (it == oldGuest) newName else it
+                            }
+                            onUpdateSettings(hostSettings.copy(confirmedGuests = updated))
+                        }
+                        pendingRenameGuest = null
+                    }
+                ) {
+                    Text(if (appLanguage == GuestLanguage.DANISH) "Gem kaldenavn" else "Save Nickname")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRenameGuest = null }) {
+                    Text(if (appLanguage == GuestLanguage.DANISH) "Annuller" else "Cancel")
+                }
+            }
+        )
+    }
 
     val contactPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickContact()
@@ -289,10 +342,23 @@ fun GuestListScreen(
                                 Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                 Text(text = guestName.substringBefore("(").trim(), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
                             }
-                            TextButton(
-                                onClick = { pendingRemovalGuest = guestName }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(s.removeGuestAction, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                                IconButton(
+                                    onClick = {
+                                        renameInput = guestName.substringBefore("(").trim()
+                                        pendingRenameGuest = guestName
+                                    }
+                                ) {
+                                    Icon(Icons.Rounded.Edit, contentDescription = "Edit Nickname", tint = MaterialTheme.colorScheme.primary)
+                                }
+                                TextButton(
+                                    onClick = { pendingRemovalGuest = guestName }
+                                ) {
+                                    Text(s.removeGuestAction, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }

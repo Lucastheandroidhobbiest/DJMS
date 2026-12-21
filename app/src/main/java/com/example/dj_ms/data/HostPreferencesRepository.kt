@@ -40,6 +40,9 @@ class HostPreferencesRepository(private val context: Context) {
     private val confirmedGuestsAdapter = moshi.adapter<List<String>>(
         Types.newParameterizedType(List::class.java, String::class.java)
     )
+    private val guestProfilesAdapter = moshi.adapter<List<com.example.dj_ms.model.GuestProfile>>(
+        Types.newParameterizedType(List::class.java, com.example.dj_ms.model.GuestProfile::class.java)
+    )
 
     private object Keys {
         val PARTY_TITLE = stringPreferencesKey("party_title")
@@ -64,6 +67,7 @@ class HostPreferencesRepository(private val context: Context) {
         val BAR_NAME = stringPreferencesKey("bar_name")
         val BAR_ITEMS_JSON = stringPreferencesKey("bar_items_json")
         val CONFIRMED_GUESTS_JSON = stringPreferencesKey("confirmed_guests_json")
+        val CONFIRMED_GUEST_PROFILES_JSON = stringPreferencesKey("confirmed_guest_profiles_json")
         val BILLBOARD_SHOW_NOW_PLAYING = booleanPreferencesKey("billboard_show_now_playing")
         val BILLBOARD_SHOW_UP_NEXT = booleanPreferencesKey("billboard_show_up_next")
         val BILLBOARD_SHOW_MENU = booleanPreferencesKey("billboard_show_menu")
@@ -98,6 +102,23 @@ class HostPreferencesRepository(private val context: Context) {
             runCatching { confirmedGuestsAdapter.fromJson(jsonStr) }.getOrNull()
         } ?: defaults.confirmedGuests
 
+        val parsedGuestProfiles = prefs[Keys.CONFIRMED_GUEST_PROFILES_JSON]?.let { jsonStr ->
+            runCatching { guestProfilesAdapter.fromJson(jsonStr) }.getOrNull()
+        } ?: parsedConfirmedGuests.map { guestStr ->
+            val cleanName = guestStr.substringBefore("(").trim()
+            val phoneMatch = Regex("\\((.*?)\\)").find(guestStr)?.groupValues?.get(1)?.trim().orEmpty()
+            com.example.dj_ms.model.GuestProfile(
+                id = if (phoneMatch.isNotBlank()) phoneMatch else "guest_${cleanName.lowercase(java.util.Locale.ROOT)}",
+                name = cleanName,
+                originalName = cleanName,
+                phone = phoneMatch
+            )
+        }
+
+        val syncedConfirmedGuests = parsedGuestProfiles.map {
+            if (it.phone.isNotBlank()) "${it.name} (${it.phone})" else it.name
+        }
+
         HostSettings(
             partyTitle = prefs[Keys.PARTY_TITLE] ?: defaults.partyTitle,
             hostName = storedHostName ?: defaults.hostName,
@@ -122,7 +143,8 @@ class HostPreferencesRepository(private val context: Context) {
             hostIntroduction = prefs[Keys.HOST_INTRODUCTION] ?: defaults.hostIntroduction,
             barName = prefs[Keys.BAR_NAME] ?: defaults.barName,
             barItems = parsedBarItems,
-            confirmedGuests = parsedConfirmedGuests,
+            confirmedGuests = syncedConfirmedGuests,
+            confirmedGuestProfiles = parsedGuestProfiles,
             billboardShowNowPlaying = prefs[Keys.BILLBOARD_SHOW_NOW_PLAYING] ?: defaults.billboardShowNowPlaying,
             billboardShowUpNext = prefs[Keys.BILLBOARD_SHOW_UP_NEXT] ?: defaults.billboardShowUpNext,
             billboardShowMenu = prefs[Keys.BILLBOARD_SHOW_MENU] ?: defaults.billboardShowMenu,
@@ -175,6 +197,7 @@ class HostPreferencesRepository(private val context: Context) {
             prefs[Keys.BAR_NAME] = settings.barName
             prefs[Keys.BAR_ITEMS_JSON] = runCatching { barItemsAdapter.toJson(settings.barItems) }.getOrDefault("[]")
             prefs[Keys.CONFIRMED_GUESTS_JSON] = runCatching { confirmedGuestsAdapter.toJson(settings.confirmedGuests) }.getOrDefault("[]")
+            prefs[Keys.CONFIRMED_GUEST_PROFILES_JSON] = runCatching { guestProfilesAdapter.toJson(settings.confirmedGuestProfiles) }.getOrDefault("[]")
             prefs[Keys.BILLBOARD_SHOW_NOW_PLAYING] = settings.billboardShowNowPlaying
             prefs[Keys.BILLBOARD_SHOW_UP_NEXT] = settings.billboardShowUpNext
             prefs[Keys.BILLBOARD_SHOW_MENU] = settings.billboardShowMenu

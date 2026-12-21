@@ -11,6 +11,14 @@ data class BarItem(
 )
 
 @Serializable
+data class GuestProfile(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val name: String = "",
+    val originalName: String = "",
+    val phone: String = ""
+)
+
+@Serializable
 data class HostSettings(
     val partyTitle: String = "Saturday Night Vibes",
     val hostName: String = "",
@@ -39,6 +47,7 @@ data class HostSettings(
         BarItem(name = "Drinks / Cocktails")
     ),
     val confirmedGuests: List<String> = emptyList(),
+    val confirmedGuestProfiles: List<GuestProfile> = emptyList(),
     val billboardShowNowPlaying: Boolean = true,
     val billboardShowUpNext: Boolean = true,
     val billboardShowMenu: Boolean = true,
