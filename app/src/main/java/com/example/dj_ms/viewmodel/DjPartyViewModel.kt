@@ -1160,40 +1160,52 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             val qty = parts.getOrNull(1)?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: 1
 
             val currentItems = _hostSettings.value.barItems
-            val targetItem = currentItems.firstOrNull { it.id == itemId || it.name.equals(itemId, ignoreCase = true) }
-            if (targetItem != null) {
-                if (targetItem.stockCount != null && targetItem.stockCount <= 0) {
-                    val reply = "Beklager! ${targetItem.name} er desværre udgået / udsolgt! 😔"
-                    if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
-                    return
-                }
-                val actualQty = targetItem.stockCount?.let { minOf(qty, it.coerceAtLeast(0)) } ?: qty
-                val updatedItems = currentItems.map { barItem ->
-                    if (barItem.id == targetItem.id && barItem.stockCount != null) {
-                        barItem.copy(stockCount = (barItem.stockCount - actualQty).coerceAtLeast(0))
-                    } else {
-                        barItem
-                    }
-                }
-                val newSettings = _hostSettings.value.copy(barItems = updatedItems)
-                _hostSettings.value = newSettings
-                viewModelScope.launch {
-                    prefsRepo.saveHostSettings(newSettings)
-                }
+            val targetItem = currentItems.firstOrNull {
+                it.id == itemId || it.name.equals(itemId, ignoreCase = true) || it.name.contains(itemId, ignoreCase = true)
+            } ?: BarItem(name = itemId.ifBlank { if (_appLanguage.value == GuestLanguage.DANISH) "Drikkevare" else "Drink" })
 
-                val newOrder = BarOrderLog(
-                    senderPhone = senderPhone,
-                    guestName = guestName.ifBlank { "Gæst" },
-                    itemName = targetItem.name,
-                    quantity = actualQty
-                )
-                _barOrders.update { listOf(newOrder) + it }
-
-                val remainingText = targetItem.stockCount?.let { " (${(it - actualQty).coerceAtLeast(0)} stk. tilbage i baren)" } ?: ""
-                val reply = "Kvittering: Du har taget ${actualQty}x ${targetItem.name}! Nyd den! 🍹✨$remainingText"
+            if (targetItem.stockCount != null && targetItem.stockCount <= 0) {
+                val reply = if (_appLanguage.value == GuestLanguage.DANISH) {
+                    "Beklager! ${targetItem.name} er desværre udgået / udsolgt! 😔"
+                } else {
+                    "Sorry! ${targetItem.name} is currently out of stock! 😔"
+                }
+                _statusBanner.value = reply
                 if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
-                syncSessionMetadata()
+                return
             }
+
+            val actualQty = targetItem.stockCount?.let { minOf(qty, it.coerceAtLeast(0)) } ?: qty
+            val updatedItems = currentItems.map { barItem ->
+                if (barItem.id == targetItem.id && barItem.stockCount != null) {
+                    barItem.copy(stockCount = (barItem.stockCount - actualQty).coerceAtLeast(0))
+                } else {
+                    barItem
+                }
+            }
+            val newSettings = _hostSettings.value.copy(barItems = updatedItems)
+            _hostSettings.value = newSettings
+            viewModelScope.launch {
+                prefsRepo.saveHostSettings(newSettings)
+            }
+
+            val newOrder = BarOrderLog(
+                senderPhone = senderPhone,
+                guestName = guestName.ifBlank { if (_appLanguage.value == GuestLanguage.DANISH) "Gæst" else "Guest" },
+                itemName = targetItem.name,
+                quantity = actualQty
+            )
+            _barOrders.update { listOf(newOrder) + it }
+
+            val remainingText = targetItem.stockCount?.let { " (${(it - actualQty).coerceAtLeast(0)} left)" } ?: ""
+            val reply = if (_appLanguage.value == GuestLanguage.DANISH) {
+                "Kvittering: Du har taget ${actualQty}x ${targetItem.name}! Nyd den! 🍹✨$remainingText"
+            } else {
+                "Receipt: You took ${actualQty}x ${targetItem.name}! Enjoy! 🍹✨$remainingText"
+            }
+            _statusBanner.value = reply
+            if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
+            syncSessionMetadata()
             return
         }
 
@@ -1226,7 +1238,12 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
                 viewModelScope.launch {
                     prefsRepo.saveHostSettings(newSettings)
                 }
-                val reply = "Mange tak, $contributor! Du har tilføjet ${qty}x $itemNameRaw til fælles-køleskabet! 🎁🍹"
+                val reply = if (_appLanguage.value == GuestLanguage.DANISH) {
+                    "Mange tak, $contributor! Du har tilføjet ${qty}x $itemNameRaw til fælles-køleskabet! 🎁🍹"
+                } else {
+                    "Thanks $contributor! Added ${qty}x $itemNameRaw to the bar! 🎁🍹"
+                }
+                _statusBanner.value = reply
                 if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
                 syncSessionMetadata()
             }
