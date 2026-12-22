@@ -1,5 +1,9 @@
 package com.example.dj_ms.ui.components
 
+import android.content.Context
+import android.media.AudioManager
+import androidx.compose.ui.platform.LocalContext
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -160,6 +164,29 @@ fun SpeakerOutputDialogCard(
                                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                                 )
                             }
+                        }
+
+                        val context = LocalContext.current
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                                    val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                                    val target = (0.85f * maxVol).roundToInt().coerceIn(1, maxVol)
+                                    am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.Headset, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.White)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (appLanguage == GuestLanguage.DANISH) "Headset Lyd-Boost (85%) 🎧" else "Headset Volume Boost (85%) 🎧",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
                         }
 
                         FilledTonalButton(

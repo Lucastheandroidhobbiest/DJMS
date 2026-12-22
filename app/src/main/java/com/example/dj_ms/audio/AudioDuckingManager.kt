@@ -140,6 +140,27 @@ class AudioDuckingManager(
     }
 
     /**
+     * Ensures media stream (STREAM_MUSIC) volume is boosted to at least [minFraction] (default 80%).
+     * Essential for headsets and Bluetooth speakers so audio is never stuck at low ducked levels.
+     */
+    fun ensureMinimumPartyVolume(minFraction: Float = 0.80f) {
+        setCrowdMute(false)
+        val maxVol = runCatching {
+            audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        }.getOrDefault(15).coerceAtLeast(1)
+        val currentVol = runCatching {
+            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        }.getOrDefault(0)
+
+        val minNotch = (minFraction.coerceIn(0.1f, 1f) * maxVol).roundToInt().coerceIn(1, maxVol)
+        if (currentVol < minNotch) {
+            runCatching {
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, minNotch, 0)
+            }
+        }
+    }
+
+    /**
      * Detects the currently connected local audio output (Bluetooth speaker, USB-C/USB audio,
      * wired headset/AUX, or built-in device speaker).
      */

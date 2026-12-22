@@ -1015,6 +1015,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun launchMainPartyPhase(session: PartySession, settings: HostSettings) {
+        duckingManager.ensureMinimumPartyVolume(0.80f)
         // 0. Announce Over-the-top Grand Party Opening!
         duckingManager.acquireDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
         try {
@@ -1114,6 +1115,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
     fun resumeMusicFromHost() {
         viewModelScope.launch {
+            duckingManager.ensureMinimumPartyVolume(0.80f)
             clarificationDialogManager.hostResumeMusic()
             syncSessionMetadata()
         }
