@@ -39,12 +39,12 @@ data class HostSettings(
     val tonightMenu: String = "",
     val scheduledSpeeches: String = "",
     val hostIntroduction: String = "",
-    val barName: String = "DJ-MS Kioskvogn & Bar",
+    val barName: String = "DJ-MS Bar & Kiosk",
     val barItems: List<BarItem> = listOf(
-        BarItem(name = "Sodavand / Cider"),
-        BarItem(name = "Fadøl / Flaskeøl"),
-        BarItem(name = "Shots (Tequila / Snaps)"),
-        BarItem(name = "Drinks / Cocktails")
+        BarItem(name = "Soda / Soft Drinks"),
+        BarItem(name = "Draft Beer / Bottled Beer"),
+        BarItem(name = "Shots (Tequila / Spirits)"),
+        BarItem(name = "Drinks & Cocktails")
     ),
     val confirmedGuests: List<String> = emptyList(),
     val confirmedGuestProfiles: List<GuestProfile> = emptyList(),
@@ -62,7 +62,7 @@ data class HostSettings(
     val billboardTheme: String = "NEON_NIGHTS",
     val billboardDarkMode: Boolean = true,
     val isPrePartyPreparationComplete: Boolean = false,
-    val venueRulesAndGuidance: String = "🚻 Toiletter: Findes for enden af gangen til højre.\n🚭 Rygning: Kun udendørs på terrassen.\n🍹 Bar & Betjening: Bestil drikkevarer direkte på SMS eller i baren.\n🎉 Pas godt på hinanden & nyd festen!",
+    val venueRulesAndGuidance: String = "",
     val billboardShowVenueRules: Boolean = true,
     val isBillboardActivated: Boolean = false
 )

@@ -54,6 +54,7 @@ import com.example.dj_ms.ui.screen.HostDashboardScreen
 import com.example.dj_ms.ui.screen.PartyRecapScreen
 import com.example.dj_ms.ui.screen.PracticalPrePartyNotesScreen
 import com.example.dj_ms.ui.screen.PrePartyPlannerScreen
+import com.example.dj_ms.ui.screen.WizardStep
 import com.example.dj_ms.ui.strings.djStrings
 import com.example.dj_ms.ui.theme.Dj_MSTheme
 import com.example.dj_ms.viewmodel.DjPartyViewModel
@@ -696,7 +697,8 @@ class MainActivity : ComponentActivity() {
                                                 if (backStack.size > 1) {
                                                     backStack.removeLastOrNull()
                                                 }
-                                            }
+                                            },
+                                            initialStep = if (isTablet) WizardStep.TABLET_CONNECT else WizardStep.CHOOSE_ROLE
                                         )
                                     }
 

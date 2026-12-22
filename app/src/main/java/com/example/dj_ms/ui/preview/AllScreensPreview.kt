@@ -36,6 +36,8 @@ import com.example.dj_ms.ui.screen.DjMixDeckScreen
 import com.example.dj_ms.ui.screen.HomeScreen
 import com.example.dj_ms.ui.screen.HostDashboardScreen
 import com.example.dj_ms.ui.screen.PartyRecapScreen
+import com.example.dj_ms.ui.screen.PracticalPrePartyNotesScreen
+import com.example.dj_ms.ui.screen.PrePartyPlannerScreen
 import com.example.dj_ms.ui.screen.WizardStep
 import com.example.dj_ms.ui.theme.Dj_MSTheme
 import com.example.dj_ms.viewmodel.SpotifyConnectionState
@@ -591,6 +593,36 @@ fun Preview16_WizardTabletConnected() {
             onOpenHostSetup = {},
             onFinish = {},
             initialStep = WizardStep.TABLET_CONNECT
+        )
+    }
+}
+
+// 17. Pre-Party Master Planner Screen
+@Preview(name = "17 • Pre-Party Master Planner", showBackground = true, widthDp = 412, heightDp = 1200)
+@Composable
+fun Preview17_PrePartyPlannerScreen() {
+    Dj_MSTheme {
+        PrePartyPlannerScreen(
+            hostSettings = sampleSettings,
+            onUpdateSettings = {},
+            onNavigateBackToHome = {},
+            appLanguage = GuestLanguage.DANISH
+        )
+    }
+}
+
+// 18. Practical Pre-Party Notes & Guest Privacy Info Screen
+@Preview(name = "18 • Practical Pre-Party Notes", showBackground = true, widthDp = 412, heightDp = 950)
+@Composable
+fun Preview18_PracticalPrePartyNotesScreen() {
+    Dj_MSTheme {
+        PracticalPrePartyNotesScreen(
+            hostSettings = sampleSettings,
+            billboardHostState = BillboardHostServerState(isHosting = true, connectedClients = 1),
+            appLanguage = GuestLanguage.DANISH,
+            onStartPartyNow = {},
+            onProceedToStandbyHome = {},
+            onOpenSetupGuide = {}
         )
     }
 }

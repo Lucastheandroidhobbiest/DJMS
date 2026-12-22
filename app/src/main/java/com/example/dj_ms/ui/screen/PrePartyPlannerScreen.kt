@@ -34,6 +34,7 @@ fun PrePartyPlannerScreen(
     appLanguage: GuestLanguage = GuestLanguage.ENGLISH,
     onOpenGuestList: () -> Unit = {}
 ) {
+    val isDanish = appLanguage == GuestLanguage.DANISH
     val s = remember(appLanguage) { djStrings(appLanguage) }
     val scrollState = rememberScrollState()
 
@@ -86,7 +87,7 @@ fun PrePartyPlannerScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Plan Pre-Party Event",
+                        text = if (isDanish) "Planlæg Før-Fest Event" else "Plan Pre-Party Event",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 },
@@ -97,7 +98,7 @@ fun PrePartyPlannerScreen(
                     }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back to Home"
+                            contentDescription = if (isDanish) "Tilbage til Hjem" else "Back to Home"
                         )
                     }
                 },
@@ -108,7 +109,7 @@ fun PrePartyPlannerScreen(
                     }) {
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = "Save & Ready",
+                            contentDescription = if (isDanish) "Gem & Klar" else "Save & Ready",
                             tint = Color(0xFF1DB954)
                         )
                     }
@@ -154,13 +155,16 @@ fun PrePartyPlannerScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Pre-Party Master Planner",
+                            text = if (isDanish) "Før-Fest Master Planlægger" else "Pre-Party Master Planner",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Prepare schedule, dinner soundtracks, speeches, host voice prompts & billboard visual theme before party start.",
+                            text = if (isDanish)
+                                "Forbered tidsplan, middagsmusik, taler, værtens stemme og billboard visual tema før feststart."
+                            else
+                                "Prepare schedule, dinner soundtracks, speeches, host voice prompts & billboard visual theme before party start.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                         )
@@ -185,7 +189,7 @@ fun PrePartyPlannerScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "1. Event Schedule & Host Info",
+                            text = if (isDanish) "1. Event Tidsplan & Vært-Info" else "1. Event Schedule & Host Info",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -193,7 +197,7 @@ fun PrePartyPlannerScreen(
                     OutlinedTextField(
                         value = draftTitle,
                         onValueChange = { draftTitle = it },
-                        label = { Text("Party Title / Event Name") },
+                        label = { Text(if (isDanish) "Fest-Titel / Event Navn" else "Party Title / Event Name") },
                         leadingIcon = { Icon(Icons.Rounded.Celebration, contentDescription = null) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
@@ -206,14 +210,14 @@ fun PrePartyPlannerScreen(
                         OutlinedTextField(
                             value = draftHostName,
                             onValueChange = { draftHostName = it },
-                            label = { Text("Host Name") },
+                            label = { Text(if (isDanish) "Værtens Navn" else "Host Name") },
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
                         OutlinedTextField(
                             value = draftPhone,
                             onValueChange = { draftPhone = it },
-                            label = { Text("Host Phone Number") },
+                            label = { Text(if (isDanish) "Værtens Tlf.nr." else "Host Phone Number") },
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
@@ -226,14 +230,14 @@ fun PrePartyPlannerScreen(
                         OutlinedTextField(
                             value = draftStartTime,
                             onValueChange = { draftStartTime = it },
-                            label = { Text("Start Time (e.g. 21:00)") },
+                            label = { Text(if (isDanish) "Starttidspunkt (f.eks. 21:00)" else "Start Time (e.g. 21:00)") },
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
                         OutlinedTextField(
                             value = draftEndTime,
                             onValueChange = { draftEndTime = it },
-                            label = { Text("End Time (e.g. 02:00)") },
+                            label = { Text(if (isDanish) "Sluttidspunkt (f.eks. 02:00)" else "End Time (e.g. 02:00)") },
                             modifier = Modifier.weight(1f),
                             singleLine = true
                         )
@@ -248,11 +252,11 @@ fun PrePartyPlannerScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Dinner Hour / Pre-Party Session",
+                                text = if (isDanish) "Middagstimer / Før-Fest Session" else "Dinner Hour / Pre-Party Session",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                             Text(
-                                text = "Plays dinner playlist & collects early wishes",
+                                text = if (isDanish) "Afspiller middagsmusik og samler tidlige ønsker" else "Plays dinner playlist & collects early wishes",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -271,14 +275,14 @@ fun PrePartyPlannerScreen(
                             OutlinedTextField(
                                 value = draftDinnerStart,
                                 onValueChange = { draftDinnerStart = it },
-                                label = { Text("Dinner Start (e.g. 18:30)") },
+                                label = { Text(if (isDanish) "Middagsstart (f.eks. 18:30)" else "Dinner Start (e.g. 18:30)") },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true
                             )
                             OutlinedTextField(
                                 value = draftDinnerEnd,
                                 onValueChange = { draftDinnerEnd = it },
-                                label = { Text("Dinner End (e.g. 20:30)") },
+                                label = { Text(if (isDanish) "Middagsafslutning (f.eks. 20:30)" else "Dinner End (e.g. 20:30)") },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true
                             )
@@ -304,7 +308,7 @@ fun PrePartyPlannerScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "2. Playlists & Soundtrack Queries",
+                            text = if (isDanish) "2. Afspilningslister & Musik-Søgninger" else "2. Playlists & Soundtrack Queries",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -312,7 +316,7 @@ fun PrePartyPlannerScreen(
                     OutlinedTextField(
                         value = draftWelcomeTrack,
                         onValueChange = { draftWelcomeTrack = it },
-                        label = { Text("Welcome Soundtrack / Opening Track") },
+                        label = { Text(if (isDanish) "Velkomst-Soundtrack / Åbningsnummer" else "Welcome Soundtrack / Opening Track") },
                         placeholder = { Text("e.g. Daft Punk - One More Time") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
@@ -321,7 +325,7 @@ fun PrePartyPlannerScreen(
                     OutlinedTextField(
                         value = draftDinnerTrack,
                         onValueChange = { draftDinnerTrack = it },
-                        label = { Text("Dinner Playlist / Lounge Query") },
+                        label = { Text(if (isDanish) "Middags-Afspilningsliste / Lounge-Søgning" else "Dinner Playlist / Lounge Query") },
                         placeholder = { Text("e.g. Norah Jones - Come Away With Me") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
@@ -330,7 +334,7 @@ fun PrePartyPlannerScreen(
                     OutlinedTextField(
                         value = draftWrapUpTrack,
                         onValueChange = { draftWrapUpTrack = it },
-                        label = { Text("Party Wrap-up / Outro Soundtrack") },
+                        label = { Text(if (isDanish) "Afslutnings-Soundtrack / Outro" else "Party Wrap-up / Outro Soundtrack") },
                         placeholder = { Text("e.g. Semisonic - Closing Time") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
@@ -355,7 +359,7 @@ fun PrePartyPlannerScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "3. Culinary Menu & Speeches",
+                            text = if (isDanish) "3. Aftenens Menu & Taler" else "3. Culinary Menu & Speeches",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -363,8 +367,8 @@ fun PrePartyPlannerScreen(
                     OutlinedTextField(
                         value = draftMenu,
                         onValueChange = { draftMenu = it },
-                        label = { Text("Tonight's Menu (Displayed on Billboard)") },
-                        placeholder = { Text("Forret: Rejecocktail\nHovedret: Oksefilet & Kartofler\nDessert: Chokolademousse") },
+                        label = { Text(if (isDanish) "Aftenens Menu (Vises på Billboard)" else "Tonight's Menu (Displayed on Billboard)") },
+                        placeholder = { Text(if (isDanish) "Forret: Rejecocktail\nHovedret: Oksefilet & Kartofler\nDessert: Chokolademousse" else "Starter: Shrimp cocktail\nMain: Roast beef & potatoes\nDessert: Chocolate mousse") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 5
@@ -373,8 +377,8 @@ fun PrePartyPlannerScreen(
                     OutlinedTextField(
                         value = draftSpeeches,
                         onValueChange = { draftSpeeches = it },
-                        label = { Text("Scheduled Speeches & Announcements") },
-                        placeholder = { Text("20:00 Værtens velkomst\n21:30 Skål for brudeparret\n23:00 Natmad serveres") },
+                        label = { Text(if (isDanish) "Planlagte Taler & Annonceringer" else "Scheduled Speeches & Announcements") },
+                        placeholder = { Text(if (isDanish) "20:00 Værtens velkomst\n21:30 Skål for brudeparret\n23:00 Natmad serveres" else "20:00 Host Welcome\n21:30 Toast to couple\n23:00 Midnight snack") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 5
@@ -399,7 +403,7 @@ fun PrePartyPlannerScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "4. Practical Venue Rules & Toilet Guidance",
+                            text = if (isDanish) "4. Praktisk Information & Toilet-Vejledning" else "4. Practical Venue Rules & Toilet Guidance",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -407,8 +411,8 @@ fun PrePartyPlannerScreen(
                     OutlinedTextField(
                         value = draftVenueRules,
                         onValueChange = { draftVenueRules = it },
-                        label = { Text("Venue Guidance (Toilet location, smoking, bar rules)") },
-                        placeholder = { Text("Restrooms located down the hall to the right.\nOutdoor smoking area on terrace.\nDrinks & orders via SMS or bar.") },
+                        label = { Text(if (isDanish) "Praktiske Regler (Toilet-placering, rygning, bar-regler)" else "Venue Guidance (Toilet location, smoking, bar rules)") },
+                        placeholder = { Text(if (isDanish) "Toiletter for enden af gangen til højre.\nRygning kun udendørs på terrassen.\nDrikkevarer via SMS eller i baren." else "Restrooms located down the hall to the right.\nOutdoor smoking area on terrace.\nDrinks & orders via SMS or bar.") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                         maxLines = 6
@@ -416,7 +420,7 @@ fun PrePartyPlannerScreen(
                 }
             }
 
-            // GDPR Privacy & Data Protection Card
+            // Friendly Guest Privacy Info Card
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
@@ -430,20 +434,23 @@ fun PrePartyPlannerScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Security,
+                        imageVector = Icons.Rounded.MarkChatUnread,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.size(24.dp)
                     )
                     Column {
                         Text(
-                            text = "GDPR Privacy & Data Deletion Guarantee",
+                            text = if (isDanish) "Venlig Gæst-Information" else "Friendly Guest Data & Request Logging",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onTertiaryContainer
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "DJ-MS processes guest names and phone numbers strictly for song requests, shoutouts and mic announcements. All guest logs are automatically purged at event end — from both host phone and tablet billboard.",
+                            text = if (isDanish)
+                                "For at skabe den bedste feststemning, registrere dine ønsker og vise skåltaler, gemmer DJ-MS gæst-navne og beskeder under festen. Alt slettes selvfølgelig igen ved festens afslutning!"
+                            else
+                                "To deliver the best party vibe, track requests, and show shoutouts, DJ-MS logs guest names and text messages for the duration of the party. All data is automatically cleared when the party wraps up!",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
                         )
@@ -451,7 +458,7 @@ fun PrePartyPlannerScreen(
                 }
             }
 
-            // Section 4: Billboard Theme
+            // Section 5: Billboard Theme
             Card(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -468,7 +475,7 @@ fun PrePartyPlannerScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "4. Billboard Visual Theme (Tablet Display)",
+                            text = if (isDanish) "5. Billboard Visual Tema (Tablet-Skærm)" else "5. Billboard Visual Theme (Tablet Display)",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -505,7 +512,7 @@ fun PrePartyPlannerScreen(
                 }
             }
 
-            // Section 5: Voice Prompts
+            // Section 6: Voice Prompts
             Card(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -527,7 +534,7 @@ fun PrePartyPlannerScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Natural Recorded Host Voice Prompts",
+                                text = if (isDanish) "Naturlige Optagede Vært-Stemmeprompts" else "Natural Recorded Host Voice Prompts",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -537,7 +544,10 @@ fun PrePartyPlannerScreen(
                         )
                     }
                     Text(
-                        text = "When enabled, your own recorded human voice will play for party intro, dinner & announcements instead of synthetic TTS.",
+                        text = if (isDanish)
+                            "Når slået til, afspilles din egen optagede menneskestemme til fest-intro, middag og annonceringer i stedet for robot-TTS."
+                        else
+                            "When enabled, your own recorded human voice will play for party intro, dinner & announcements instead of synthetic TTS.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -563,7 +573,7 @@ fun PrePartyPlannerScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Finish & Save Pre-Party Plan",
+                    text = if (isDanish) "Færdiggør & Gem Før-Fest Plan" else "Finish & Save Pre-Party Plan",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }

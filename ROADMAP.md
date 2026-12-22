@@ -24,18 +24,19 @@ This document outlines the core vision, feature milestones, architectural goals,
 * **Conversational SMS Requests:** Guests can request songs, ask to speak on the mic, or send shoutouts via standard SMS in English or Danish without needing an app download.
 
 ---
-## goals
+## our goals
 
-  * Tomorrow
+  * 2026/12/22
   * Morning: not scheduled, but I'm giving a "sound", when I'm ready 
   * assessment for bugs & UI-tweaking, as soon as I'm by the keys to instruct
-  * There are still minor things to be addressed, such as the GDPR notice and the note that names and additional data is logged during the party 
+  * There are still minor things to be addressed, such as removing the GDPR notice - and keep the friendly note that names and additional data is logged for the entirety of the party 
+  * I wish to have a guide within the project, detailing, how I add new tabs, link them to buttons, that triggers an animation, or switch between sections of the app
   * lunchbreak between 12:00 or 13:00
   * afternoon: not scheduled
   * app-testing and further tuning
   * evening: not scheduled
   * Development wrapup, before bedtime, at least after 23:00
-
+  
 ---
 
 ## 2. Phased Development Roadmap

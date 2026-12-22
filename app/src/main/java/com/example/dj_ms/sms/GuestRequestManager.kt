@@ -271,12 +271,21 @@ class GuestRequestManager {
                 GuestCommand(GuestCommandType.DONE_SPEAKING, "Færdig", GuestLanguage.DANISH, true)
             normalized in EN_DONE_PHRASES ->
                 GuestCommand(GuestCommandType.DONE_SPEAKING, "Done speaking", GuestLanguage.ENGLISH, true)
+            normalized == "done" || normalized == "finished" || normalized == "im done" || normalized == "i'm done" || normalized == "all done" ->
+                GuestCommand(GuestCommandType.DONE_SPEAKING, "Done speaking", GuestLanguage.ENGLISH, true)
+            normalized == "færdig" || normalized == "faerdig" || normalized == "jeg er færdig" || normalized == "jeg er faerdig" ->
+                GuestCommand(GuestCommandType.DONE_SPEAKING, "Færdig", GuestLanguage.DANISH, true)
 
             // SPEAK / FADE MUSIC
             normalized in DA_SPEAK_PHRASES ->
                 GuestCommand(GuestCommandType.SPEAK, "Vil gerne tale", GuestLanguage.DANISH, true)
             normalized in EN_SPEAK_PHRASES ->
                 GuestCommand(GuestCommandType.SPEAK, "Requesting the mic", GuestLanguage.ENGLISH, true)
+            normalized.contains("speech") || normalized.contains("talk") || normalized.contains("speak") ||
+                normalized.contains("mic") || normalized.contains("toast") ->
+                GuestCommand(GuestCommandType.SPEAK, "Requesting the mic", GuestLanguage.ENGLISH, true)
+            normalized.contains("tale") || normalized.contains("mikrofon") || normalized.contains("dæmp") || normalized.contains("daemp") ->
+                GuestCommand(GuestCommandType.SPEAK, "Vil gerne tale", GuestLanguage.DANISH, true)
 
             // QUEUE STATUS
             normalized in DA_QUEUE_PHRASES ->

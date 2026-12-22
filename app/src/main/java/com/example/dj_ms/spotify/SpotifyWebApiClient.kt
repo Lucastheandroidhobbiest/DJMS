@@ -248,37 +248,45 @@ class SpotifyWebApiClient(
         }.getOrDefault(false)
     }
 
-    suspend fun resumePlayback(accessToken: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun resumePlayback(accessToken: String, deviceId: String? = null): Boolean = withContext(Dispatchers.IO) {
         runCatching {
+            val urlBuilder = "$BASE_URL/me/player/play".toHttpUrl().newBuilder()
+            if (!deviceId.isNullOrBlank()) {
+                urlBuilder.addQueryParameter("device_id", deviceId)
+            }
             val request = Request.Builder()
-                .url("$BASE_URL/me/player/play")
+                .url(urlBuilder.build())
                 .header("Authorization", "Bearer $accessToken")
                 .put(ByteArray(0).toRequestBody(null))
                 .build()
 
             httpClient.newCall(request).execute().use { response ->
-                Log.d(TAG, "PUT /me/player/play -> HTTP ${response.code}")
+                Log.d(TAG, "PUT /me/player/play (device=$deviceId) -> HTTP ${response.code}")
                 response.isSuccessful || response.code == 204
             }
         }.getOrDefault(false)
     }
 
-    suspend fun playTrackUris(accessToken: String, uris: List<String>): Result<Unit> =
+    suspend fun playTrackUris(accessToken: String, uris: List<String>, deviceId: String? = null): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 require(uris.isNotEmpty()) { "No track URIs provided" }
+                val urlBuilder = "$BASE_URL/me/player/play".toHttpUrl().newBuilder()
+                if (!deviceId.isNullOrBlank()) {
+                    urlBuilder.addQueryParameter("device_id", deviceId)
+                }
                 val bodyJson = JSONObject().apply {
                     put("uris", JSONArray(uris))
                 }
                 val mediaType = "application/json; charset=utf-8".toMediaType()
                 val request = Request.Builder()
-                    .url("$BASE_URL/me/player/play")
+                    .url(urlBuilder.build())
                     .header("Authorization", "Bearer $accessToken")
                     .put(bodyJson.toString().toRequestBody(mediaType))
                     .build()
 
                 httpClient.newCall(request).execute().use { response ->
-                    Log.d(TAG, "PUT /me/player/play (uris=${uris.size}) -> HTTP ${response.code}")
+                    Log.d(TAG, "PUT /me/player/play (uris=${uris.size}, device=$deviceId) -> HTTP ${response.code}")
                     if (!response.isSuccessful && response.code != 204) {
                         val raw = response.body.string()
                         error("Spotify play failed (${response.code}): $raw")

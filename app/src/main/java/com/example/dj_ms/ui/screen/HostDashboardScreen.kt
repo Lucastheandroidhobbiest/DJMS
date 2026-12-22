@@ -305,12 +305,12 @@ fun HostDashboardScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (appLanguage == GuestLanguage.DANISH) "🍺 Bar-overblik & Betalinger" else "🍺 Bar Log & Payments",
+                            text = if (appLanguage == GuestLanguage.DANISH) "🍺 Bar-overblik & hændelseslog" else "🍺 Bar Log & eventlog",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Text(
-                            text = if (appLanguage == GuestLanguage.DANISH) "Se hvem der har hentet drinks, hold styr på regnskabet & opkræv via MobilePay." else "See who grabbed drinks, track balances & request MobilePay payments.",
+                            text = if (appLanguage == GuestLanguage.DANISH) "Se, hvem som har hentet eller givet drikkelse til selskabet" else "check, who has picked or provided drinks to the community",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
                         )

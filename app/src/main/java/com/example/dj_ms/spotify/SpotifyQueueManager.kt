@@ -322,7 +322,13 @@ class SpotifyQueueManager(
                 add(chosen.spotifyUri)
                 remaining.mapNotNull { it.spotifyUri }.forEach { add(it) }
             }
-            val result = apiClient.playTrackUris(token, uris)
+            val targetDeviceId = resolveTargetDeviceId(token)
+            var result = apiClient.playTrackUris(token, uris, deviceId = targetDeviceId)
+            if (!result.isSuccess && targetDeviceId != null) {
+                apiClient.transferPlayback(token, targetDeviceId, play = true)
+                delay(300L)
+                result = apiClient.playTrackUris(token, uris, deviceId = targetDeviceId)
+            }
             if (result.isSuccess) {
                 customOrderUntilMs = 0L
                 _currentTrack.value = chosen
@@ -370,7 +376,8 @@ class SpotifyQueueManager(
             val ok = if (currentlyPlaying) {
                 apiClient.pausePlayback(token)
             } else {
-                apiClient.resumePlayback(token)
+                val targetDeviceId = resolveTargetDeviceId(token)
+                apiClient.resumePlayback(token, deviceId = targetDeviceId)
             }
             if (ok) {
                 _isPlaybackPaused.value = currentlyPlaying
@@ -513,6 +520,17 @@ class SpotifyQueueManager(
         return res
     }
 
+    suspend fun resolveTargetDeviceId(token: String): String? {
+        val devicesResult = apiClient.getAvailableDevices(token)
+        val devices = devicesResult.getOrNull().orEmpty()
+        val active = devices.firstOrNull { it.isActive }
+        if (active != null) return active.id
+        val candidate = devices.firstOrNull() ?: return null
+        apiClient.transferPlayback(token, candidate.id, play = true)
+        delay(300L)
+        return candidate.id
+    }
+
     /**
      * Plays a host-chosen signature soundtrack (Welcoming or Wrap-Up) immediately on Spotify
      * (or in Demo mode) and returns the matched track for display & recap.
@@ -530,7 +548,13 @@ class SpotifyQueueManager(
         val tagged = match.copy(requestedBy = label)
         val token = tokenProvider()
         if (!token.isNullOrBlank() && !tagged.spotifyUri.isNullOrBlank()) {
-            val res = apiClient.playTrackUris(token, listOf(tagged.spotifyUri))
+            val targetDeviceId = resolveTargetDeviceId(token)
+            var res = apiClient.playTrackUris(token, listOf(tagged.spotifyUri), deviceId = targetDeviceId)
+            if (!res.isSuccess && targetDeviceId != null) {
+                apiClient.transferPlayback(token, targetDeviceId, play = true)
+                delay(300L)
+                res = apiClient.playTrackUris(token, listOf(tagged.spotifyUri), deviceId = targetDeviceId)
+            }
             if (res.isSuccess) {
                 _currentTrack.value = tagged
                 _isPlaybackPaused.value = false

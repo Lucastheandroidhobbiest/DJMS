@@ -3543,28 +3543,25 @@ private fun SlideVenueRulesAndGuidance(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Color.White.copy(alpha = 0.06f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = venueRules.ifBlank {
-                        if (isDanish)
-                            "🚻 Toiletter: Findes for enden af gangen til højre.\n🚭 Rygning: Kun udendørs på terrassen.\n🍹 Bar: Bestilling via SMS eller i baren."
-                        else
-                            "Restrooms located down the hall.\nSmoking outdoors on terrace only.\nDrink orders via SMS or at bar."
-                    },
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Medium,
-                        lineHeight = 24.sp
-                    ),
-                    color = Color.White,
-                    modifier = Modifier.padding(18.dp)
-                )
+            if (venueRules.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White.copy(alpha = 0.06f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = venueRules,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Medium,
+                            lineHeight = 24.sp
+                        ),
+                        color = Color.White,
+                        modifier = Modifier.padding(18.dp)
+                    )
+                }
             }
 
-            // GDPR Privacy Disclosure Note Footer
+            // Friendly Guest Info Footer
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = accentColor.copy(alpha = 0.12f),
@@ -3576,18 +3573,18 @@ private fun SlideVenueRulesAndGuidance(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Security,
+                        imageVector = Icons.Rounded.MarkChatUnread,
                         contentDescription = null,
                         tint = accentColor,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = if (isDanish)
-                            "GDPR Note: DJ-MS indsamler og behandler kun gæst-navne og telefonnumre til musikønsker og taler. Alle logfiler og kontaktdata slettes automatisk ved festens afslutning — både på vært-telefonen og tablet-billboardet."
+                            "💬 Gæst-info: For at skabe den bedste feststemning, registrere ønsker og vise skåltaler, gemmer DJ-MS gæst-navne og beskeder under festen. Alt slettes selvfølgelig igen ved festens afslutning!"
                         else
-                            "GDPR Notice: DJ-MS processes guest names and phone numbers solely for song requests and announcements. All logs are automatically deleted at event end — both on host device and tablet billboard.",
+                            "💬 Guest Info: To create the best party vibe, track your requests, and display shoutouts, DJ-MS logs guest names and text messages for the event. All data is cleared when the party wraps up!",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.85f)
+                        color = Color.White.copy(alpha = 0.88f)
                     )
                 }
             }
@@ -3703,25 +3700,22 @@ private fun SlidePracticalDetailsAndGdprNotice(
                         }
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color.White.copy(alpha = 0.06f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = hostSettings.venueRulesAndGuidance.ifBlank {
-                                if (isDanish)
-                                    "Restrooms located down the hall.\nSmoking outdoors on terrace only.\nDrink orders via SMS or at bar."
-                                else
-                                    "Restrooms located down the hall.\nSmoking outdoors on terrace only.\nDrink orders via SMS or at bar."
-                            },
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontWeight = FontWeight.Medium,
-                                lineHeight = 24.sp
-                            ),
-                            color = Color.White,
-                            modifier = Modifier.padding(16.dp)
-                        )
+                    if (hostSettings.venueRulesAndGuidance.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White.copy(alpha = 0.06f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = hostSettings.venueRulesAndGuidance,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    lineHeight = 24.sp
+                                ),
+                                color = Color.White,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
                     }
 
                     Row(
@@ -3785,7 +3779,7 @@ private fun SlidePracticalDetailsAndGdprNotice(
                 }
             }
 
-            // GDPR Privacy Disclosure Card
+            // Friendly Guest Info Card
             Card(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF19152B)),
@@ -3798,37 +3792,90 @@ private fun SlidePracticalDetailsAndGdprNotice(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Security,
+                        imageVector = Icons.Rounded.MarkChatUnread,
                         contentDescription = null,
                         tint = Color(0xFFB388FF),
                         modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = if (isDanish)
-                            "🛡️ GDPR Information: DJ-MS indsamler og behandler kun gæsters navne og telefonnumre til at levere musikønsker, shoutouts og taler. Alle logfiler og kontaktdata slettes automatisk ved festens afslutning i overensstemmelse med GDPR — både på værtsenheden og tablet-billboardet."
+                            "💬 Gæst-info: For at skabe den bedste feststemning, registrere dine ønsker og vise skåltaler, gemmer DJ-MS gæst-navne og beskeder under festen. Alt slettes selvfølgelig igen ved festens afslutning!"
                         else
-                            "🛡️ GDPR Notice: DJ-MS processes guest names and phone numbers solely for song requests, shoutouts and mic announcements. All logs are automatically deleted at event end — both on host device and tablet billboard.",
+                            "💬 Guest Info: To create the best party vibe, track your requests, and display shoutouts, DJ-MS logs guest names and text messages for the duration of the event. All data is cleared when the party wraps up!",
                         style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
                         color = Color.White.copy(alpha = 0.88f)
                     )
                 }
             }
 
-            // Status Indicator & Buttons
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = Color.White.copy(alpha = 0.08f)
+            // Status Indicator & Interactive Buttons
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = if (isDanish)
-                        "🔒 Venter på at værten starter festen / aktiverer billboardet fra telefonen..."
-                    else
-                        "🔒 Waiting for host to start event / activate billboard from phone...",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.72f),
-                    textAlign = TextAlign.Center
-                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.White.copy(alpha = 0.08f)
+                ) {
+                    Text(
+                        text = if (isDanish)
+                            "🔒 Venter på at værten starter festen / aktiverer billboardet fra telefonen..."
+                        else
+                            "🔒 Waiting for host to start event / activate billboard from phone...",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.72f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                // High-visibility tablet connection buttons!
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = onOpenSetupGuide,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WifiTethering,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isDanish) "Forbind til Værtstelefon 🔗" else "Connect to Host Phone 🔗",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = Color.White
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = onExitBillboard,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                        modifier = Modifier.height(52.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isDanish) "Luk Standby" else "Exit Standby",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
             }
         }
     }

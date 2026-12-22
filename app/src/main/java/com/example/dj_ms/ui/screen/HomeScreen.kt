@@ -363,9 +363,18 @@ fun HomeScreen(
             // =============================================================================
             var showDinnerBarDialog by remember { mutableStateOf(false) }
 
-            val formatDinnerTime: (Long?) -> String = { secs ->
-                if (secs == null || secs <= 0L) "00:00"
-                else String.format(Locale.getDefault(), "%02d:%02d", secs / 60, secs % 60)
+            val formatDinnerTime: (Long?) -> String = { totalSecs ->
+                if (totalSecs == null || totalSecs <= 0L) "00:00"
+                else {
+                    val hours = totalSecs / 3600
+                    val mins = (totalSecs % 3600) / 60
+                    val secs = totalSecs % 60
+                    if (hours > 0) {
+                        String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, mins, secs)
+                    } else {
+                        String.format(Locale.getDefault(), "%02d:%02d", mins, secs)
+                    }
+                }
             }
 
             val isDinnerActive = dinnerRemainingSeconds != null && dinnerRemainingSeconds > 0L
@@ -467,7 +476,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Event Direct Shortcuts",
+                            text = if (appLanguage == GuestLanguage.DANISH) "Genveje til Feststyring" else "Event Direct Shortcuts",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold)
                         )
                     }
@@ -489,18 +498,18 @@ fun HomeScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Event,
-                                    contentDescription = "Plan Pre-Party",
+                                    contentDescription = if (appLanguage == GuestLanguage.DANISH) "Planlæg Før-Fest" else "Plan Pre-Party",
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Column {
                                     Text(
-                                        text = "Pre-Party Planner",
+                                        text = if (appLanguage == GuestLanguage.DANISH) "Før-Fest Planlægger" else "Pre-Party Planner",
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "Schedule & speeches",
+                                        text = if (appLanguage == GuestLanguage.DANISH) "Tidsplan & taler" else "Schedule & speeches",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                     )
@@ -533,7 +542,7 @@ fun HomeScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Faders & crowd drops",
+                                        text = if (appLanguage == GuestLanguage.DANISH) "Fadere & publikumsdrops" else "Faders & crowd drops",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -565,12 +574,12 @@ fun HomeScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "Guest List & SMS",
+                                        text = if (appLanguage == GuestLanguage.DANISH) "Gæsteliste & SMS" else "Guest List & SMS",
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                     Text(
-                                        text = "Approvals & SMS",
+                                        text = if (appLanguage == GuestLanguage.DANISH) "Godkendelser & SMS" else "Approvals & SMS",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                                     )
@@ -598,12 +607,12 @@ fun HomeScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "Billboard Tablet",
+                                        text = if (appLanguage == GuestLanguage.DANISH) "Billboard Skærm" else "Billboard Tablet",
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Link display tablet",
+                                        text = if (appLanguage == GuestLanguage.DANISH) "Forbind tablet-skærm" else "Link display tablet",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

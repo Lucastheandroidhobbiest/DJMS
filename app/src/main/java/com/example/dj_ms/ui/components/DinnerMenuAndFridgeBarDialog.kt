@@ -65,9 +65,18 @@ fun DinnerMenuAndFridgeBarDialog(
     val activeGuestPhone = selectedGuestProfile?.phone?.ifBlank { customGuestPhone }
         ?: customGuestPhone
 
-    val formatTime: (Long?) -> String = { secs ->
-        if (secs == null || secs <= 0L) "00:00"
-        else String.format(Locale.getDefault(), "%02d:%02d", secs / 60, secs % 60)
+    val formatTime: (Long?) -> String = { totalSecs ->
+        if (totalSecs == null || totalSecs <= 0L) "00:00"
+        else {
+            val hours = totalSecs / 3600
+            val mins = (totalSecs % 3600) / 60
+            val secs = totalSecs % 60
+            if (hours > 0) {
+                String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, mins, secs)
+            } else {
+                String.format(Locale.getDefault(), "%02d:%02d", mins, secs)
+            }
+        }
     }
 
     val isDinnerActive = dinnerRemainingSeconds != null && dinnerRemainingSeconds > 0L

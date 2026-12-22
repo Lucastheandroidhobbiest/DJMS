@@ -25,7 +25,7 @@ class SpotifyAuthManager(
         private const val AUTH_ENDPOINT = "https://accounts.spotify.com/authorize"
         private const val TOKEN_ENDPOINT = "https://accounts.spotify.com/api/token"
         private const val SCOPES =
-            "user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing"
+            "user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private app-remote-control"
     }
 
     data class AuthLaunchRequest(

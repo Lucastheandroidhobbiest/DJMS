@@ -202,6 +202,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     private var partyEndWatcherJob: Job? = null
     private var spotifyPollingJob: Job? = null
     private var scheduleClockJob: Job? = null
+    private var isScheduledAutoStartArmed: Boolean = false
 
     private val billboardHostServer = BillboardHostServer(
         context = application.applicationContext,
@@ -428,6 +429,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         _isPreparingNewPartyPrompt.value = false
         _showSetupWizard.value = true
         _showPrePartyNotes.value = false
+        syncSessionMetadata()
     }
 
     fun setTabletBillboardMode() {
@@ -448,6 +450,8 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
     fun proceedFromPrePartyNotesToHome() {
         _showPrePartyNotes.value = false
+        isScheduledAutoStartArmed = true
+        refreshScheduledWindowState()
     }
 
     fun startPartyFromNotes() {
@@ -464,6 +468,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         _hostSettings.value = newSettings
         ttsManager.isVoiceOverrideEnabled = newSettings.useRecordedVoiceOverride
         refreshScheduledWindowState()
+        syncSessionMetadata()
         viewModelScope.launch {
             prefsRepo.saveHostSettings(newSettings)
         }
@@ -472,11 +477,11 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
     private fun refreshScheduledWindowState() {
         val s = _hostSettings.value
-        val wasInWindow = _isWithinScheduledWindow.value
         val nowInWindow = isTimeInWindow(s.startTime, s.endTime)
         _isWithinScheduledWindow.value = nowInWindow
 
-        if (nowInWindow && !wasInWindow && _activeSession.value == null && _lastPartyRecap.value == null) {
+        if (isScheduledAutoStartArmed && nowInWindow && _activeSession.value == null && _lastPartyRecap.value == null) {
+            isScheduledAutoStartArmed = false
             _showLanguagePicker.value = false
             _showSetupWizard.value = false
             _showPrePartyNotes.value = false
@@ -824,6 +829,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun startParty() {
+        isScheduledAutoStartArmed = false
         // Preserve any early pre-party song wishes & pending host reply advisories!
         clarificationDialogManager.clearSession(clearMessageHistory = false, clearEarlyRequests = false)
         if (cachedAuth.isDemoMode || cachedAuth.accessToken.isBlank()) {
@@ -1764,11 +1770,8 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         }
 
         /**
-         * Computes the target Dinner Hour end timestamp and duration in minutes from the
-         * host's planned dinner start & end times. If the current clock is within the planned
-         * dinner window (or up to 60 min before dinner starts), counts down directly to the
-         * exact planned [dinnerEndTime]; otherwise uses the planned duration from now so the
-         * host can launch or test dinner hour at any time of day.
+         * Computes the target Dinner Hour end timestamp and remaining duration in minutes directly
+         * from the host's scheduled dinner end time [dinnerEndTime].
          */
         fun computeDinnerEndTimeMs(
             dinnerStartTime: String,
@@ -1777,11 +1780,6 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         ): Pair<Long, Int> {
             val (startH, startM) = parseHourMinute(dinnerStartTime, 18, 30)
             val (endH, endM) = parseHourMinute(dinnerEndTime, 20, 30)
-
-            val startTotal = startH * 60 + startM
-            var endTotal = endH * 60 + endM
-            if (endTotal <= startTotal) endTotal += 24 * 60
-            val plannedMinutes = (endTotal - startTotal).coerceAtLeast(15)
 
             val startCal = (nowCal.clone() as Calendar).apply {
                 set(Calendar.HOUR_OF_DAY, startH)
@@ -1800,13 +1798,31 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             }
 
             val nowMs = nowCal.timeInMillis
-            val earliestDirectWindowMs = startCal.timeInMillis - 60 * 60_000L
-            return if (nowMs in earliestDirectWindowMs until endCal.timeInMillis) {
-                val minsLeft = (((endCal.timeInMillis - nowMs) + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
-                endCal.timeInMillis to minsLeft
-            } else {
-                (nowMs + plannedMinutes * 60_000L) to plannedMinutes
+            if (!endCal.after(nowCal)) {
+                endCal.add(Calendar.DAY_OF_YEAR, 1)
             }
+
+            val remainingMs = (endCal.timeInMillis - nowMs).coerceAtLeast(1_000L)
+            val minsLeft = ((remainingMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+            return endCal.timeInMillis to minsLeft
+        }
+
+        /**
+         * Computes exact remaining seconds from current system clock until a scheduled target time string.
+         */
+        fun computeSecondsUntilTime(targetTimeStr: String, fallbackHour: Int, fallbackMinute: Int): Long {
+            val (h, m) = parseHourMinute(targetTimeStr, fallbackHour, fallbackMinute)
+            val nowCal = Calendar.getInstance()
+            val targetCal = (nowCal.clone() as Calendar).apply {
+                set(Calendar.HOUR_OF_DAY, h)
+                set(Calendar.MINUTE, m)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            if (!targetCal.after(nowCal)) {
+                targetCal.add(Calendar.DAY_OF_YEAR, 1)
+            }
+            return ((targetCal.timeInMillis - nowCal.timeInMillis) / 1000L).coerceAtLeast(0L)
         }
 
         fun parseHourMinute(raw: String, fallbackHour: Int, fallbackMinute: Int): Pair<Int, Int> {
