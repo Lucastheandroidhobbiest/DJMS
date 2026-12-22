@@ -65,6 +65,13 @@ private class FakeVoiceSpeaker : DjVoiceSpeaker {
         speak("Pre-party welcome for $partyTitle", language, isManualTrigger)
     }
 
+    override suspend fun announceGrandPartyOpening(
+        language: GuestLanguage,
+        isManualTrigger: Boolean
+    ) {
+        speak("Grand party opening", language, isManualTrigger)
+    }
+
     override suspend fun announceCommands(hostPhoneNumber: String, language: GuestLanguage, isManualTrigger: Boolean) {
         speak("Commands for $hostPhoneNumber", language, isManualTrigger)
     }

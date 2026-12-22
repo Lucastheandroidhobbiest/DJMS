@@ -1015,6 +1015,14 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun launchMainPartyPhase(session: PartySession, settings: HostSettings) {
+        // 0. Announce Over-the-top Grand Party Opening!
+        duckingManager.acquireDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
+        try {
+            ttsManager.announceGrandPartyOpening(_appLanguage.value)
+        } finally {
+            duckingManager.releaseDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
+        }
+
         // 1. If the host set a Welcoming Soundtrack, drop straight into it!
         val hasWelcome = settings.welcomeTrackQuery.isNotBlank()
         if (hasWelcome) {
@@ -1126,6 +1134,25 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         rawText: String,
         sendRealSms: Boolean
     ) {
+        if (rawText.startsWith("GÆST_TJEKIND:")) {
+            val namePayload = rawText.substringAfter("GÆST_TJEKIND:").trim().ifBlank { guestName }
+            val currentGuests = _hostSettings.value.confirmedGuests
+            val uniqueName = com.example.dj_ms.sms.GuestNameHelper.generateFunNickname(namePayload, currentGuests)
+            if (uniqueName !in currentGuests) {
+                val updatedGuests = currentGuests + uniqueName
+                val newSettings = _hostSettings.value.copy(confirmedGuests = updatedGuests)
+                _hostSettings.value = newSettings
+                viewModelScope.launch { prefsRepo.saveHostSettings(newSettings) }
+            }
+            _statusBanner.value = if (_appLanguage.value == GuestLanguage.DANISH) {
+                "Velkommen til festen, $uniqueName! 🎉"
+            } else {
+                "Welcome to the party, $uniqueName! 🎉"
+            }
+            syncSessionMetadata()
+            return
+        }
+
         if (rawText.startsWith("BAR_TAKE_ITEM:")) {
             val payload = rawText.substringAfter("BAR_TAKE_ITEM:").trim()
             val parts = payload.split(":")

@@ -44,6 +44,10 @@ interface DjVoiceSpeaker {
         language: GuestLanguage = GuestLanguage.DANISH,
         isManualTrigger: Boolean = false
     )
+    suspend fun announceGrandPartyOpening(
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isManualTrigger: Boolean = false
+    )
     suspend fun announceCommands(
         hostPhoneNumber: String,
         language: GuestLanguage = GuestLanguage.DANISH,
@@ -327,6 +331,18 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
             "Velkommen til $cleanTitle. Hvis du ikke har mit nummer, kan du stadig nå at angive dit navn, ønske til en sang med eller uden kunstnernavn på tabletten her, før den store fest - og ellers finder du en ledig plads og forplanter dig på. Hvis du kommer i bil, så husk at registrere din bil på iPad'en ved indgangen — så kan du holde på parkeringspladsen i 24 timer og bare slappe af! Du kan også tilføje drikkevarer til deling med hele fællesskabet, hvis du vil og har det med, før du sætter dig. Jeg takker fordi du kommer! Du kan altid se det praktiske i løbet af festen, indslag som ønsket af andre, når jeg åbner for festligheden."
         } else {
             "Welcome to $cleanTitle. If you don't have my number, you can still enter your name and song request with or without artist name on the tablet here before the big party - and otherwise find an open seat and make yourself comfortable. If you arrived by car, please remember to register your vehicle on the iPad at the entrance so you can park for 24 hours and just relax! You can also add drinks to share with the whole community if you want and brought any before sitting down. Thank you for coming! You can always see practical details during the party, entries requested by others, when the host opens the festivities."
+        }
+        speak(text, language, isManualTrigger)
+    }
+
+    override suspend fun announceGrandPartyOpening(
+        language: GuestLanguage,
+        isManualTrigger: Boolean
+    ) {
+        val text = if (language == GuestLanguage.DANISH) {
+            "Mine damer og herrer, piger og drenge! Velkommen til aftenens helt store fest! Skru op for musikken, og lad os få festen i gang!"
+        } else {
+            "Ladies and gentlemen, boys and girls! Welcome to the grand party of the evening! Turn up the music and let's get this party started!"
         }
         speak(text, language, isManualTrigger)
     }

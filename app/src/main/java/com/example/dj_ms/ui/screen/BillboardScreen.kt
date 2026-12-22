@@ -244,7 +244,8 @@ fun BillboardScreen(
             appLanguage = appLanguage,
             s = s,
             onOpenSetupGuide = onOpenSetupGuide,
-            onExitBillboard = onExitBillboard
+            onExitBillboard = onExitBillboard,
+            onSubmitGuestWish = onSubmitGuestWish
         )
         return
     }
@@ -3612,7 +3613,8 @@ private fun SlidePracticalDetailsAndGdprNotice(
     appLanguage: GuestLanguage,
     s: DjStrings,
     onOpenSetupGuide: () -> Unit,
-    onExitBillboard: () -> Unit
+    onExitBillboard: () -> Unit,
+    onSubmitGuestWish: ((senderKey: String, guestName: String, text: String) -> Unit)? = null
 ) {
     val isDanish = appLanguage == GuestLanguage.DANISH
     val resolvedPhone = hostSettings.hostPhoneNumber.ifBlank { if (isDanish) "Værtens nummer" else "Host's number" }
@@ -3844,7 +3846,31 @@ private fun SlidePracticalDetailsAndGdprNotice(
                     )
                 }
 
-                // High-visibility tablet connection buttons!
+                var showCheckInDialog by remember { mutableStateOf(false) }
+
+                // High-visibility tablet check-in & connection buttons!
+                Button(
+                    onClick = { showCheckInDialog = true },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C4DFF)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Badge,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isDanish) "🏷️ Gæst Tjek-ind & Sjovt Kaldenavn" else "🏷️ Guest Check-in & Creative Nickname",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = Color.White
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -3889,6 +3915,70 @@ private fun SlidePracticalDetailsAndGdprNotice(
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                         )
                     }
+                }
+
+                if (showCheckInDialog) {
+                    var checkInName by remember { mutableStateOf("") }
+                    var checkInWish by remember { mutableStateOf("") }
+
+                    AlertDialog(
+                        onDismissRequest = { showCheckInDialog = false },
+                        title = {
+                            Text(
+                                text = if (isDanish) "🏷️ Gæst Tjek-ind & Kaldenavn" else "🏷️ Guest Check-in & Nickname",
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    text = if (isDanish)
+                                        "Skriv dit navn eller opfind et sjovt kaldenavn til festen (f.eks. Onkel Rocker, Disco-Dronningen eller dit eget navn). Ingen filtre stopper dig!"
+                                    else
+                                        "Enter your name or invent a fun fantasy nickname for the party (e.g. Uncle Rocker, Disco Queen, or your real name). Zero restrictions!",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                OutlinedTextField(
+                                    value = checkInName,
+                                    onValueChange = { checkInName = it },
+                                    label = { Text(if (isDanish) "Dit Navn / Kaldenavn" else "Your Name / Nickname") },
+                                    placeholder = { Text(if (isDanish) "f.eks. Onkel Rocker" else "e.g. Uncle Rocker") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = checkInWish,
+                                    onValueChange = { checkInWish = it },
+                                    label = { Text(if (isDanish) "Tidligt Sangønske (valgfrit)" else "Early Song Wish (optional)") },
+                                    placeholder = { Text(if (isDanish) "f.eks. Papirsklip" else "e.g. Uptown Funk") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    val name = checkInName.trim().ifBlank { if (isDanish) "Festgæst" else "Party Guest" }
+                                    val key = "kiosk:checkin:${name.lowercase(Locale.ROOT)}"
+                                    onSubmitGuestWish?.invoke(key, name, "GÆST_TJEKIND:$name")
+                                    if (checkInWish.isNotBlank()) {
+                                        val cmd = if (isDanish) "SPIL ${checkInWish.trim()}" else "PLAY ${checkInWish.trim()}"
+                                        onSubmitGuestWish?.invoke(key, name, cmd)
+                                    }
+                                    showCheckInDialog = false
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954))
+                            ) {
+                                Text(if (isDanish) "Tjek Ind & Start Fest!" else "Check In & Join Party!")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showCheckInDialog = false }) {
+                                Text(if (isDanish) "Annuller" else "Cancel")
+                            }
+                        }
+                    )
                 }
             }
         }

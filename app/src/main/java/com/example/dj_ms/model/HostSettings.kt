@@ -39,7 +39,7 @@ data class HostSettings(
     val tonightMenu: String = "",
     val scheduledSpeeches: String = "",
     val hostIntroduction: String = "",
-    val barName: String = "DJ-MS Bar & Kiosk",
+    val barName: String = "I Trust You Bar 🍺",
     val barItems: List<BarItem> = listOf(
         BarItem(name = "Soda / Soft Drinks"),
         BarItem(name = "Draft Beer / Bottled Beer"),

@@ -98,7 +98,7 @@ fun DinnerMenuAndFridgeBarDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isDanish) "Middag & Køleskabs-Bar" else "Dinner Menu & Fridge Bar",
+                        text = if (isDanish) "Jeg Stoler På Dig Bar 🍺 & Menu" else "I Trust You Bar 🍺 & Menu",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black)
                     )
                 }
