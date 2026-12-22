@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.HostSettings
 import com.example.dj_ms.sync.BillboardHostServerState
@@ -147,12 +148,15 @@ fun PracticalPrePartyNotesScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Phonelink,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (isDanish) "1. Enheds-Sammenkobling & Lyd" else "1. Device Pairing & Audio",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                text = if (isDanish) "1. Enheds-Sammenkobling" else "1. Device Pairing",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -161,23 +165,25 @@ fun PracticalPrePartyNotesScreen(
                             color = if (billboardHostState.isHosting) Color(0xFF1DB954).copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     imageVector = if (billboardHostState.isHosting) Icons.Rounded.CheckCircle else Icons.Rounded.WifiTetheringError,
                                     contentDescription = null,
                                     tint = if (billboardHostState.isHosting) Color(0xFF13823D) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = if (billboardHostState.isHosting)
                                         if (isDanish) "Forbundet (${billboardHostState.connectedClients})" else "Linked (${billboardHostState.connectedClients})"
                                     else
                                         if (isDanish) "Ikke forbundet" else "Not Linked",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (billboardHostState.isHosting) Color(0xFF13823D) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (billboardHostState.isHosting) Color(0xFF13823D) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
