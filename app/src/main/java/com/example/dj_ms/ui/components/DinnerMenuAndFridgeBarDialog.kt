@@ -362,31 +362,52 @@ fun DinnerMenuAndFridgeBarDialog(
                                                     )
                                                 }
                                             }
-                                            val (itemNameClean, contributorText) = remember(barItem.name) {
-                                                if (barItem.name.contains("(fra ", ignoreCase = true) || barItem.name.contains("(from ", ignoreCase = true)) {
-                                                    val mainName = barItem.name.substringBefore("(").trim()
-                                                    val contrib = barItem.name.substringAfter("(").substringBefore(")").trim()
-                                                    mainName to contrib
-                                                } else {
-                                                    barItem.name to null
+                                            val info = remember(barItem.name) {
+                                                var raw = barItem.name.trim()
+                                                var contrib: String? = null
+                                                if (raw.contains("(fra ", ignoreCase = true) || raw.contains("(from ", ignoreCase = true)) {
+                                                    contrib = raw.substringAfter("(").substringBefore(")").trim()
+                                                    raw = raw.substringBefore("(").trim()
                                                 }
+                                                val keywords = listOf("alkoholfri", "alcoholfree", "alcohol-free", "0.0%", "0.0", "0%", "light", "zero", "diet", "max", "sukkerfri", "sugarfree")
+                                                var variant: String? = null
+                                                var brand = raw
+                                                for (kw in keywords) {
+                                                    val idx = raw.indexOf(kw, ignoreCase = true)
+                                                    if (idx > 0) {
+                                                        brand = raw.substring(0, idx).trim().trimEnd('-', '/', ',', ':')
+                                                        variant = raw.substring(idx).trim()
+                                                        break
+                                                    }
+                                                }
+                                                Triple(brand.ifBlank { raw }, variant, contrib)
                                             }
+                                            val (brandName, variantName, contributorNote) = info
 
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
-                                                    text = itemNameClean,
-                                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                                    text = brandName,
+                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                                     color = MaterialTheme.colorScheme.onSurface,
                                                     maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    softWrap = false
                                                 )
-                                                if (contributorText != null) {
+                                                if (variantName != null) {
                                                     Text(
-                                                        text = "🎁 $contributorText",
+                                                        text = "⚡ $variantName",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                        color = MaterialTheme.colorScheme.secondary,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
+                                                }
+                                                if (contributorNote != null) {
+                                                    Text(
+                                                        text = "🎁 $contributorNote",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.primary,
                                                         maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
+                                                        softWrap = false
                                                     )
                                                 }
                                                 if (barItem.stockCount != null) {
