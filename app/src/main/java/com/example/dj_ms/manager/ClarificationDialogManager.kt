@@ -268,8 +268,62 @@ class ClarificationDialogManager(
         val lang = resolveLanguage(senderPhone, command)
         val resolvedCommand = command.copy(language = lang)
 
-        if (senderPhone.startsWith("kiosk:")) {
-            val query = if (resolvedCommand.type == GuestCommandType.SONG_REQUEST) resolvedCommand.payload else rawText.trim()
+        // 1. Allow DONE_SPEAKING at any moment for the active speaker (Kiosk or SMS!)
+        if (resolvedCommand.type == GuestCommandType.DONE_SPEAKING) {
+            handleDoneSpeaking(messageId, senderPhone, guestName, rawText, resolvedCommand, lang, onSendSmsReply)
+            return
+        }
+
+        // 2. Allow SPEAK / mic request at any moment (Kiosk or SMS!)
+        if (resolvedCommand.type == GuestCommandType.SPEAK) {
+            handleStartSpeaking(
+                messageId = messageId,
+                senderPhone = senderPhone,
+                guestName = guestName,
+                rawText = rawText,
+                command = resolvedCommand,
+                lang = lang,
+                onSendSmsReply = onSendSmsReply,
+                partyEndsInMinutes = partyEndsInMinutes,
+                isPartyWrappingUp = isPartyWrappingUp
+            )
+            return
+        }
+
+        // 3. Allow SHOUTOUT at any moment (Kiosk or SMS!)
+        if (resolvedCommand.type == GuestCommandType.SHOUTOUT) {
+            handleShoutout(
+                messageId, senderPhone, guestName, rawText, resolvedCommand, resolvedCommand.payload, lang, onSendSmsReply
+            )
+            return
+        }
+
+        // 4. Allow HELP at any time
+        if (resolvedCommand.type == GuestCommandType.HELP) {
+            pendingStates.remove(senderPhone)
+            val reply = if (lang == GuestLanguage.DANISH) {
+                "DJ-MS Kommandoer:\n" +
+                    "• SPIL <sang> — sæt en sang i kø på Spotify\n" +
+                    "• TAL — dæmp musikken mens du siger et par ord\n" +
+                    "• FÆRDIG — skru op for musikken igen\n" +
+                    "• HILSEN <besked> — DJ-MS læser den højt live\n" +
+                    "• KØ — se hvad der spiller & kommer næste gang"
+            } else {
+                "DJ-MS Commands:\n" +
+                    "• PLAY <song> — queue a track on Spotify\n" +
+                    "• SPEAK — fade the music while you talk\n" +
+                    "• DONE — bring the music back up\n" +
+                    "• SHOUTOUT <msg> — DJ-MS reads it aloud\n" +
+                    "• QUEUE — see what's playing & up next"
+            }
+            onSendSmsReply(senderPhone, reply)
+            addMessageLog(messageId, senderPhone, guestName, rawText, resolvedCommand, RequestStatus.COMPLETED, reply)
+            return
+        }
+
+        // 5. Handle Kiosk direct song requests
+        if (senderPhone.startsWith("kiosk:") && resolvedCommand.type == GuestCommandType.SONG_REQUEST) {
+            val query = resolvedCommand.payload.ifBlank { rawText.trim() }
             val searchResult = spotifyQueueManager.searchTrack(query)
             val track = when (searchResult) {
                 is TrackSearchResult.ExactMatch -> searchResult.track
@@ -322,63 +376,23 @@ class ClarificationDialogManager(
             return
         }
 
-        // Allow DONE_SPEAKING at any moment for the active speaker
-        if (resolvedCommand.type == GuestCommandType.DONE_SPEAKING) {
-            handleDoneSpeaking(messageId, senderPhone, guestName, rawText, resolvedCommand, lang, onSendSmsReply)
-            return
-        }
-
-        // Allow HELP at any time without breaking state
-        if (resolvedCommand.type == GuestCommandType.HELP) {
-            pendingStates.remove(senderPhone)
-            val reply = if (lang == GuestLanguage.DANISH) {
-                "DJ-MS Kommandoer:\n" +
-                    "• SPIL <sang> — sæt en sang i kø på Spotify\n" +
-                    "• TAL — dæmp musikken mens du siger et par ord\n" +
-                    "• FÆRDIG — skru op for musikken igen\n" +
-                    "• HILSEN <besked> — DJ-MS læser den højt live\n" +
-                    "• KØ — se hvad der spiller & kommer næste gang"
-            } else {
-                "DJ-MS Commands:\n" +
-                    "• PLAY <song> — queue a track on Spotify\n" +
-                    "• SPEAK — fade the music while you talk\n" +
-                    "• DONE — bring the music back up\n" +
-                    "• SHOUTOUT <msg> — DJ-MS reads it aloud\n" +
-                    "• QUEUE — see what's playing & up next"
-            }
-            onSendSmsReply(senderPhone, reply)
-            addMessageLog(messageId, senderPhone, guestName, rawText, resolvedCommand, RequestStatus.COMPLETED, reply)
-            return
-        }
-
-        // Direct commands (SPEAK, DONE_SPEAKING, HELP, SHOUTOUT) immediately cancel any pending song clarification!
-        if (resolvedCommand.type in setOf(
-                GuestCommandType.SPEAK,
-                GuestCommandType.DONE_SPEAKING,
-                GuestCommandType.HELP,
-                GuestCommandType.SHOUTOUT
+        // Check if this guest is currently mid-clarification for song requests
+        val currentState = pendingStates[senderPhone]
+        if (currentState != null) {
+            handleClarificationStep(
+                state = currentState,
+                messageId = messageId,
+                senderPhone = senderPhone,
+                guestName = guestName,
+                rawText = rawText,
+                command = resolvedCommand,
+                lang = lang,
+                onSendSmsReply = onSendSmsReply,
+                isPrePartyOrDinner = isPrePartyOrDinner,
+                partyEndsInMinutes = partyEndsInMinutes,
+                isPartyWrappingUp = isPartyWrappingUp
             )
-        ) {
-            pendingStates.remove(senderPhone)
-        } else {
-            // Check if this guest is currently mid-clarification
-            val currentState = pendingStates[senderPhone]
-            if (currentState != null) {
-                handleClarificationStep(
-                    state = currentState,
-                    messageId = messageId,
-                    senderPhone = senderPhone,
-                    guestName = guestName,
-                    rawText = rawText,
-                    command = resolvedCommand,
-                    lang = lang,
-                    onSendSmsReply = onSendSmsReply,
-                    isPrePartyOrDinner = isPrePartyOrDinner,
-                    partyEndsInMinutes = partyEndsInMinutes,
-                    isPartyWrappingUp = isPartyWrappingUp
-                )
-                return
-            }
+            return
         }
 
         when (resolvedCommand.type) {
@@ -395,26 +409,6 @@ class ClarificationDialogManager(
                     isPrePartyOrDinner = isPrePartyOrDinner,
                     partyEndsInMinutes = partyEndsInMinutes,
                     isPartyWrappingUp = isPartyWrappingUp
-                )
-            }
-
-            GuestCommandType.SPEAK -> {
-                handleStartSpeaking(
-                    messageId = messageId,
-                    senderPhone = senderPhone,
-                    guestName = guestName,
-                    rawText = rawText,
-                    command = resolvedCommand,
-                    lang = lang,
-                    onSendSmsReply = onSendSmsReply,
-                    partyEndsInMinutes = partyEndsInMinutes,
-                    isPartyWrappingUp = isPartyWrappingUp
-                )
-            }
-
-            GuestCommandType.SHOUTOUT -> {
-                handleShoutout(
-                    messageId, senderPhone, guestName, rawText, resolvedCommand, resolvedCommand.payload, lang, onSendSmsReply
                 )
             }
 
@@ -494,7 +488,7 @@ class ClarificationDialogManager(
                 }
             }
 
-            GuestCommandType.HELP, GuestCommandType.DONE_SPEAKING, GuestCommandType.PERSONAL_MESSAGE -> {
+            GuestCommandType.HELP, GuestCommandType.DONE_SPEAKING, GuestCommandType.SPEAK, GuestCommandType.SHOUTOUT, GuestCommandType.PERSONAL_MESSAGE -> {
                 // Handled above
             }
         }
