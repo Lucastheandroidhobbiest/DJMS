@@ -4,42 +4,73 @@ This document outlines the core vision, feature milestones, architectural goals,
 
 ---
 
-## 1. Vision Statement & Core Goals
+## 1. Complete Core Product Vision & Event Lifecycle
 
-**DJ-MS** is designed to transform live event DJing, party hosting, and wedding celebrations by combining a master controller phone with an interactive billboard display tablet.
+**DJ-MS** is designed to transform live event DJing, party hosting, and celebrations by combining a **Phone Master Controller** with an interactive **Tablet Billboard Display**.
 
-### Core Product Vision
-* **Step 1: Phone Master Controller:**
-  * The phone is the master controller for the "billboard".
-  * It holds all key functions that update the tablet in real-time in response to toggles and button clicks from the phone.
-  * The entire party experience, playback, speech ducking, guest permissions, and schedules are prepared and controlled here.
-* **Step 2: Tablet Billboard Display:**
-  * Displays the latest Top 3 requests that will play after the current song.
-  * Displays a culinary menu for the guests if food/catering is provided throughout the day.
-  * Displays the schedule for speeches by the host or guests upon a request to DJ-MS, tracking the scheduled party timeline to ensure all requests can be fulfilled—unless the party is wrapping up soon, in which case guests are informed on text or through the speakers.
-* **Step 3: Device Setup Wizard:**
-  * Provides a clear, step-by-step setup wizard walking hosts through Bluetooth, Wi-Fi/Hotspot, AUX, and device pairing.
-  * As the host prepares connections, a large checkmark appears with *"Connection established — click next to proceed"*.
-  * Presents instructions step-by-step (one at a time) rather than a long, overwhelming checklist to keep setup easy and effortless.
-* **Conversational SMS Requests:** Guests can request songs, ask to speak on the mic, or send shoutouts via standard SMS in English or Danish without needing an app download.
+```
+                       ┌────────────────────────────────────────┐
+                       │       DJ-MS EVENT LIFECYCLE            │
+                       └──────────────────┬─────────────────────┘
+                                          │
+    ┌─────────────────────────────────────┴─────────────────────────────────────┐
+    ▼                                                                           ▼
+┌─────────────────────────────────────────┐   ┌─────────────────────────────────────────┐
+│         PHONE (MASTER CONTROLLER)       │   │        TABLET (BILLBOARD DISPLAY)       │
+├─────────────────────────────────────────┤   ├─────────────────────────────────────────┤
+│ 📱 1. Setup Wizard (Phone / Tablet)     │   │ 🌙 1. Arrival Standby (Dark & Relaxed) │
+│ 📡 2. Wi-Fi Local Connection Status     │   │    • Welcome message, parking & toilets │
+│ 📺 3. Pair & Cast Prepared Content Toggle│   │    • Interactive check-in button        │
+│ 📋 4. Pre-Party Written Event Notes     │   │ 🏷️ 2. Creative Guest Check-in & Naming   │
+│ 💬 5. Friendly Guest Data Notice        │   │    • Freedom of weird/fantasy nicknames │
+│ 🎵 6. Guest Name List & Pre-Party Wishes│   │ 🍽️ 3. Dinner Menu Unlock (During Dinner) │
+│ 🍽️ 7. Dinner Service Countdown          │   │ 🎆 4. Grand Party Opening Announcement  │
+│ 🎆 8. Over-The-Top Opening Announcement │   │ 🍺 5. "I Trust You Bar" Hub Unlocked    │
+│ 🚀 9. Live Party Deck & Queue Engine    │   │ 📺 6. Vibrant Billboard Slideshow Deck  │
+└─────────────────────────────────────────┘   └─────────────────────────────────────────┘
+```
 
 ---
-## our goals
+
+### Step-by-Step Experience Breakdown
+
+#### Phone (Master Controller)
+- **Setup Wizard:** Select device role—Phone (Master Controller) or Tablet (Billboard Display).
+- **Wi-Fi Connectivity Status:** Displays visual connection status between phone and tablet over local Wi-Fi / Hotspot.
+- **Cast / Broadcast Toggle:** Master toggle to pair and cast prepared content from phone to tablet (Phone IP/name appears on tablet and is selected).
+- **Pre-Party Event Overview:** Written pre-party notes (venue guidance, parking, toilet rules) display on the phone controller.
+- **Friendly Guest Data Notice:** Friendly guest note informing that names and numbers are logged for the duration of the party.
+- **Guest Registration & Pre-Party Music Suggestions:** Host adds guests, and incoming guests submit early song wishes for the grand party later.
+- **Dinner Service Countdown & Grand Party Opening:**
+  - Timer counts down to dinner service start.
+  - Dinner menu & beverage options unlock first while party timer stays visible at top of screen.
+  - As party timer reaches `00:00`, an **over-the-top "Ladies and Gentlemen" Grand Opening announcement** plays before transitioning to the vibrant billboard slideshow!
+
+#### Tablet (Billboard Display)
+- **Arrival Standby Screen (Dark & Relaxed):** Upon hugs, handshakes, and greetings, tablet display is dark and relaxed with a welcoming host message detailing parking rules, toilet locations, and a prominent interactive button.
+- **Guest Self-Registration & Creative Nicknames:** Tapping the button opens guest check-in history and name/number registration fields.
+  - *Freedom of Names:* If guests share similar names, DJ-MS suggests fun unique nicknames, or guests can enter creative/absurd/fantasy nicknames with zero filters holding them back!
+- **Dinner Menu Unlock:** Once guests check in, the culinary dinner menu displays during dinner hour.
+- **Grand Party Start & "I Trust You Bar" Hub:**
+  - When dinner finishes or party timer reaches `00:00`, the grand party starts with an over-the-top Grand Opening announcement.
+  - Unlocks the **"I Trust You Bar"** tab where guests register drinks taken in their name. *(Not for tracking/spying, but serving as a fun evening recap so the host knows what beverages were popular for next time!).*
+- **Dynamic Song Queue & Party Wrap-Up:**
+  - Song requests submitted during arrival/dinner play in the exact order received.
+  - Queue plays throughout the party until wrap-up time!
+
+---
+
+## 2. Our Goals & Status
 
   * 2026/12/22
-  * Morning: not scheduled, but I'm giving a "sound", when I'm ready 
-  * assessment for bugs & UI-tweaking, as soon as I'm by the keys to instruct
-  * There are still minor things to be addressed, such as removing the GDPR notice - and keep the friendly note that names and additional data is logged for the entirety of the party 
-  * I wish to have a guide within the project, detailing, how I add new tabs, link them to buttons, that triggers an animation, or switch between sections of the app
-  * lunchbreak between 12:00 or 13:00
-  * afternoon: not scheduled
-  * app-testing and further tuning
-  * evening: not scheduled
-  * Development wrapup, before bedtime, at least after 23:00
-  
+  * Morning: assessment for bugs & UI-tweaking
+  * There are still minor things to be addressed, such as removing the formal GDPR notice - and keeping the friendly guest note that names and additional data are logged for the duration of the party
+  * In-project developer navigation & animation guide ([`GUIDE_NAVIGATION_ANIMATIONS.md`](file:///C:/Users/lucas/AndroidStudioProjects/DJMS/GUIDE_NAVIGATION_ANIMATIONS.md))
+  * Afternoon: development wrapup & ecosystem skills update
+
 ---
 
-## 2. Phased Development Roadmap
+## 3. Phased Development Roadmap
 
 ### Phase 1: Core System & Conversational Engine (Completed)
 - [x] **Dual-Device Master & Billboard Architecture:** Real-time local Wi-Fi / Hotspot WebSocket synchronization between Phone (`BillboardHostServer`) and Billboard Tablet (`BillboardClientManager`).
@@ -64,7 +95,7 @@ This document outlines the core vision, feature milestones, architectural goals,
 - [x] **Custom App Launcher Icon:** High-quality vector vinyl turntable logo applied to Android launcher so both Phone and Tablet displays present a distinct DJ-MS launcher icon.
 
 
-### Phase 3: Long-Term Innovations (Future Expansion)
+### Phase 3: Long-Term Innovations & Custom Games (Future Expansion)
 - [ ] **Media3 Chromecast Bigscreen Integration:** Cast the living room billboard & spectator scoreboard directly to any Wi-Fi TV/Chromecast so guests can cheer on active players.
 - [ ] **Timed Local Party Arcade (2-3 min rounds):** Fast-paced 2 to 4 player party rounds with local Wi-Fi / Bluetooth phone & Galaxy Watch 8 controllers and automatic player rotation.
 - [ ] **Original Custom DJ-MS Mascot Character Cast (Zero Copyright Issues):**
@@ -78,7 +109,7 @@ This document outlines the core vision, feature milestones, architectural goals,
 
 ---
 
-## 3. Architectural Invariants
+## 4. Architectural Invariants
 
 When developing future features for DJ-MS, maintain these strict engineering standards:
 * **Offline-First Networking:** Host server and billboard client communication must operate seamlessly on local Wi-Fi / Hotspot without relying on external cloud servers.
@@ -86,14 +117,3 @@ When developing future features for DJ-MS, maintain these strict engineering sta
 * **Non-Blocking Main Thread:** Heavy I/O, network requests, and database persistence must execute on appropriate Coroutine Dispatchers (`Dispatchers.IO`).
 * **Defensive SMS Input Processing:** All incoming SMS strings must be normalized and sanitized safely without throwing unhandled parsing exceptions.
 * **Audio Ducking Safety:** Always release audio focus ducking locks in `finally` blocks to guarantee music volume is restored properly.
-
----
-
-## 4. Verification Checklist
-
-Before merging new features or refactoring codebase logic:
-- [ ] Run the complete unit test suite: `./gradlew app:testDebugUnitTest`.
-- [ ] Verify SMS command parsing for `SONG_REQUEST`, `SHOUTOUT`, `SPEAK`, `QUEUE_STATUS`, and `PERSONAL_MESSAGE`.
-- [ ] Verify pre-party early request queuing and host override SMS notifications.
-- [ ] Test WebSocket synchronization between phone server and billboard client.
-- [ ] Confirm TTS speech announcements and audio ducking volume fading.
