@@ -1,5 +1,20 @@
 package com.example.dj_ms.ui.screen
 
+/**
+ * =============================================================================
+ * 🏢 FILE ARCHITECTURE & PURPOSE: HomeScreen.kt
+ * =============================================================================
+ * Role: Phone Master Controller Home Screen & Event Steering Hub
+ * 
+ * 🏬 APARTMENT COMPLEX VISUAL BREAKDOWN:
+ * ├── 👑 PENTHOUSE (Top Bar): Event title, Live SMS toggle, Status Banner, Flag picker
+ * ├── 🔊 3rd FLOOR (Now Playing Deck): Song title, Album art, Play/Pause, Volume ducking
+ * ├── 🗓️ 2nd FLOOR (Event Schedule & Bar Hub): Dinner Countdown & Fridge Beverage Hub
+ * ├── ⚡ 1st FLOOR (Direct Shortcuts Grid): Pre-Party Planner, DJ Deck, Guest List, Billboard Sync
+ * └── ⚓ BASEMENT (Dialog Containers): Guest wish walk-up dialogs & speaker output dialogs
+ * =============================================================================
+ */
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*

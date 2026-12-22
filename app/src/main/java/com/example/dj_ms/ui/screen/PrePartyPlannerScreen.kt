@@ -1,5 +1,20 @@
 package com.example.dj_ms.ui.screen
 
+/**
+ * =============================================================================
+ * 🏢 FILE ARCHITECTURE & PURPOSE: PrePartyPlannerScreen.kt
+ * =============================================================================
+ * Role: Pre-Party Master Planner Hub
+ * 
+ * 🏬 APARTMENT COMPLEX VISUAL BREAKDOWN:
+ * ├── 👑 PENTHOUSE (Top Bar): Planner title, Save & Ready button, Back navigation
+ * ├── 🗓️ 3rd FLOOR (Schedule & Playlists): Event start/end, Dinner playlist, Outro track
+ * ├── 🍽️ 2nd FLOOR (Menu & Speeches): Culinary menu, Scheduled speeches, Toilet guidance
+ * ├── 🎨 1st FLOOR (Billboard Theme): Visual preset selector & Host recorded voice prompts
+ * └── ⚓ BASEMENT (Data Binding): Save settings callbacks & StateFlow updates
+ * =============================================================================
+ */
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

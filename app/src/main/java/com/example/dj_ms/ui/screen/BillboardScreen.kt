@@ -1,5 +1,19 @@
 package com.example.dj_ms.ui.screen
 
+/**
+ * =============================================================================
+ * 🏢 FILE ARCHITECTURE & PURPOSE: BillboardScreen.kt
+ * =============================================================================
+ * Role: Tablet Billboard Slideshow & Practical Standby Display
+ * 
+ * 🏬 APARTMENT COMPLEX VISUAL BREAKDOWN:
+ * ├── 👑 PENTHOUSE (Header Bar): Title, Event phase pill, Live clock, Connect button
+ * ├── 📺 3rd FLOOR (Slideshow Decks): Now Playing, Top 3 Up Next, Menu, Speeches, Bar
+ * ├── 🔒 2nd FLOOR (Practical Standby): Venue rules, Toilet guidance, Host SMS number, Friendly Guest Info
+ * └── ⚓ BASEMENT (Display Guard): Full brightness lock, Sensor landscape lock, WebSocket snapshot binding
+ * =============================================================================
+ */
+
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.view.WindowManager

@@ -1,5 +1,19 @@
 package com.example.dj_ms.ui.screen
 
+/**
+ * =============================================================================
+ * 🏢 FILE ARCHITECTURE & PURPOSE: BarOrdersLogScreen.kt
+ * =============================================================================
+ * Role: Drink Orders Log, Beverage Collection Tracker & Event Log Screen
+ * 
+ * 🏬 APARTMENT COMPLEX VISUAL BREAKDOWN:
+ * ├── 👑 PENTHOUSE (Top Bar): Header title, Back arrow navigation
+ * ├── 📊 3rd FLOOR (Summary Cards): Total orders count, Beverage contributions
+ * ├── 🍺 2nd FLOOR (Live Orders Deck): Order items list, Timestamp, Paid/Unpaid status toggles
+ * └── ⚓ BASEMENT (Action Actions): Toggle paid status callback & data binding
+ * =============================================================================
+ */
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
