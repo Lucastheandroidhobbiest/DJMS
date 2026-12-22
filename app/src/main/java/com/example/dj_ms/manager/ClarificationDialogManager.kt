@@ -351,23 +351,34 @@ class ClarificationDialogManager(
             return
         }
 
-        // Check if this guest is currently mid-clarification
-        val currentState = pendingStates[senderPhone]
-        if (currentState != null) {
-            handleClarificationStep(
-                state = currentState,
-                messageId = messageId,
-                senderPhone = senderPhone,
-                guestName = guestName,
-                rawText = rawText,
-                command = resolvedCommand,
-                lang = lang,
-                onSendSmsReply = onSendSmsReply,
-                isPrePartyOrDinner = isPrePartyOrDinner,
-                partyEndsInMinutes = partyEndsInMinutes,
-                isPartyWrappingUp = isPartyWrappingUp
+        // Direct commands (SPEAK, DONE_SPEAKING, HELP, SHOUTOUT) immediately cancel any pending song clarification!
+        if (resolvedCommand.type in setOf(
+                GuestCommandType.SPEAK,
+                GuestCommandType.DONE_SPEAKING,
+                GuestCommandType.HELP,
+                GuestCommandType.SHOUTOUT
             )
-            return
+        ) {
+            pendingStates.remove(senderPhone)
+        } else {
+            // Check if this guest is currently mid-clarification
+            val currentState = pendingStates[senderPhone]
+            if (currentState != null) {
+                handleClarificationStep(
+                    state = currentState,
+                    messageId = messageId,
+                    senderPhone = senderPhone,
+                    guestName = guestName,
+                    rawText = rawText,
+                    command = resolvedCommand,
+                    lang = lang,
+                    onSendSmsReply = onSendSmsReply,
+                    isPrePartyOrDinner = isPrePartyOrDinner,
+                    partyEndsInMinutes = partyEndsInMinutes,
+                    isPartyWrappingUp = isPartyWrappingUp
+                )
+                return
+            }
         }
 
         when (resolvedCommand.type) {
