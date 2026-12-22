@@ -4,7 +4,7 @@
 
 # Step 2: debugging & UI visual inspection routine
 - Always take a screenshot (`take_screenshot`) and inspect UI state (`ui_state`) to visually check layout alignment, button rendering, and screen formatting.
-- Walk through the app using human-like device inputs (`adb_shell_input` / tap / scroll) to test features and inspect what happens on screen.
+- Walk through the whole app, using human-like device inputs (`adb_shell_input` / tap / scroll) to test features and inspect what happens on screen.
 - Always check logcat (`read_logcat`) to diagnose stack traces when errors or crashes are reported.
 - Trace the issue, fix the code line or layout constraint, and resolve the problem.
 - Perform at least two background tests (`./gradlew app:testDebugUnitTest` & `app:assembleDebug`) to confirm your code works before deployment to my device.
