@@ -362,17 +362,40 @@ fun DinnerMenuAndFridgeBarDialog(
                                                     )
                                                 }
                                             }
-                                            Column {
+                                            val (itemNameClean, contributorText) = remember(barItem.name) {
+                                                if (barItem.name.contains("(fra ", ignoreCase = true) || barItem.name.contains("(from ", ignoreCase = true)) {
+                                                    val mainName = barItem.name.substringBefore("(").trim()
+                                                    val contrib = barItem.name.substringAfter("(").substringBefore(")").trim()
+                                                    mainName to contrib
+                                                } else {
+                                                    barItem.name to null
+                                                }
+                                            }
+
+                                            Column(modifier = Modifier.weight(1f)) {
                                                 Text(
-                                                    text = barItem.name,
+                                                    text = itemNameClean,
                                                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
+                                                if (contributorText != null) {
+                                                    Text(
+                                                        text = "🎁 $contributorText",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
                                                 if (barItem.stockCount != null) {
                                                     Text(
-                                                        text = if (isDanish) "${barItem.stockCount} stk. tilbage i køleskabet" else "${barItem.stockCount} left in fridge",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = Color(0xFFFFB300)
+                                                        text = if (isDanish) "📦 ${barItem.stockCount} stk. på køl" else "📦 ${barItem.stockCount} in fridge",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                        color = Color(0xFFFFB300),
+                                                        maxLines = 1,
+                                                        softWrap = false
                                                     )
                                                 }
                                             }
