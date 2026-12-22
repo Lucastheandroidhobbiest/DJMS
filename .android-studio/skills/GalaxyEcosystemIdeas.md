@@ -43,6 +43,18 @@ All cross-device communication MUST run **100% locally with zero server costs**:
 ### Idea 3: Ambient Heart-Rate Party Vibe Meter 💓
 - **Concept:** Read heart-rate sensors from Galaxy Watch 8 during dance sessions and display live party energy meters on Galaxy Tab A11!
 
+### Idea 4: Chromecast Bigscreen Hub & Custom DJ-MS Mascot Party Arcade 📺🏁
+- **Concept:** Cast the party hub/game screen live onto a big TV via Chromecast / Smart TV over local Wi-Fi while guests use their phones and Galaxy Watch 8 as wireless controllers.
+- **Features:**
+  - **Bigscreen Spectator Stage:** Guests cheer on active players while watching live scores, timers, and leaderboard animations on the big TV.
+  - **Timed Player Rotation (2-3 min rounds):** Max 2-4 active player slots at a time to keep gameplay fast-paced and ensure everyone gets a turn!
+  - **Original DJ-MS Mascot Cast (Zero Copyright Issues):**
+    - 🎧 **DJ Vinyl Victor** (Turntable Hamster)
+    - 🎷 **Saxophone Sam** (Neon Jazz Cat)
+    - 🥁 **Beatbox Bear** (Bass Bear)
+    - 🔊 **Subwoofer Sally** (Speaker Bunny)
+    - 🎹 **Synth Synthia** (Keytar Fox)
+
 ---
 
 ## 4. Local Family & Friends APK Distribution Gateway 📲

@@ -65,7 +65,15 @@ This document outlines the core vision, feature milestones, architectural goals,
 
 
 ### Phase 3: Long-Term Innovations (Future Expansion)
-- [ ] **AI-Driven Crowd Vibe Matching:** Intelligent recommendation engine, suggesting seamless transitions based on the selected guest, wish genres/favorite song selected more than once.
+- [ ] **Media3 Chromecast Bigscreen Integration:** Cast the living room billboard & spectator scoreboard directly to any Wi-Fi TV/Chromecast so guests can cheer on active players.
+- [ ] **Timed Local Party Arcade (2-3 min rounds):** Fast-paced 2 to 4 player party rounds with local Wi-Fi / Bluetooth phone & Galaxy Watch 8 controllers and automatic player rotation.
+- [ ] **Original Custom DJ-MS Mascot Character Cast (Zero Copyright Issues):**
+  - 🎧 **DJ Vinyl Victor** (Turntable Hamster)
+  - 🎷 **Saxophone Sam** (Neon Jazz Cat)
+  - 🥁 **Beatbox Bear** (Bass Bear)
+  - 🔊 **Subwoofer Sally** (Speaker Bunny)
+  - 🎹 **Synth Synthia** (Keytar Fox)
+- [ ] **AI-Driven Crowd Vibe Matching:** Intelligent recommendation engine suggesting seamless transitions based on selected guest genres and repeat requests.
 
 
 ---
