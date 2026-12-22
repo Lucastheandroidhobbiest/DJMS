@@ -844,6 +844,8 @@ class ClarificationDialogManager(
             )
         )
 
+        val isRepeatWish = requestedTracksHistory.count { it.title.equals(track.title, ignoreCase = true) } > 1
+
         if (isPrePartyOrDinner) {
             val earlyTrack = track.copy(requestedBy = guestName)
             _earlyRequests.update { it + EarlySongRequest(earlyTrack, senderPhone, guestName) }
@@ -854,14 +856,24 @@ class ClarificationDialogManager(
                 } else {
                     "Velkommen til festen, $guestName!"
                 }
-                "$greet Mange tak for dit ønske! '${track.title}' af ${track.artist} er gemt (#$linePos i køen) og afspilles så snart den planlagte fest starter, eller hvis værten afspiller den før! 🎶"
+                val wishNote = if (isRepeatWish) {
+                    "Mange tak for dit genønske! '${track.title}' af ${track.artist} er gemt igen (#$linePos i køen) — din opbakning til sangen er registrerede!"
+                } else {
+                    "Mange tak for dit ønske! '${track.title}' af ${track.artist} er gemt (#$linePos i køen) og afspilles så snart den planlagte fest starter, eller hvis værten afspiller den før!"
+                }
+                "$greet $wishNote 🎶"
             } else {
                 val greet = if (returning) {
                     "Welcome back, $guestName (wish #$wishCount)!"
                 } else {
                     "Welcome to the party, $guestName!"
                 }
-                "$greet Thanks for your wish! '${track.title}' by ${track.artist} is saved (#$linePos in line) and will be played as soon as the scheduled party begins, or if the host immediately overrides! 🎶"
+                val wishNote = if (isRepeatWish) {
+                    "Thanks for your repeat wish! '${track.title}' by ${track.artist} is saved again (#$linePos in line) — your vote for this track is logged!"
+                } else {
+                    "Thanks for your wish! '${track.title}' by ${track.artist} is saved (#$linePos in line) and will be played as soon as the scheduled party begins, or if the host immediately overrides!"
+                }
+                "$greet $wishNote 🎶"
             }
             onSendSmsReply(senderPhone, reply)
             addMessageLog(messageId, senderPhone, guestName, rawText, command, RequestStatus.QUEUED, reply)
@@ -877,14 +889,24 @@ class ClarificationDialogManager(
             } else {
                 "Velkommen til festen, $guestName!"
             }
-            "$greet Modtaget! Lagde '${track.title}' af ${track.artist} i Spotify-køen (#$position i køen)!"
+            val wishText = if (isRepeatWish) {
+                "Modtaget! Dit genønske af '${track.title}' af ${track.artist} er føjet til Spotify-køen igen (#$position i køen) — din opbakning til sangen er registrerede!"
+            } else {
+                "Modtaget! Lagde '${track.title}' af ${track.artist} i Spotify-køen (#$position i køen)!"
+            }
+            "$greet $wishText"
         } else {
             val greet = if (returning) {
                 "Welcome back, $guestName (wish #$wishCount)!"
             } else {
                 "Welcome to the party, $guestName!"
             }
-            "$greet Got it! Added '${track.title}' by ${track.artist} to the Spotify queue (#$position in line)!"
+            val wishText = if (isRepeatWish) {
+                "Received! Your repeat wish for '${track.title}' by ${track.artist} has been added to the Spotify queue again (#$position in line) — your vote for this track is logged!"
+            } else {
+                "Received! Added '${track.title}' by ${track.artist} to the Spotify queue (#$position in line)!"
+            }
+            "$greet $wishText"
         }
         val reply = if (wrapUpNote != null) "$baseReply $wrapUpNote" else baseReply
         onSendSmsReply(senderPhone, reply)
