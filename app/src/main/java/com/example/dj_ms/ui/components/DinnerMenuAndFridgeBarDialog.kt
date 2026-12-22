@@ -331,116 +331,87 @@ fun DinnerMenuAndFridgeBarDialog(
                                     },
                                     shape = RoundedCornerShape(16.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(14.dp),
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Row(
+                                        val info = remember(barItem.name) {
+                                            var raw = barItem.name.trim()
+                                            var contrib: String? = null
+                                            if (raw.contains("(fra ", ignoreCase = true) || raw.contains("(from ", ignoreCase = true)) {
+                                                contrib = raw.substringAfter("(").substringBefore(")").trim()
+                                                raw = raw.substringBefore("(").trim()
+                                            }
+                                            val keywords = listOf("alkoholfri", "alcoholfree", "alcohol-free", "0.0%", "0.0", "0%", "light", "zero", "diet", "max", "sukkerfri", "sugarfree")
+                                            var variant: String? = null
+                                            var brand = raw
+                                            for (kw in keywords) {
+                                                val idx = raw.indexOf(kw, ignoreCase = true)
+                                                if (idx > 0) {
+                                                    brand = raw.substring(0, idx).trim().trimEnd('-', '/', ',', ':')
+                                                    variant = raw.substring(idx).trim()
+                                                    break
+                                                }
+                                            }
+                                            Triple(brand.ifBlank { raw }, variant, contrib)
+                                        }
+                                        val (brandName, variantName, contributorNote) = info
+
+                                        Column(
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .padding(end = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                .padding(end = 10.dp)
                                         ) {
-                                            Surface(
-                                                shape = CircleShape,
-                                                color = Color(0xFF1DB954).copy(alpha = 0.2f),
-                                                modifier = Modifier.size(38.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.LocalDrink,
-                                                        contentDescription = null,
-                                                        tint = Color(0xFF13823D),
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                }
-                                            }
-                                            val info = remember(barItem.name) {
-                                                var raw = barItem.name.trim()
-                                                var contrib: String? = null
-                                                if (raw.contains("(fra ", ignoreCase = true) || raw.contains("(from ", ignoreCase = true)) {
-                                                    contrib = raw.substringAfter("(").substringBefore(")").trim()
-                                                    raw = raw.substringBefore("(").trim()
-                                                }
-                                                val keywords = listOf("alkoholfri", "alcoholfree", "alcohol-free", "0.0%", "0.0", "0%", "light", "zero", "diet", "max", "sukkerfri", "sugarfree")
-                                                var variant: String? = null
-                                                var brand = raw
-                                                for (kw in keywords) {
-                                                    val idx = raw.indexOf(kw, ignoreCase = true)
-                                                    if (idx > 0) {
-                                                        brand = raw.substring(0, idx).trim().trimEnd('-', '/', ',', ':')
-                                                        variant = raw.substring(idx).trim()
-                                                        break
-                                                    }
-                                                }
-                                                Triple(brand.ifBlank { raw }, variant, contrib)
-                                            }
-                                            val (brandName, variantName, contributorNote) = info
-
-                                            Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = brandName,
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            if (variantName != null) {
                                                 Text(
-                                                    text = brandName,
-                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    softWrap = false
+                                                    text = "⚡ $variantName",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = MaterialTheme.colorScheme.secondary
                                                 )
-                                                if (variantName != null) {
-                                                    Text(
-                                                        text = "⚡ $variantName",
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                        color = MaterialTheme.colorScheme.secondary,
-                                                        maxLines = 1,
-                                                        softWrap = false
-                                                    )
-                                                }
-                                                if (contributorNote != null) {
-                                                    Text(
-                                                        text = "🎁 $contributorNote",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.primary,
-                                                        maxLines = 1,
-                                                        softWrap = false
-                                                    )
-                                                }
-                                                if (barItem.stockCount != null) {
-                                                    Text(
-                                                        text = if (isDanish) "📦 ${barItem.stockCount} stk. på køl" else "📦 ${barItem.stockCount} in fridge",
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                                        color = Color(0xFFFFB300),
-                                                        maxLines = 1,
-                                                        softWrap = false
-                                                    )
-                                                }
+                                            }
+                                            if (contributorNote != null) {
+                                                Text(
+                                                    text = "🎁 fra $contributorNote",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            if (barItem.stockCount != null) {
+                                                Text(
+                                                    text = if (isDanish) "📦 ${barItem.stockCount} stk. på køl" else "📦 ${barItem.stockCount} in fridge",
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = Color(0xFFFFB300)
+                                                )
                                             }
                                         }
 
-                                        Button(
-                                            onClick = {
-                                                onRecordFridgeOrder(activeGuestName, activeGuestPhone, barItem)
-                                                lastToastMessage = if (isDanish)
-                                                    "Kvittering: $activeGuestName hentede 1x ${barItem.name} fra køleskabet! 🍺✨"
-                                                else
-                                                    "Receipt: $activeGuestName collected 1x ${barItem.name} from the fridge! 🍺✨"
-                                            },
+                                        Surface(
                                             shape = RoundedCornerShape(12.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                                            color = Color(0xFF1DB954)
                                         ) {
-                                            Icon(Icons.Rounded.LocalDrink, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = if (isDanish) "Hent 🍺" else "Collect 🍺",
-                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                                maxLines = 1
-                                            )
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(Icons.Rounded.LocalDrink, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text(
+                                                    text = if (isDanish) "Hent" else "Get",
+                                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                    color = Color.White
+                                                )
+                                            }
                                         }
                                     }
                                 }
