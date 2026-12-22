@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -464,21 +465,29 @@ fun HostDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.Event,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = s.setupCardTitle,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         AssistChip(
                             onClick = { showStartTimePicker = true },
-                            label = { Text(durationLabel, style = MaterialTheme.typography.labelSmall) }
+                            label = { Text(durationLabel, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) }
                         )
                     }
 
@@ -1301,7 +1310,8 @@ fun HostDashboardScreen(
             // Key Commands Card (Announced Aloud)
             KeyCommandsCard(
                 hostPhoneNumber = phoneNumber,
-                onAnnounceAloud = onAnnounceCommands
+                onAnnounceAloud = onAnnounceCommands,
+                appLanguage = appLanguage
             )
         }
     }
@@ -1385,7 +1395,8 @@ fun HostDashboardScreen(
 @Composable
 private fun KeyCommandsCard(
     hostPhoneNumber: String,
-    onAnnounceAloud: () -> Unit
+    onAnnounceAloud: () -> Unit,
+    appLanguage: GuestLanguage = GuestLanguage.ENGLISH
 ) {
     val commands = listOf(
         "PLAY / SPIL <song>" to "Queues a track on Spotify (EN / DA)",
@@ -1413,26 +1424,39 @@ private fun KeyCommandsCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Terminal,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Key Commands (EN / DA)",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        text = if (appLanguage == GuestLanguage.DANISH) "SMS-Kommandoer" else "Key Commands",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 FilledTonalButton(
                     onClick = onAnnounceAloud,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Rounded.Campaign, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Announce", style = MaterialTheme.typography.labelMedium)
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (appLanguage == GuestLanguage.DANISH) "Oplæs 📢" else "Announce 📢",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
 
