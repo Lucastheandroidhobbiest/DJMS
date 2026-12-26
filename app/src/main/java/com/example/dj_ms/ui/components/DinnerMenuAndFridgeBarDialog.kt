@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dj_ms.model.BarItem
 import com.example.dj_ms.model.BarOrderLog
+import com.example.dj_ms.model.BeverageIntelligenceSnapshot
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.GuestProfile
 import com.example.dj_ms.model.HostSettings
@@ -43,6 +44,10 @@ fun DinnerMenuAndFridgeBarDialog(
     onDismiss: () -> Unit,
     onRecordFridgeOrder: (guestName: String, guestPhone: String, item: BarItem) -> Unit,
     onAddFridgeContribution: (itemName: String, quantity: Int, contributorName: String) -> Unit,
+    beverageIntelligence: BeverageIntelligenceSnapshot? = null,
+    onTriggerHighDemandSpotlight: () -> Unit = {},
+    onTriggerDrinkSpotlight: (String) -> Unit = {},
+    onDismissSpotlight: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
@@ -55,7 +60,7 @@ fun DinnerMenuAndFridgeBarDialog(
     var showGuestDropdown by remember { mutableStateOf(false) }
     var showAddContributionDialog by remember { mutableStateOf(false) }
     var newContribItemName by remember { mutableStateOf("") }
-    var newContribQtyText by remember { mutableStateOf("6") }
+    var newContribQtyText by remember { mutableStateOf("") }
     var newContribName by remember { mutableStateOf("") }
 
     var lastToastMessage by remember { mutableStateOf<String?>(null) }
@@ -214,6 +219,23 @@ fun DinnerMenuAndFridgeBarDialog(
                 }
 
                 // =============================================================
+                // AI HIGH-DEMAND PREDICTION & MOST POPULAR BEVERAGE SPOTLIGHT
+                // =============================================================
+                if (beverageIntelligence != null &&
+                    (beverageIntelligence.highDemandPrediction != null ||
+                        beverageIntelligence.leaderboard.isNotEmpty() ||
+                        beverageIntelligence.activeSpotlight != null)
+                ) {
+                    HostBeverageIntelligenceCard(
+                        intelligence = beverageIntelligence,
+                        appLanguage = appLanguage,
+                        onTriggerHighDemandSpotlight = onTriggerHighDemandSpotlight,
+                        onTriggerDrinkSpotlight = onTriggerDrinkSpotlight,
+                        onDismissSpotlight = onDismissSpotlight
+                    )
+                }
+
+                // =============================================================
                 // SECTION 2: FRIDGE BEVERAGE COLLECTION & SELF-SERVICE BAR
                 // =============================================================
                 Card(
@@ -255,9 +277,9 @@ fun DinnerMenuAndFridgeBarDialog(
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(3.dp))
                                 Text(
-                                    text = if (isDanish) "+ Tilføj" else "+ Add",
+                                    text = if (isDanish) "Tilføj" else "Add",
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                     maxLines = 1,
                                     softWrap = false
@@ -473,8 +495,9 @@ fun DinnerMenuAndFridgeBarDialog(
                     )
                     OutlinedTextField(
                         value = newContribQtyText,
-                        onValueChange = { newContribQtyText = it },
-                        label = { Text(if (isDanish) "Antal (f.eks. 6 eller 12)" else "Quantity") },
+                        onValueChange = { input -> newContribQtyText = input.filter { it.isDigit() } },
+                        label = { Text(if (isDanish) "Antal" else "Quantity") },
+                        placeholder = { Text(if (isDanish) "f.eks. 6 eller 12" else "e.g. 6 or 12") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -490,11 +513,13 @@ fun DinnerMenuAndFridgeBarDialog(
             confirmButton = {
                 Button(
                     onClick = {
-                        val qty = newContribQtyText.toIntOrNull()?.coerceAtLeast(1) ?: 6
+                        val qty = newContribQtyText.toIntOrNull()?.coerceAtLeast(1) ?: 1
                         if (newContribItemName.isNotBlank()) {
-                            onAddFridgeContribution(newContribItemName, qty, newContribName.ifBlank { activeGuestName })
+                            onAddFridgeContribution(newContribItemName.trim(), qty, newContribName.trim().ifBlank { activeGuestName })
                             showAddContributionDialog = false
                             newContribItemName = ""
+                            newContribQtyText = ""
+                            newContribName = ""
                         }
                     }
                 ) {

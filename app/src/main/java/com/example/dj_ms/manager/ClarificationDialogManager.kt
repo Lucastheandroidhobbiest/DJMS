@@ -17,6 +17,7 @@ import com.example.dj_ms.model.RequestStatus
 import com.example.dj_ms.sms.GuestRequestManager
 import com.example.dj_ms.spotify.SpotifyQueueManager
 import com.example.dj_ms.spotify.TrackSearchResult
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -763,6 +764,8 @@ class ClarificationDialogManager(
         partyEndsInMinutes: Int? = null,
         isPartyWrappingUp: Boolean = false
     ) {
+        val isUiOrHostRequest = senderPhone.startsWith("kiosk:") || senderPhone.startsWith("host:") || senderPhone == "Host"
+
         when (val result = spotifyQueueManager.searchTrack(query)) {
             is TrackSearchResult.ExactMatch -> {
                 enqueueAndAnnounce(
@@ -780,7 +783,7 @@ class ClarificationDialogManager(
                 )
             }
             is TrackSearchResult.NeedsConfirmation -> {
-                if (isPrePartyOrDinner) {
+                if (isPrePartyOrDinner || isUiOrHostRequest) {
                     enqueueAndAnnounce(
                         messageId = messageId,
                         senderPhone = senderPhone,
@@ -806,14 +809,27 @@ class ClarificationDialogManager(
                 }
             }
             TrackSearchResult.NotFound -> {
-                pendingStates[senderPhone] = ClarificationState.AwaitingRetrySongConfirm
-                val reply = if (lang == GuestLanguage.DANISH) {
-                    "Jeg kunne ikke finde '$query' på Spotify. Vil du prøve et andet sangnavn? Svar JA eller NEJ."
-                } else {
-                    "I couldn't find '$query' on Spotify. Want to try another song name? Reply YES or NO."
-                }
-                onSendSmsReply(senderPhone, reply)
-                addMessageLog(messageId, senderPhone, guestName, rawText, command, RequestStatus.CLARIFYING, reply)
+                val formattedTitle = query.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
+                val fallbackTrack = QueueTrack(
+                    id = UUID.randomUUID().toString().take(6),
+                    title = formattedTitle,
+                    artist = if (lang == GuestLanguage.DANISH) "Ønsket Sang" else "Requested Track",
+                    albumArtUrl = null,
+                    requestedBy = guestName
+                )
+                enqueueAndAnnounce(
+                    messageId = messageId,
+                    senderPhone = senderPhone,
+                    guestName = guestName,
+                    rawText = rawText,
+                    command = command,
+                    track = fallbackTrack,
+                    lang = lang,
+                    onSendSmsReply = onSendSmsReply,
+                    isPrePartyOrDinner = isPrePartyOrDinner,
+                    partyEndsInMinutes = partyEndsInMinutes,
+                    isPartyWrappingUp = isPartyWrappingUp
+                )
             }
         }
     }

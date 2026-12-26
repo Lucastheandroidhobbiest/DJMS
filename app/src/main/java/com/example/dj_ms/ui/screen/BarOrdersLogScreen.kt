@@ -29,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.dj_ms.model.BarOrderLog
+import com.example.dj_ms.model.BeverageIntelligenceSnapshot
 import com.example.dj_ms.model.EarlySongRequest
 import com.example.dj_ms.model.GuestCommandType
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.GuestMessage
+import com.example.dj_ms.ui.components.HostBeverageIntelligenceCard
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -46,6 +48,10 @@ fun BarOrdersLogScreen(
     onTogglePaidStatus: (String) -> Unit = {},
     onBack: () -> Unit,
     appLanguage: GuestLanguage = GuestLanguage.ENGLISH,
+    beverageIntelligence: BeverageIntelligenceSnapshot? = null,
+    onTriggerHighDemandSpotlight: () -> Unit = {},
+    onTriggerDrinkSpotlight: (String) -> Unit = {},
+    onDismissSpotlight: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isDanish = appLanguage == GuestLanguage.DANISH
@@ -174,6 +180,18 @@ fun BarOrdersLogScreen(
                             }
                         }
                     }
+                }
+            }
+
+            if (beverageIntelligence != null) {
+                item {
+                    HostBeverageIntelligenceCard(
+                        intelligence = beverageIntelligence,
+                        appLanguage = appLanguage,
+                        onTriggerHighDemandSpotlight = onTriggerHighDemandSpotlight,
+                        onTriggerDrinkSpotlight = onTriggerDrinkSpotlight,
+                        onDismissSpotlight = onDismissSpotlight
+                    )
                 }
             }
 

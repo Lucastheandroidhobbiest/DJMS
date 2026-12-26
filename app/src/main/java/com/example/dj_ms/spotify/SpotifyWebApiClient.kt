@@ -397,7 +397,7 @@ class SpotifyWebApiClient(
                         error("Failed to list Spotify devices (${response.code})")
                     }
                     val arr = JSONObject(raw).optJSONArray("devices") ?: JSONArray()
-                    buildList {
+                    val devices = buildList {
                         for (i in 0 until arr.length()) {
                             val d = arr.optJSONObject(i) ?: continue
                             val id = d.optString("id", "")
@@ -419,6 +419,12 @@ class SpotifyWebApiClient(
                             )
                         }
                     }
+                    Log.d(
+                        TAG,
+                        "Available Spotify devices (${devices.size}): " +
+                            devices.joinToString { "${it.name}[${it.type}, active=${it.isActive}]" }
+                    )
+                    devices
                 }
             }
         }

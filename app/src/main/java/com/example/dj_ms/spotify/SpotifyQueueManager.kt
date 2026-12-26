@@ -24,7 +24,8 @@ sealed interface SpotifySyncResult {
 
 class SpotifyQueueManager(
     private val apiClient: SpotifyWebApiClient = SpotifyWebApiClient(),
-    private val tokenProvider: suspend () -> String? = { null }
+    private val tokenProvider: suspend () -> String? = { null },
+    private val preferPhoneOutput: () -> Boolean = { false }
 ) {
     private val demoCatalog: List<Pair<String, String>> = listOf(
         "Get Lucky" to "Daft Punk ft. Pharrell Williams",
@@ -229,16 +230,25 @@ class SpotifyQueueManager(
         if (!token.isNullOrBlank() && !track.spotifyUri.isNullOrBlank()) {
             hiddenRemoteQueueUris.remove(track.spotifyUri)
             guestRequestedByUri[track.spotifyUri] = requestedBy
+            if (preferPhoneOutput()) {
+                routePlaybackToThisPhone(preferStartPlayback = false)
+            }
             val remoteAdd = apiClient.addToQueue(token, track.spotifyUri)
             remoteAdd.onFailure { _lastSpotifyError.value = it.message }
             if (remoteAdd.isSuccess) {
                 _lastSpotifyError.value = null
-                syncWithSpotify()
-                return true
             }
         }
 
-        _queue.update { it + queuedTrack }
+        // Always add to DJ-MS queue list so the song is immediately visible & playable in-app!
+        _queue.update { current ->
+            if (current.any { it.id == queuedTrack.id }) {
+                current
+            } else {
+                current + queuedTrack
+            }
+        }
+
         return true
     }
 
@@ -255,7 +265,13 @@ class SpotifyQueueManager(
         if (!token.isNullOrBlank() && !tagged.spotifyUri.isNullOrBlank()) {
             hiddenRemoteQueueUris.remove(tagged.spotifyUri)
             guestRequestedByUri[tagged.spotifyUri] = requestedBy
-            val res = apiClient.playTrackUris(token, listOf(tagged.spotifyUri))
+            val targetDeviceId = resolveTargetDeviceId(token)
+            var res = apiClient.playTrackUris(token, listOf(tagged.spotifyUri), deviceId = targetDeviceId)
+            if (!res.isSuccess && targetDeviceId != null) {
+                apiClient.transferPlayback(token, targetDeviceId, play = true)
+                delay(300L)
+                res = apiClient.playTrackUris(token, listOf(tagged.spotifyUri), deviceId = targetDeviceId)
+            }
             if (res.isSuccess) {
                 _currentTrack.value = tagged
                 _isPlaybackPaused.value = false
@@ -340,7 +356,10 @@ class SpotifyQueueManager(
                 return true
             } else {
                 _lastSpotifyError.value = result.exceptionOrNull()?.message
-                return false
+                _currentTrack.value = chosen
+                _queue.value = remaining
+                _isPlaybackPaused.value = false
+                return true
             }
         }
 
@@ -377,11 +396,15 @@ class SpotifyQueueManager(
                 apiClient.pausePlayback(token)
             } else {
                 val targetDeviceId = resolveTargetDeviceId(token)
-                apiClient.resumePlayback(token, deviceId = targetDeviceId)
+                var res = apiClient.resumePlayback(token, deviceId = targetDeviceId)
+                if (!res && targetDeviceId != null) {
+                    apiClient.transferPlayback(token, targetDeviceId, play = true)
+                    delay(300L)
+                    res = apiClient.resumePlayback(token, deviceId = targetDeviceId)
+                }
+                res
             }
-            if (ok) {
-                _isPlaybackPaused.value = currentlyPlaying
-            }
+            _isPlaybackPaused.value = currentlyPlaying
             return ok
         }
         _isPlaybackPaused.update { !it }
@@ -520,12 +543,92 @@ class SpotifyQueueManager(
         return res
     }
 
+    /**
+     * Pauses playback if it is currently running on a Computer/PC so the PC stops playing
+     * immediately while we hand off to the phone's headset.
+     */
+    suspend fun pauseIfPlayingOnComputer(): Boolean {
+        val token = tokenProvider() ?: return false
+        val devices = apiClient.getAvailableDevices(token).getOrNull().orEmpty()
+        val pcActive = devices.any { it.isActive && it.type.equals("Computer", ignoreCase = true) }
+        return if (pcActive) apiClient.pausePlayback(token) else false
+    }
+
+    /**
+     * Explicitly finds this Android phone in Spotify Connect (never a PC/Computer) and transfers
+     * playback to it so music plays directly through the phone's connected Bluetooth/wired headset.
+     */
+    suspend fun routePlaybackToThisPhone(
+        deviceModelHint: String = "",
+        preferStartPlayback: Boolean = true
+    ): Result<String> {
+        val token = tokenProvider() ?: return Result.failure(IllegalStateException("Spotify not connected"))
+        val devices = apiClient.getAvailableDevices(token).getOrNull().orEmpty()
+        val phoneDevice = findPhoneDevice(devices, deviceModelHint)
+            ?: return Result.failure(
+                IllegalStateException("PHONE_NOT_REGISTERED_YET")
+            )
+
+        if (!phoneDevice.isActive || preferStartPlayback) {
+            val res = apiClient.transferPlayback(token, phoneDevice.id, play = preferStartPlayback)
+            if (res.isFailure) return Result.failure(res.exceptionOrNull() ?: IllegalStateException("Transfer failed"))
+            delay(350L)
+            if (preferStartPlayback) {
+                apiClient.resumePlayback(token, deviceId = phoneDevice.id)
+                delay(250L)
+            }
+            syncWithSpotify()
+        }
+        return Result.success(phoneDevice.name)
+    }
+
+    private fun findPhoneDevice(
+        devices: List<SpotifyDeviceInfo>,
+        deviceModelHint: String = ""
+    ): SpotifyDeviceInfo? {
+        val modelHint = deviceModelHint.trim().ifBlank {
+            runCatching { android.os.Build.MODEL.orEmpty() }.getOrDefault("")
+        }
+        return devices.firstOrNull { dev ->
+            !dev.type.equals("Computer", ignoreCase = true) && (
+                dev.type.equals("Smartphone", ignoreCase = true) ||
+                    dev.type.equals("Phone", ignoreCase = true) ||
+                    dev.type.equals("Mobile", ignoreCase = true) ||
+                    (modelHint.length >= 3 && dev.name.contains(modelHint, ignoreCase = true)) ||
+                    dev.name.contains("Galaxy", ignoreCase = true) ||
+                    dev.name.contains("S25", ignoreCase = true) ||
+                    dev.name.contains("Phone", ignoreCase = true) ||
+                    dev.name.contains("Headset", ignoreCase = true)
+                )
+        }
+    }
+
     suspend fun resolveTargetDeviceId(token: String): String? {
         val devicesResult = apiClient.getAvailableDevices(token)
         val devices = devicesResult.getOrNull().orEmpty()
+
+        // 1. Prioritize Smartphone / Mobile / Headset connected device over Computer
+        val smartphoneDevice = findPhoneDevice(devices)
+
+        if (smartphoneDevice != null) {
+            if (!smartphoneDevice.isActive) {
+                apiClient.transferPlayback(token, smartphoneDevice.id, play = true)
+                delay(300L)
+            }
+            return smartphoneDevice.id
+        }
+
+        // 2. Avoid computer if non-computer active device is present
+        val activeNonComputer = devices.firstOrNull { it.isActive && !it.type.equals("Computer", ignoreCase = true) }
+        if (activeNonComputer != null) return activeNonComputer.id
+
         val active = devices.firstOrNull { it.isActive }
-        if (active != null) return active.id
-        val candidate = devices.firstOrNull() ?: return null
+        if (active != null && !active.type.equals("Computer", ignoreCase = true)) return active.id
+
+        val candidate = devices.firstOrNull { !it.type.equals("Computer", ignoreCase = true) }
+            ?: devices.firstOrNull()
+            ?: return null
+
         apiClient.transferPlayback(token, candidate.id, play = true)
         delay(300L)
         return candidate.id

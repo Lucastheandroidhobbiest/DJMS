@@ -1693,7 +1693,7 @@ fun SpotifyConnectionCard(
                             Text(
                                 text = "${spotifyState.accountName} • $modeTag",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color(0xFF13823D)
+                                color = Color(0xFF1DB954)
                             )
                         }
                         is SpotifyConnectionState.Error -> {

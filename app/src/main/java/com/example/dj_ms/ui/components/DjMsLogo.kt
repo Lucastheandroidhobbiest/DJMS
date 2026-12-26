@@ -41,7 +41,8 @@ fun DjMsLogo(
     modifier: Modifier = Modifier,
     size: Dp = 156.dp,
     isLive: Boolean = false,
-    showWordmark: Boolean = true
+    showWordmark: Boolean = true,
+    wordmarkColor: Color = MaterialTheme.colorScheme.onBackground
 ) {
     val transition = rememberInfiniteTransition(label = "djms_logo_anim")
     val spinDegrees by transition.animateFloat(
@@ -239,7 +240,7 @@ fun DjMsLogo(
                     fontWeight = FontWeight.Black,
                     letterSpacing = 4.sp
                 ),
-                color = MaterialTheme.colorScheme.onBackground
+                color = wordmarkColor
             )
             Text(
                 text = "YOUR DIGITAL PARTY DJ",

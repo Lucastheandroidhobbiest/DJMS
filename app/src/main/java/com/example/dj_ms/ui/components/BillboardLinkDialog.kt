@@ -100,8 +100,10 @@ fun BillboardLinkDialogCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = AlertDialogDefaults.containerColor,
-        tonalElevation = AlertDialogDefaults.TonalElevation
+        color = Color(0xFF14141F),
+        contentColor = Color.White,
+        border = BorderStroke(1.dp, Color(0xFF2B2B3E)),
+        tonalElevation = 8.dp
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val isWideCard = maxWidth >= 660.dp
@@ -516,10 +518,19 @@ private fun BillboardTabletSectionContent(
         OutlinedTextField(
             value = manualAddress,
             onValueChange = onManualAddressChange,
-            label = { Text(s.billboardManualIpLabel) },
-            placeholder = { Text("192.168.1.42:8765") },
+            label = { Text(s.billboardManualIpLabel, color = Color.LightGray) },
+            placeholder = { Text("192.168.1.42:8765", color = Color.Gray) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedBorderColor = Color(0xFF1DB954),
+                unfocusedBorderColor = Color(0xFF3E3E54),
+                focusedContainerColor = Color(0xFF1C1C2A),
+                unfocusedContainerColor = Color(0xFF1C1C2A)
+            ),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp)
         )
 
         Button(

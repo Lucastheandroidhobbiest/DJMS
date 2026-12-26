@@ -22,10 +22,15 @@ import com.example.dj_ms.audio.DjTtsManager
 import com.example.dj_ms.data.HostPreferencesRepository
 import com.example.dj_ms.data.StoredSpotifyAuth
 import com.example.dj_ms.manager.ClarificationDialogManager
+import com.example.dj_ms.manager.CrowdVibeMatcher
+import com.example.dj_ms.manager.HighDemandPredictionModel
+import com.example.dj_ms.manager.PopularBeverageAnalyzer
 import com.example.dj_ms.service.DjPartyService
 import com.example.dj_ms.model.ActiveSpeaker
 import com.example.dj_ms.model.BarItem
 import com.example.dj_ms.model.BarOrderLog
+import com.example.dj_ms.model.BeverageIntelligenceSnapshot
+import com.example.dj_ms.model.CrowdVibeSnapshot
 import com.example.dj_ms.model.EarlySongRequest
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.HostSettings
@@ -33,13 +38,17 @@ import com.example.dj_ms.model.LocalAudioOutputInfo
 import com.example.dj_ms.model.PartyPhase
 import com.example.dj_ms.model.PartyRecap
 import com.example.dj_ms.model.PartySession
+import com.example.dj_ms.model.PopularBeverageSpotlight
+import com.example.dj_ms.model.QueueTrack
 import com.example.dj_ms.model.SpotifyDeviceInfo
+import com.example.dj_ms.model.VibeTrackRecommendation
 import com.example.dj_ms.sms.AndroidContactNameResolver
 import com.example.dj_ms.sms.GuestRequestManager
 import com.example.dj_ms.sms.SmsBroadcastReceiver
 import com.example.dj_ms.spotify.SpotifyAuthManager
 import com.example.dj_ms.spotify.SpotifyQueueManager
 import com.example.dj_ms.spotify.SpotifyWebApiClient
+import com.example.dj_ms.spotify.TrackSearchResult
 import com.example.dj_ms.sync.BillboardClientConnectionState
 import com.example.dj_ms.sync.BillboardClientManager
 import com.example.dj_ms.sync.BillboardHostServer
@@ -54,10 +63,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -85,18 +96,19 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
     private var cachedAuth: StoredSpotifyAuth = StoredSpotifyAuth()
 
-    private val spotifyQueueManager = SpotifyQueueManager(
-        apiClient = spotifyApiClient,
-        tokenProvider = { getValidAccessToken() }
-    )
-
-    private val duckingManager = AudioDuckingManager(
+    private val duckingManager: AudioDuckingManager = AudioDuckingManager(
         context = application,
         onDuckStateChanged = { ducked ->
             viewModelScope.launch {
                 spotifyQueueManager.fadeSpotifyVolume(ducked)
             }
         }
+    )
+
+    private val spotifyQueueManager: SpotifyQueueManager = SpotifyQueueManager(
+        apiClient = spotifyApiClient,
+        tokenProvider = { getValidAccessToken() },
+        preferPhoneOutput = { duckingManager.isHeadsetConnected() }
     )
 
     private val clarificationDialogManager = ClarificationDialogManager(
@@ -196,10 +208,68 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     val spotifyError = spotifyQueueManager.lastSpotifyError
     val isOfflineFallback = spotifyQueueManager.isOfflineFallback
 
+    private val crowdVibeMatcher = CrowdVibeMatcher()
+
+    val crowdVibe: StateFlow<CrowdVibeSnapshot> = combine(
+        currentTrack,
+        queue,
+        messages,
+        earlyRequests,
+        activeSession
+    ) { playing, upcoming, guestMsgs, early, session ->
+        crowdVibeMatcher.analyzeCrowdVibe(
+            currentTrack = playing,
+            queue = upcoming,
+            messages = guestMsgs,
+            earlyRequests = early,
+            partyPhase = session?.phase
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = crowdVibeMatcher.analyzeCrowdVibe(
+            currentTrack = null,
+            queue = emptyList(),
+            messages = emptyList(),
+            earlyRequests = emptyList(),
+            partyPhase = null
+        )
+    )
+
+    private val highDemandPredictionModel = HighDemandPredictionModel()
+    private val popularBeverageAnalyzer = PopularBeverageAnalyzer(highDemandPredictionModel)
+    private val lastBeverageMilestoneCounts = mutableMapOf<String, Int>()
+    private val recentlySpotlightedDrinkIds = mutableSetOf<String>()
+
+    private val _activeBeverageSpotlight = MutableStateFlow<PopularBeverageSpotlight?>(null)
+    val activeBeverageSpotlight: StateFlow<PopularBeverageSpotlight?> = _activeBeverageSpotlight.asStateFlow()
+
+    val beverageIntelligence: StateFlow<BeverageIntelligenceSnapshot> = combine(
+        _hostSettings,
+        _barOrders,
+        _activeBeverageSpotlight,
+        _activeSession
+    ) { settings, orders, activeSpotlight, session ->
+        popularBeverageAnalyzer.evaluate(
+            barItems = settings.barItems,
+            barOrders = orders,
+            currentSpotlight = activeSpotlight,
+            lastMilestoneCountsByItem = lastBeverageMilestoneCounts.toMap(),
+            recentlySpotlightedItemIds = recentlySpotlightedDrinkIds.toSet(),
+            partyPhase = session?.phase,
+            allowAutoTrigger = false
+        ).snapshot
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = BeverageIntelligenceSnapshot()
+    )
+
     private var smsCollectionJob: Job? = null
     private var dinnerTimerJob: Job? = null
     private var wrapUpWatcherJob: Job? = null
     private var partyEndWatcherJob: Job? = null
+    private var beverageSpotlightTimerJob: Job? = null
     private var spotifyPollingJob: Job? = null
     private var scheduleClockJob: Job? = null
     private var isScheduledAutoStartArmed: Boolean = false
@@ -339,6 +409,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             partyEndsInMinutes = endsInMins,
             isPartyWrappingUpSoon = wrappingUpSoon,
             partyRecap = _lastPartyRecap.value,
+            activeBeverageSpotlight = _activeBeverageSpotlight.value?.takeUnless { it.isExpired() },
             appLanguage = _appLanguage.value,
             updatedAtMs = System.currentTimeMillis()
         )
@@ -465,14 +536,212 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun updateHostSettings(newSettings: HostSettings) {
-        _hostSettings.value = newSettings
-        ttsManager.isVoiceOverrideEnabled = newSettings.useRecordedVoiceOverride
+        val syncedSettings = newSettings.withSyncedGuestProfiles()
+        _hostSettings.value = syncedSettings
+        ttsManager.isVoiceOverrideEnabled = syncedSettings.useRecordedVoiceOverride
         refreshScheduledWindowState()
         syncSessionMetadata()
         viewModelScope.launch {
-            prefsRepo.saveHostSettings(newSettings)
+            prefsRepo.saveHostSettings(syncedSettings)
         }
         updateSmsReceiverRegistration()
+    }
+
+    fun queueVibeRecommendation(recommendation: VibeTrackRecommendation) {
+        viewModelScope.launch {
+            val resolvedTrack = when (val search = spotifyQueueManager.searchTrack(recommendation.searchQuery)) {
+                is TrackSearchResult.ExactMatch -> search.track
+                is TrackSearchResult.NeedsConfirmation -> search.candidate
+                TrackSearchResult.NotFound -> QueueTrack(
+                    id = UUID.randomUUID().toString().take(8),
+                    title = recommendation.title,
+                    artist = recommendation.artist,
+                    albumArtUrl = null,
+                    requestedBy = "DJ-MS Vibe AI"
+                )
+            }
+            val requesterLabel = if (_appLanguage.value == GuestLanguage.DANISH) "Vibe AI" else "Vibe AI"
+            spotifyQueueManager.enqueueTrack(resolvedTrack, requestedBy = requesterLabel)
+            syncSessionMetadata()
+            _statusBanner.value = if (_appLanguage.value == GuestLanguage.DANISH) {
+                "✨ Tilføjede '${resolvedTrack.title}' (${resolvedTrack.artist}) fra AI Crowd Vibe Match!"
+            } else {
+                "✨ Queued '${resolvedTrack.title}' (${resolvedTrack.artist}) from AI Crowd Vibe Match!"
+            }
+        }
+    }
+
+    /**
+     * Triggers the Stage-1 High-Demand Prediction Model pick as a live limited-time
+     * tablet milestone animation & speaker callout.
+     */
+    fun triggerHighDemandSpotlightNow() {
+        val prediction = highDemandPredictionModel.predictBestFridgePick(
+            barItems = _hostSettings.value.barItems,
+            barOrders = _barOrders.value,
+            partyPhase = _activeSession.value?.phase,
+            recentlySpotlightedItemIds = recentlySpotlightedDrinkIds.toSet()
+        ) ?: return
+
+        val spotlight = popularBeverageAnalyzer.createSpotlightFromPrediction(
+            prediction = prediction,
+            barOrders = _barOrders.value
+        )
+        activateBeverageSpotlight(spotlight, isManualTrigger = true)
+    }
+
+    /**
+     * Manually spotlights a specific drink from the fridge / host drink leaderboard.
+     */
+    fun triggerPopularDrinkSpotlight(itemName: String) {
+        val normTarget = HighDemandPredictionModel.normalizeDrinkName(itemName)
+        val matchedItem = _hostSettings.value.barItems.firstOrNull {
+            HighDemandPredictionModel.normalizeDrinkName(it.name) == normTarget
+        }
+        val cleanName = HighDemandPredictionModel.stripContributorSuffix(matchedItem?.name ?: itemName)
+        val stock = matchedItem?.stockCount
+        if (stock != null && stock <= 0) {
+            _statusBanner.value = if (_appLanguage.value == GuestLanguage.DANISH) {
+                "$cleanName er udsolgt i køleskabet!"
+            } else {
+                "$cleanName is out of stock in the fridge!"
+            }
+            return
+        }
+        val ordersForItem = _barOrders.value.filter {
+            HighDemandPredictionModel.normalizeDrinkName(it.itemName) == normTarget
+        }
+        val totalTaken = ordersForItem.sumOf { it.quantity }
+        val durationMins = highDemandPredictionModel.computeDynamicDurationMinutes(
+            remainingStock = stock,
+            recentDemandCount = ordersForItem.size,
+            totalTaken = totalTaken
+        )
+        val limitedAmount = highDemandPredictionModel.computeLimitedToastAmount(
+            remainingStock = stock,
+            totalTaken = totalTaken
+        )
+        val nowMs = System.currentTimeMillis()
+        val contributor = matchedItem?.let { HighDemandPredictionModel.extractContributorName(it.name) }
+        val spotlight = PopularBeverageSpotlight(
+            milestoneId = "host_${UUID.randomUUID().toString().take(8)}",
+            itemId = matchedItem?.id.orEmpty(),
+            itemName = cleanName,
+            totalTaken = totalTaken,
+            remainingStock = stock,
+            source = if (contributor != null) {
+                com.example.dj_ms.model.BeverageSpotlightSource.HIGH_DEMAND_GUEST_CONTRIBUTION.name
+            } else {
+                com.example.dj_ms.model.BeverageSpotlightSource.POPULARITY_MILESTONE.name
+            },
+            contributorName = contributor,
+            topTakers = ordersForItem.map { it.guestName.substringBefore("(").trim() }.filter { it.isNotBlank() }.distinct().take(4),
+            startedAtMs = nowMs,
+            expiresAtMs = nowMs + durationMins * 60_000L,
+            durationMinutes = durationMins,
+            limitedOfferAmount = limitedAmount,
+            headlineDa = "🥂 I elsker $cleanName — skål med $limitedAmount stk.!",
+            headlineEn = "🥂 You seem to love $cleanName — toast with $limitedAmount!",
+            reasonDa = "Begrænset mulighed i ${durationMins} min. — vælg dit navn på tabletten!",
+            reasonEn = "Limited ${durationMins}-min opportunity — pick your name on the tablet!"
+        )
+        activateBeverageSpotlight(spotlight, isManualTrigger = true)
+    }
+
+    fun dismissBeverageSpotlight() {
+        beverageSpotlightTimerJob?.cancel()
+        beverageSpotlightTimerJob = null
+        _activeBeverageSpotlight.value = null
+        syncSessionMetadata()
+    }
+
+    private fun evaluateBeverageSpotlightAfterOrder() {
+        val evaluation = popularBeverageAnalyzer.evaluate(
+            barItems = _hostSettings.value.barItems,
+            barOrders = _barOrders.value,
+            currentSpotlight = _activeBeverageSpotlight.value,
+            lastMilestoneCountsByItem = lastBeverageMilestoneCounts.toMap(),
+            recentlySpotlightedItemIds = recentlySpotlightedDrinkIds.toSet(),
+            partyPhase = _activeSession.value?.phase,
+            allowAutoTrigger = true
+        )
+
+        val newlyTriggered = evaluation.newlyTriggeredSpotlight
+        if (newlyTriggered != null) {
+            val normKey = HighDemandPredictionModel.normalizeDrinkName(newlyTriggered.itemName)
+            lastBeverageMilestoneCounts[normKey] = newlyTriggered.totalTaken
+            activateBeverageSpotlight(newlyTriggered, isManualTrigger = false)
+        } else {
+            val refreshed = evaluation.snapshot.activeSpotlight
+            _activeBeverageSpotlight.value = refreshed
+            if (refreshed == null) {
+                beverageSpotlightTimerJob?.cancel()
+            }
+        }
+    }
+
+    private fun pingHighDemandAfterGuestContribution(contributedItemName: String, contributedQty: Int) {
+        if (contributedQty < 4 || _activeBeverageSpotlight.value?.isExpired() == false) return
+        val prediction = highDemandPredictionModel.predictBestFridgePick(
+            barItems = _hostSettings.value.barItems,
+            barOrders = _barOrders.value,
+            partyPhase = _activeSession.value?.phase,
+            recentlySpotlightedItemIds = recentlySpotlightedDrinkIds.toSet()
+        ) ?: return
+
+        val matchesContribution = HighDemandPredictionModel.normalizeDrinkName(prediction.displayTitle) ==
+            HighDemandPredictionModel.normalizeDrinkName(contributedItemName)
+        if (matchesContribution) {
+            val spotlight = popularBeverageAnalyzer.createSpotlightFromPrediction(
+                prediction = prediction,
+                barOrders = _barOrders.value
+            )
+            activateBeverageSpotlight(spotlight, isManualTrigger = false)
+        }
+    }
+
+    private fun activateBeverageSpotlight(spotlight: PopularBeverageSpotlight, isManualTrigger: Boolean) {
+        if (spotlight.itemId.isNotBlank()) {
+            recentlySpotlightedDrinkIds.add(spotlight.itemId)
+            if (recentlySpotlightedDrinkIds.size > 4) {
+                recentlySpotlightedDrinkIds.remove(recentlySpotlightedDrinkIds.first())
+            }
+        }
+        _activeBeverageSpotlight.value = spotlight
+        syncSessionMetadata()
+
+        // Schedule automatic expiration when limited opportunity ends
+        beverageSpotlightTimerJob?.cancel()
+        val delayMs = (spotlight.expiresAtMs - System.currentTimeMillis()).coerceAtLeast(1_000L)
+        beverageSpotlightTimerJob = viewModelScope.launch {
+            delay(delayMs)
+            if (_activeBeverageSpotlight.value?.milestoneId == spotlight.milestoneId) {
+                _activeBeverageSpotlight.value = null
+                syncSessionMetadata()
+            }
+        }
+
+        val lang = _appLanguage.value
+        val calloutText = popularBeverageAnalyzer.buildSpeakerCalloutText(spotlight, lang)
+        _statusBanner.value = if (lang == GuestLanguage.DANISH) {
+            "📢 ${spotlight.headlineDa} (${spotlight.durationMinutes} min.)"
+        } else {
+            "📢 ${spotlight.headlineEn} (${spotlight.durationMinutes} min)"
+        }
+
+        // Speak the announcement over speakers with guaranteed audio ducking safety
+        viewModelScope.launch {
+            duckingManager.acquireDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
+            try {
+                ttsManager.announcePopularBeverageSpotlight(
+                    calloutText = calloutText,
+                    language = lang,
+                    isManualTrigger = isManualTrigger
+                )
+            } finally {
+                duckingManager.releaseDuck(ClarificationDialogManager.DUCK_REASON_ANNOUNCEMENT)
+            }
+        }
     }
 
     private fun refreshScheduledWindowState() {
@@ -621,11 +890,106 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             try {
                 spotifyQueueManager.getAvailableDevices().onSuccess { devices ->
                     _spotifyDevices.value = devices
-                    val activeVol = devices.firstOrNull { it.isActive }?.volumePercent
+                    // When a headset is connected to this phone, auto-pull Spotify off any PC onto this phone
+                    val activeIsComputer = devices.any { it.isActive && it.type.equals("Computer", ignoreCase = true) }
+                    val hasSmartphone = devices.any {
+                        it.type.equals("Smartphone", ignoreCase = true) ||
+                            it.name.contains(Build.MODEL.orEmpty(), ignoreCase = true)
+                    }
+                    if (duckingManager.isHeadsetConnected() && activeIsComputer && hasSmartphone) {
+                        spotifyQueueManager.routePlaybackToThisPhone(
+                            deviceModelHint = Build.MODEL.orEmpty(),
+                            preferStartPlayback = false
+                        )
+                        spotifyQueueManager.getAvailableDevices().onSuccess { refreshed ->
+                            _spotifyDevices.value = refreshed
+                        }
+                    }
+
+                    val activeVol = _spotifyDevices.value.firstOrNull { it.isActive }?.volumePercent
                     if (activeVol != null) {
                         cachedSpotifyVolumePercent = activeVol
                         _djVolumeFraction.value = (activeVol / 100f).coerceIn(0f, 1f)
                     }
+                }
+            } finally {
+                _isLoadingDevices.value = false
+            }
+        }
+    }
+
+    /**
+     * Routes Spotify playback directly onto this Android phone so all music plays through
+     * the connected Bluetooth/USB/wired headset instead of a PC or external speaker.
+     * If the phone's Spotify app is asleep and not yet visible in Spotify Connect,
+     * this automatically pauses the PC, wakes Spotify on the phone via [onWakeLocalSpotify],
+     * and polls until the phone takes over playback cleanly!
+     */
+    fun routeMusicToPhoneHeadset(
+        playImmediately: Boolean = true,
+        onWakeLocalSpotify: ((trackUri: String?) -> Unit)? = null
+    ) {
+        _localAudioOutput.value = duckingManager.detectLocalAudioOutput()
+        duckingManager.ensureMinimumPartyVolume(0.75f)
+        viewModelScope.launch {
+            _isLoadingDevices.value = true
+            try {
+                val firstTry = spotifyQueueManager.routePlaybackToThisPhone(
+                    deviceModelHint = Build.MODEL.orEmpty(),
+                    preferStartPlayback = playImmediately
+                )
+                if (firstTry.isSuccess) {
+                    val phoneDeviceName = firstTry.getOrDefault("Phone")
+                    val localName = _localAudioOutput.value.name
+                    _statusBanner.value = if (_appLanguage.value == GuestLanguage.DANISH) {
+                        "🎧 Musikken spiller nu i dit headset ($localName via $phoneDeviceName)!"
+                    } else {
+                        "🎧 Music is now playing in your headset ($localName via $phoneDeviceName)!"
+                    }
+                    spotifyQueueManager.getAvailableDevices().onSuccess { refreshed ->
+                        _spotifyDevices.value = refreshed
+                    }
+                    return@launch
+                }
+
+                // Phone Spotify player isn't awake in Spotify Connect yet — pause PC & wake phone Spotify!
+                spotifyQueueManager.pauseIfPlayingOnComputer()
+                val activeUri = currentTrack.value?.spotifyUri
+                if (onWakeLocalSpotify != null) {
+                    _statusBanner.value = if (_appLanguage.value == GuestLanguage.DANISH) {
+                        "🎧 Vækker Spotify på telefonen for at flytte musikken fra PC til dit headset..."
+                    } else {
+                        "🎧 Waking Spotify on your phone to move music from PC to your headset..."
+                    }
+                    onWakeLocalSpotify(activeUri)
+
+                    // Poll Spotify Connect for up to 10 seconds while phone Spotify registers
+                    repeat(10) {
+                        delay(1_000L)
+                        val retry = spotifyQueueManager.routePlaybackToThisPhone(
+                            deviceModelHint = Build.MODEL.orEmpty(),
+                            preferStartPlayback = playImmediately
+                        )
+                        if (retry.isSuccess) {
+                            val phoneDeviceName = retry.getOrDefault("Phone")
+                            val localName = _localAudioOutput.value.name
+                            _statusBanner.value = if (_appLanguage.value == GuestLanguage.DANISH) {
+                                "🎧 Flyttede musikken fra PC til dit headset ($localName via $phoneDeviceName)!"
+                            } else {
+                                "🎧 Moved music from PC to your headset ($localName via $phoneDeviceName)!"
+                            }
+                            spotifyQueueManager.getAvailableDevices().onSuccess { refreshed ->
+                                _spotifyDevices.value = refreshed
+                            }
+                            return@launch
+                        }
+                    }
+                }
+
+                _statusBanner.value = if (_appLanguage.value == GuestLanguage.DANISH) {
+                    "🎧 Tryk 'Afspil' inde i Spotify på telefonen én gang — så overtager dit headset!"
+                } else {
+                    "🎧 Press Play inside Spotify on your phone once so your headset takes over!"
                 }
             } finally {
                 _isLoadingDevices.value = false
@@ -885,6 +1249,17 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         updateSmsReceiverRegistration()
         startPartyEndWatcher(endMs)
 
+        // If Lucas's headset is connected to this phone, ensure Spotify plays through the phone/headset (not PC)
+        if (duckingManager.isHeadsetConnected()) {
+            duckingManager.ensureMinimumPartyVolume(0.75f)
+            viewModelScope.launch {
+                spotifyQueueManager.routePlaybackToThisPhone(
+                    deviceModelHint = Build.MODEL.orEmpty(),
+                    preferStartPlayback = true
+                )
+            }
+        }
+
         if (hasDinnerHour && dinnerEndMs != null) {
             _dinnerRemainingSeconds.value = ((dinnerEndMs - System.currentTimeMillis()).coerceAtLeast(0L) + 999L) / 1000L
             startDinnerCountdown(dinnerEndMs)
@@ -1142,7 +1517,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             val uniqueName = com.example.dj_ms.sms.GuestNameHelper.generateFunNickname(namePayload, currentGuests)
             if (uniqueName !in currentGuests) {
                 val updatedGuests = currentGuests + uniqueName
-                val newSettings = _hostSettings.value.copy(confirmedGuests = updatedGuests)
+                val newSettings = _hostSettings.value.copy(confirmedGuests = updatedGuests).withSyncedGuestProfiles()
                 _hostSettings.value = newSettings
                 viewModelScope.launch { prefsRepo.saveHostSettings(newSettings) }
             }
@@ -1207,6 +1582,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             }
             _statusBanner.value = reply
             if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
+            evaluateBeverageSpotlightAfterOrder()
             syncSessionMetadata()
             return
         }
@@ -1247,6 +1623,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
                 }
                 _statusBanner.value = reply
                 if (sendRealSms) sendSmsReplySafely(senderPhone, reply)
+                pingHighDemandAfterGuestContribution(itemNameRaw, qty)
                 syncSessionMetadata()
             }
             return
@@ -1279,8 +1656,10 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             com.example.dj_ms.model.GuestCommandType.HELP
         )
 
-        // If the sender is NOT a confirmed guest and sends a casual/unclear text, do NOT auto-reply with bot prompts!
-        if (!isConfirmed && !isClearDjCommand) {
+        val isWalkUpKiosk = senderPhone.startsWith("billboard:") || senderPhone.startsWith("kiosk:")
+
+        // If the sender is NOT a confirmed guest, NOT a walk-up tablet/kiosk guest, and sends a casual/unclear SMS, do NOT auto-reply with bot prompts!
+        if (!isConfirmed && !isClearDjCommand && !isWalkUpKiosk) {
             clarificationDialogManager.handleIncomingMessage(
                 senderPhone = senderPhone,
                 guestName = guestName,
@@ -1307,7 +1686,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
             }
             if (senderClean !in currentGuests && senderPhone !in currentGuests) {
                 val updated = currentGuests + senderClean
-                val newSettings = _hostSettings.value.copy(confirmedGuests = updated)
+                val newSettings = _hostSettings.value.copy(confirmedGuests = updated).withSyncedGuestProfiles()
                 _hostSettings.value = newSettings
                 viewModelScope.launch {
                     prefsRepo.saveHostSettings(newSettings)
@@ -1584,7 +1963,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun purgeGuestDataForGdpr() {
+    fun clearGuestDataAfterParty() {
         val currentSettings = _hostSettings.value
         val clearedSettings = currentSettings.copy(
             confirmedGuests = emptyList(),
@@ -1592,6 +1971,10 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         )
         _hostSettings.value = clearedSettings
         _barOrders.value = emptyList()
+        beverageSpotlightTimerJob?.cancel()
+        _activeBeverageSpotlight.value = null
+        lastBeverageMilestoneCounts.clear()
+        recentlySpotlightedDrinkIds.clear()
         clarificationDialogManager.clearSession(clearMessageHistory = true, clearEarlyRequests = true)
 
         viewModelScope.launch {
@@ -1657,8 +2040,8 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
 
     private fun updateSmsReceiverRegistration() {
         val app = getApplication<Application>()
+        // Listen whenever Live SMS is enabled (both Pre-Party Standby for early wishes AND Live Party)
         val shouldListen = _hostSettings.value.liveSmsEnabled &&
-            _activeSession.value != null &&
             ContextCompat.checkSelfPermission(app, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
 
         if (shouldListen && smsCollectionJob == null) {
@@ -1738,6 +2121,7 @@ class DjPartyViewModel(application: Application) : AndroidViewModel(application)
         dinnerTimerJob?.cancel()
         wrapUpWatcherJob?.cancel()
         partyEndWatcherJob?.cancel()
+        beverageSpotlightTimerJob?.cancel()
         billboardHostServer.stop()
         billboardClientManager.shutdown()
         unregisterSmsReceiver()

@@ -218,6 +218,7 @@ fun BillboardScreen(
     partyEndsInMinutes: Int? = null,
     isPartyWrappingUpSoon: Boolean = false,
     partyRecap: com.example.dj_ms.model.PartyRecap? = null,
+    activeBeverageSpotlight: com.example.dj_ms.model.PopularBeverageSpotlight? = null,
     barOrdersCount: Int = 0,
     onAnnounceWaiting: () -> Unit = {},
     onOpenSetupGuide: () -> Unit = {},
@@ -239,7 +240,7 @@ fun BillboardScreen(
 
     val isBillboardActive = hostSettings.isBillboardActivated || activeSession != null
     if (!isBillboardActive) {
-        SlidePracticalDetailsAndGdprNotice(
+        SlidePracticalDetailsAndGuestNotice(
             hostSettings = hostSettings,
             appLanguage = appLanguage,
             s = s,
@@ -260,11 +261,9 @@ fun BillboardScreen(
     DisposableEffect(context) {
         val activity = context as? Activity
         val window = activity?.window
-        val originalOrientation = activity?.requestedOrientation
-        val originalBrightness = window?.attributes?.screenBrightness
 
-        // 1. Lock screen orientation fixed in landscape mode
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        // 1. Lock screen orientation fixed in sensor landscape mode
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 
         // 2. Force full 100% screen brightness for maximum visibility on tablet billboard
         window?.let { win ->
@@ -274,19 +273,7 @@ fun BillboardScreen(
             win.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
 
-        onDispose {
-            activity?.let { act ->
-                if (originalOrientation != null) {
-                    act.requestedOrientation = originalOrientation
-                }
-            }
-            window?.let { win ->
-                val lp = win.attributes
-                lp.screenBrightness = originalBrightness ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                win.attributes = lp
-                win.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            }
-        }
+        onDispose { }
     }
 
     // Live event clock (HH:mm)
@@ -881,7 +868,7 @@ fun BillboardScreen(
 
                                     BAR_MENU -> SlideBarMenu(
                                         barName = hostSettings.barName,
-                                        barItems = hostSettings.barItems,
+                                        appLanguage = appLanguage,
                                         s = s,
                                         onOpenBarDialog = {
                                             showBarDialog = true
@@ -1030,10 +1017,58 @@ fun BillboardScreen(
                                 )
                             }
                         }
+
+                        // Always-visible Walk-Up Song Wish button for guests without the host's number!
+                        if (hostSettings.billboardAllowWalkUpWishes) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = {
+                                    songInput = ""
+                                    lastSubmittedKey = null
+                                    showWalkUpDialog = true
+                                },
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF1DB954),
+                                    contentColor = Color.White
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.height(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LibraryMusic,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (appLanguage == GuestLanguage.DANISH) "Ønsk Sang" else "Request Song",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+
+        // Full-Screen Animated Popular Beverage / High-Demand AI Milestone Takeover
+        com.example.dj_ms.ui.components.PopularBeverageMilestoneOverlay(
+            spotlight = activeBeverageSpotlight,
+            appLanguage = appLanguage,
+            onReserveFromTablet = { spotlight ->
+                val matched = hostSettings.barItems.firstOrNull { item ->
+                    item.id == spotlight.itemId ||
+                        com.example.dj_ms.manager.HighDemandPredictionModel.normalizeDrinkName(item.name) ==
+                        com.example.dj_ms.manager.HighDemandPredictionModel.normalizeDrinkName(spotlight.itemName)
+                }
+                selectedBarItem = matched
+                showBarDialog = true
+            },
+            modifier = Modifier.fillMaxSize()
+        )
     }
 
     // Walk-Up Guest Song OR Speech Request Dialog (when allowed by host)
@@ -1248,8 +1283,20 @@ fun BillboardScreen(
                                 val cleanPhone = guestPhoneInput.trim()
                                 val display = if (cleanPhone.isNotBlank()) "$cleanName ($cleanPhone)" else cleanName
                                 val key = if (cleanPhone.isNotBlank()) cleanPhone else "$BILLBOARD_KIOSK_PREFIX${cleanName.lowercase(Locale.ROOT)}"
+                                val hasExplicitCmd = trimmedSong.startsWith("spil ", ignoreCase = true) ||
+                                    trimmedSong.startsWith("play ", ignoreCase = true) ||
+                                    trimmedSong.startsWith("ønsk ", ignoreCase = true) ||
+                                    trimmedSong.startsWith("queue ", ignoreCase = true) ||
+                                    trimmedSong.startsWith("hilsen ", ignoreCase = true) ||
+                                    trimmedSong.startsWith("shoutout ", ignoreCase = true)
+                                val formattedCommand = if (hasExplicitCmd) {
+                                    trimmedSong
+                                } else {
+                                    val prefix = if (isDanish) "SPIL" else "PLAY"
+                                    "$prefix $trimmedSong"
+                                }
                                 lastSubmittedKey = key
-                                onSubmitGuestWish(key, display, trimmedSong)
+                                onSubmitGuestWish(key, display, formattedCommand)
                                 songInput = ""
                             }
                         },
@@ -1479,6 +1526,8 @@ fun BillboardScreen(
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
 
+                    var selectedBarProfileName by remember { mutableStateOf<String?>(null) }
+
                     if (hostSettings.confirmedGuests.isNotEmpty()) {
                         Row(
                             modifier = Modifier
@@ -1488,10 +1537,17 @@ fun BillboardScreen(
                         ) {
                             hostSettings.confirmedGuests.forEach { guest ->
                                 val cleanName = guest.substringBefore("(").trim()
-                                val isSelected = barGuestName == cleanName
+                                val profilePhone = Regex("\\((.*?)\\)").find(guest)?.groupValues?.get(1)?.trim().orEmpty()
+                                val isSelected = selectedBarProfileName == cleanName && barGuestName == cleanName
                                 FilterChip(
                                     selected = isSelected,
-                                    onClick = { barGuestName = cleanName },
+                                    onClick = {
+                                        selectedBarProfileName = cleanName
+                                        barGuestName = cleanName
+                                        if (profilePhone.isNotBlank()) {
+                                            barGuestPhone = profilePhone
+                                        }
+                                    },
                                     label = { Text(cleanName, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)) },
                                     leadingIcon = {
                                         if (isSelected) Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1503,16 +1559,23 @@ fun BillboardScreen(
 
                     OutlinedTextField(
                         value = barGuestName,
-                        onValueChange = { barGuestName = it },
+                        onValueChange = {
+                            barGuestName = it
+                            if (selectedBarProfileName != null && it != selectedBarProfileName) {
+                                selectedBarProfileName = null
+                            }
+                        },
                         label = { Text(if (isDanish) "Deltagernavn (eller skriv nyt)" else "Participant name (or type new)") },
                         placeholder = { Text(if (isDanish) "f.eks. Sara" else "e.g. Sarah") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    val barDuplicateCollision = remember(barGuestName, hostSettings.confirmedGuests) {
+                    val barDuplicateCollision = remember(barGuestName, selectedBarProfileName, hostSettings.confirmedGuests) {
                         val trimmed = barGuestName.trim()
-                        if (trimmed.isNotBlank() && hostSettings.confirmedGuests.any { it.substringBefore("(").trim().equals(trimmed, ignoreCase = true) }) {
+                        val isOwnSelectedProfile = selectedBarProfileName != null &&
+                            trimmed.equals(selectedBarProfileName, ignoreCase = true)
+                        if (!isOwnSelectedProfile && trimmed.isNotBlank() && hostSettings.confirmedGuests.any { it.substringBefore("(").trim().equals(trimmed, ignoreCase = true) }) {
                             com.example.dj_ms.sms.GuestNameHelper.generateFunNickname(trimmed, hostSettings.confirmedGuests)
                         } else {
                             null
@@ -3116,10 +3179,11 @@ private fun SlideDrinkToastReminder(
 @Composable
 private fun SlideBarMenu(
     barName: String,
-    barItems: List<BarItem>,
+    appLanguage: GuestLanguage,
     s: DjStrings,
     onOpenBarDialog: (() -> Unit)? = null
 ) {
+    val isDanish = appLanguage == GuestLanguage.DANISH
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -3128,41 +3192,39 @@ private fun SlideBarMenu(
         verticalArrangement = Arrangement.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             color = Color(0xFF1F1409).copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, Color(0xFFFFB300).copy(alpha = 0.35f))
+            border = BorderStroke(1.5.dp, Color(0xFFFFB300).copy(alpha = 0.45f))
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 900.dp)
+                    .widthIn(max = 680.dp)
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(horizontal = 32.dp, vertical = 30.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocalBar,
-                        contentDescription = null,
-                        tint = Color(0xFFFFB300),
-                        modifier = Modifier.size(36.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = barName.ifBlank { s.barMenuTitle },
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
-                            color = Color.White
-                        )
-                        Text(
-                            text = s.barMenuSubtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.7f)
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFFFB300).copy(alpha = 0.18f),
+                    modifier = Modifier.size(68.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocalBar,
+                            contentDescription = null,
+                            tint = Color(0xFFFFB300),
+                            modifier = Modifier.size(38.dp)
                         )
                     }
                 }
 
-                HorizontalDivider(color = Color(0xFFFFB300).copy(alpha = 0.2f))
+                Text(
+                    text = barName.ifBlank { s.barMenuTitle },
+                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
+                    color = Color.White,
+                    textAlign = TextAlign.Center
+                )
 
                 if (onOpenBarDialog != null) {
                     Button(
@@ -3174,79 +3236,22 @@ private fun SlideBarMenu(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .height(62.dp)
                     ) {
-                        Icon(imageVector = Icons.Rounded.LocalBar, contentDescription = null, modifier = Modifier.size(24.dp))
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.LocalBar,
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "🍹 ÅBN BAREN & VÆLG DIT NAVN / BESTIL 🍹",
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            text = if (isDanish) "Åbn Baren" else "Open Bar",
+                            style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Black,
                                 color = Color.Black
-                            )
+                            ),
+                            maxLines = 1
                         )
-                    }
-                }
-
-                if (barItems.isEmpty()) {
-                    Text(
-                        text = s.barMenuEmpty,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(20.dp)
-                    )
-                } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 440.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(barItems) { item ->
-                            val isSoldOut = item.stockCount != null && item.stockCount <= 0
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = if (isSoldOut) Color(0xFF3E1010).copy(alpha = 0.85f) else Color.White.copy(alpha = 0.06f),
-                                border = BorderStroke(1.dp, if (isSoldOut) Color.Red.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.12f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = !isSoldOut) { onOpenBarDialog?.invoke() }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = item.name,
-                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = Color.White
-                                        )
-                                        item.stockCount?.let { stock ->
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = if (isSoldOut) Color.Red.copy(alpha = 0.25f) else Color(0xFFFFB300).copy(alpha = 0.2f)
-                                            ) {
-                                                Text(
-                                                    text = if (isSoldOut) "UDSELT" else "$stock stk. tilbage",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = if (isSoldOut) Color(0xFFFF8A80) else Color(0xFFFFD54F),
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -3608,7 +3613,7 @@ private fun SlideVenueRulesAndGuidance(
 }
 
 @Composable
-private fun SlidePracticalDetailsAndGdprNotice(
+private fun SlidePracticalDetailsAndGuestNotice(
     hostSettings: HostSettings,
     appLanguage: GuestLanguage,
     s: DjStrings,
@@ -3631,11 +3636,11 @@ private fun SlidePracticalDetailsAndGdprNotice(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 840.dp)
+                .widthIn(max = 880.dp)
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -3643,7 +3648,30 @@ private fun SlidePracticalDetailsAndGdprNotice(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                DjMsLogo(size = 72.dp, isLive = false, showWordmark = true)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    DjMsLogo(size = 52.dp, isLive = false, showWordmark = false)
+                    Column {
+                        Text(
+                            text = "DJ-MS",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 3.sp
+                            ),
+                            color = Color.White
+                        )
+                        Text(
+                            text = "YOUR DIGITAL PARTY DJ",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 2.sp
+                            ),
+                            color = Color(0xFF00E5FF)
+                        )
+                    }
+                }
 
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -3675,14 +3703,14 @@ private fun SlidePracticalDetailsAndGdprNotice(
 
             // Practical Details & Venue Rules Card
             Card(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF141726)),
                 border = BorderStroke(1.5.dp, Color(0xFF00E5FF).copy(alpha = 0.45f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

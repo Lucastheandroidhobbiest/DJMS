@@ -18,12 +18,12 @@ This document outlines the core vision, feature milestones, architectural goals,
 ┌─────────────────────────────────────────┐   ┌─────────────────────────────────────────┐
 │         PHONE (MASTER CONTROLLER)       │   │        TABLET (BILLBOARD DISPLAY)       │
 ├─────────────────────────────────────────┤   ├─────────────────────────────────────────┤
-│ 📱 1. Setup Wizard (Phone / Tablet)     │   │ 🌙 1. Arrival Standby (Dark & Relaxed) │
+│ 📱 1. Setup Wizard (Phone / Tablet)     │   │ 🌙 1. Arrival Standby (Dark & Relaxed)  │
 │ 📡 2. Wi-Fi Local Connection Status     │   │    • Welcome message, parking & toilets │
-│ 📺 3. Pair & Cast Prepared Content Toggle│   │    • Interactive check-in button        │
-│ 📋 4. Pre-Party Written Event Notes     │   │ 🏷️ 2. Creative Guest Check-in & Naming   │
+│ 📺 3. Pair & Cast Prepared Content Toggle│  │    • Interactive check-in button        │
+│ 📋 4. Pre-Party Written Event Notes     │   │ 🏷️ 2. Creative Guest Check-in & Naming  │
 │ 💬 5. Friendly Guest Data Notice        │   │    • Freedom of weird/fantasy nicknames │
-│ 🎵 6. Guest Name List & Pre-Party Wishes│   │ 🍽️ 3. Dinner Menu Unlock (During Dinner) │
+│ 🎵 6. Guest Name List & Pre-Party Wishes│   │ 🍽️ 3. Dinner Menu Unlock (During Dinner)│
 │ 🍽️ 7. Dinner Service Countdown          │   │ 🎆 4. Grand Party Opening Announcement  │
 │ 🎆 8. Over-The-Top Opening Announcement │   │ 🍺 5. "I Trust You Bar" Hub Unlocked    │
 │ 🚀 9. Live Party Deck & Queue Engine    │   │ 📺 6. Vibrant Billboard Slideshow Deck  │
@@ -62,11 +62,15 @@ This document outlines the core vision, feature milestones, architectural goals,
 
 ## 2. Our Goals & Status
 
-  * 2026/12/22
-  * Morning: assessment for bugs & UI-tweaking
-  * There are still minor things to be addressed, such as removing the formal GDPR notice - and keeping the friendly guest note that names and additional data are logged for the duration of the party
-  * In-project developer navigation & animation guide ([`GUIDE_NAVIGATION_ANIMATIONS.md`](file:///C:/Users/lucas/AndroidStudioProjects/DJMS/GUIDE_NAVIGATION_ANIMATIONS.md))
-  * Afternoon: development wrapup & ecosystem skills update
+  * **2026/12/25 — Focused Vision Refinement & AI Crowd Vibe Matching:**
+    * **Dropped Party Arcade Games & Mascots:** Keeping DJ-MS 100% focused on what makes a live gathering effortless and memorable — **practical guest details, the music experience, dinner service, and the "I Trust You Bar" corner managed seamlessly via guest profiles**.
+    * **GDPR Notice Cleanup:** Removed formal GDPR notices while keeping the friendly, transparent guest note explaining that guest names and wishes are logged for the duration of the party and cleared afterwards.
+    * **Guest Profile & Data Persistence Hardening:** Synchronized guest profiles across the Guest List, SMS/Kiosk check-ins, and Bar Corner selector, and persisted practical venue notes & billboard themes reliably in DataStore.
+    * **AI-Driven Crowd Vibe Matching:** Added an offline-first Crowd Vibe Matcher engine that analyzes live guest wishes, repeat requests, energy levels, and party phase to recommend seamless next tracks with 1-tap queueing.
+  * **2026/12/22:**
+    * Morning: assessment for bugs & UI-tweaking
+    * In-project developer navigation & animation guide ([`GUIDE_NAVIGATION_ANIMATIONS.md`](file:///C:/Users/lucas/AndroidStudioProjects/DJMS/GUIDE_NAVIGATION_ANIMATIONS.md))
+    * Afternoon: development wrapup & ecosystem skills update
 
 ---
 
@@ -93,18 +97,12 @@ This document outlines the core vision, feature milestones, architectural goals,
 - [x] **Refined App Design for Phone & Pre-Party Planner:** Dedicated Pre-Party Master Planner screen (`PrePartyPlannerScreen`) and easily accessible, clearly labeled shortcut buttons on `HomeScreen` (Pre-Party Planner, DJ Mix Deck, Guest List, Billboard Sync, Bar Orders, Master Settings) with back navigation to Home.
 - [x] **Multi-Device Responsive Element Scaling:** Auto-calculated scale bounds across phone and tablet display resolutions.
 - [x] **Custom App Launcher Icon:** High-quality vector vinyl turntable logo applied to Android launcher so both Phone and Tablet displays present a distinct DJ-MS launcher icon.
+- [x] **Friendly Guest Note & Practical Focus:** Removed formal GDPR compliance boilerplate in favor of a warm guest data notice, with seamless guest profile syncing across Guest List, Dinner, and the "I Trust You Bar" corner.
 
-
-### Phase 3: Long-Term Innovations & Custom Games (Future Expansion)
-- [ ] **Media3 Chromecast Bigscreen Integration:** Cast the living room billboard & spectator scoreboard directly to any Wi-Fi TV/Chromecast so guests can cheer on active players.
-- [ ] **Timed Local Party Arcade (2-3 min rounds):** Fast-paced 2 to 4 player party rounds with local Wi-Fi / Bluetooth phone & Galaxy Watch 8 controllers and automatic player rotation.
-- [ ] **Original Custom DJ-MS Mascot Character Cast (Zero Copyright Issues):**
-  - 🎧 **DJ Vinyl Victor** (Turntable Hamster)
-  - 🎷 **Saxophone Sam** (Neon Jazz Cat)
-  - 🥁 **Beatbox Bear** (Bass Bear)
-  - 🔊 **Subwoofer Sally** (Speaker Bunny)
-  - 🎹 **Synth Synthia** (Keytar Fox)
-- [ ] **AI-Driven Crowd Vibe Matching:** Intelligent recommendation engine suggesting seamless transitions based on selected guest genres and repeat requests.
+### Phase 3: Focused Smart Event Experience
+- [x] **AI-Driven Crowd Vibe Matching:** Intelligent offline-first recommendation engine (`CrowdVibeMatcher`) analyzing guest wishes, repeat requests, energy levels, and active party phase to suggest seamless next-track transitions with 1-tap queueing on the Host Controller & DJ Mix Deck.
+- [x] **Most Popular Beverage & High-Demand Prediction Model (`HighDemandPredictionModel` + `PopularBeverageAnalyzer`):** Two-stage AI fridge & bar intelligence: scans what there is most of in the fridge (both host-offered stock and guest contributions) to ping the popularity engine, tracks what everyone has taken, computes a dynamic limited-time window (3–60 min based on demand & stash left), triggers an animated milestone banner with 1-tap name reservation on the Tablet Billboard, and announces over the speakers: *"ATTENTION PARTYPEEPS! Pick [this item] from the fridge right now. Beware you should pick your name to reserve this from the tablet!"*
+- *(Intentionally dropped: Local party arcade games & mascot characters — keeping DJ-MS purely focused on practical guest info, music flow, dinner service, and the guest-profile-driven bar corner.)*
 
 
 ---

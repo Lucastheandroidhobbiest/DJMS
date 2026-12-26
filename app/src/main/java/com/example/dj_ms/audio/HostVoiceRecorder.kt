@@ -1,6 +1,7 @@
 package com.example.dj_ms.audio
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
@@ -136,6 +137,11 @@ class HostVoiceRecorder(private val context: Context) {
         var player: MediaPlayer? = null
         return try {
             player = MediaPlayer()
+            val speechAttrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+            player.setAudioAttributes(speechAttrs)
             player.setDataSource(file.absolutePath)
             player.prepare()
             player.setOnCompletionListener {

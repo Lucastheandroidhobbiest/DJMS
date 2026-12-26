@@ -1,7 +1,9 @@
 package com.example.dj_ms.ui.components
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
+import androidx.core.net.toUri
 import androidx.compose.ui.platform.LocalContext
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.*
@@ -38,7 +40,8 @@ fun SpeakerOutputDialog(
     onRefresh: () -> Unit,
     onSelectSpotifyDevice: (String) -> Unit,
     onOpenBluetoothSettings: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onRouteMusicToHeadset: () -> Unit = {}
 ) {
     LaunchedEffect(Unit) {
         onRefresh()
@@ -53,7 +56,8 @@ fun SpeakerOutputDialog(
             onRefresh = onRefresh,
             onSelectSpotifyDevice = onSelectSpotifyDevice,
             onOpenBluetoothSettings = onOpenBluetoothSettings,
-            onDismiss = onDismiss
+            onDismiss = onDismiss,
+            onRouteMusicToHeadset = onRouteMusicToHeadset
         )
     }
 }
@@ -68,7 +72,8 @@ fun SpeakerOutputDialogCard(
     onSelectSpotifyDevice: (String) -> Unit,
     onOpenBluetoothSettings: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRouteMusicToHeadset: () -> Unit = {}
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
 
@@ -166,8 +171,56 @@ fun SpeakerOutputDialogCard(
                             }
                         }
 
+                        // Headset Protection Banner for quiet testing during development
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.HeadsetMic,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (appLanguage == GuestLanguage.DANISH) {
+                                        "🎧 Headset Lyd-Beskyttelse: Lyd (TTS, stemme og musik) dirigeres til dit headset under test og udvikling!"
+                                    } else {
+                                        "🎧 Headset Audio Protection: Audio (TTS, voice and music) routes to your headset for quiet dev testing!"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+
                         val context = LocalContext.current
                         Button(
+                            onClick = onRouteMusicToHeadset,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.Headphones, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.White)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (appLanguage == GuestLanguage.DANISH) {
+                                    "Spil musik i mit Headset 🎧"
+                                } else {
+                                    "Play Music in My Headset 🎧"
+                                },
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color.White
+                            )
+                        }
+
+                        FilledTonalButton(
                             onClick = {
                                 runCatching {
                                     val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -176,16 +229,34 @@ fun SpeakerOutputDialogCard(
                                     am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Rounded.Headset, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color.White)
+                            Icon(Icons.Rounded.Headset, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (appLanguage == GuestLanguage.DANISH) "Headset Lyd-Boost (85%) 🎧" else "Headset Volume Boost (85%) 🎧",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                text = if (appLanguage == GuestLanguage.DANISH) "Headset Lyd-Boost (85%) 🔊" else "Headset Volume Boost (85%) 🔊",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    val pm = context.packageManager
+                                    val intent = pm.getLaunchIntentForPackage("com.spotify.music")
+                                        ?: Intent(Intent.ACTION_VIEW, "https://open.spotify.com".toUri())
+                                    context.startActivity(intent)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(18.dp), tint = Color(0xFF1DB954))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (appLanguage == GuestLanguage.DANISH) "Åbn / Start Spotify App 🎵" else "Open Spotify App 🎵",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                             )
                         }
 

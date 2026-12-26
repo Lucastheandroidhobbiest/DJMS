@@ -79,6 +79,12 @@ class HostPreferencesRepository(private val context: Context) {
         val BILLBOARD_SHOW_ATTENTION_SMS = booleanPreferencesKey("billboard_show_attention_sms")
         val BILLBOARD_SHOW_DRINK_TOAST = booleanPreferencesKey("billboard_show_drink_toast")
         val USE_RECORDED_VOICE_OVERRIDE = booleanPreferencesKey("use_recorded_voice_override")
+        val BILLBOARD_THEME = stringPreferencesKey("billboard_theme")
+        val BILLBOARD_DARK_MODE = booleanPreferencesKey("billboard_dark_mode")
+        val IS_PRE_PARTY_PREPARATION_COMPLETE = booleanPreferencesKey("is_pre_party_preparation_complete")
+        val VENUE_RULES_AND_GUIDANCE = stringPreferencesKey("venue_rules_and_guidance")
+        val BILLBOARD_SHOW_VENUE_RULES = booleanPreferencesKey("billboard_show_venue_rules")
+        val IS_BILLBOARD_ACTIVATED = booleanPreferencesKey("is_billboard_activated")
 
         val SPOTIFY_ACCESS_TOKEN = stringPreferencesKey("spotify_access_token")
         val SPOTIFY_REFRESH_TOKEN = stringPreferencesKey("spotify_refresh_token")
@@ -102,21 +108,17 @@ class HostPreferencesRepository(private val context: Context) {
             runCatching { confirmedGuestsAdapter.fromJson(jsonStr) }.getOrNull()
         } ?: defaults.confirmedGuests
 
-        val parsedGuestProfiles = prefs[Keys.CONFIRMED_GUEST_PROFILES_JSON]?.let { jsonStr ->
+        val parsedGuestProfilesRaw = prefs[Keys.CONFIRMED_GUEST_PROFILES_JSON]?.let { jsonStr ->
             runCatching { guestProfilesAdapter.fromJson(jsonStr) }.getOrNull()
-        } ?: parsedConfirmedGuests.map { guestStr ->
-            val cleanName = guestStr.substringBefore("(").trim()
-            val phoneMatch = Regex("\\((.*?)\\)").find(guestStr)?.groupValues?.get(1)?.trim().orEmpty()
-            com.example.dj_ms.model.GuestProfile(
-                id = if (phoneMatch.isNotBlank()) phoneMatch else "guest_${cleanName.lowercase(java.util.Locale.ROOT)}",
-                name = cleanName,
-                originalName = cleanName,
-                phone = phoneMatch
-            )
         }
 
-        val syncedConfirmedGuests = parsedGuestProfiles.map {
-            if (it.phone.isNotBlank()) "${it.name} (${it.phone})" else it.name
+        // Never allow an empty stored profiles list to wipe non-empty confirmedGuests
+        val effectiveConfirmedGuests = when {
+            parsedConfirmedGuests.isNotEmpty() -> parsedConfirmedGuests
+            !parsedGuestProfilesRaw.isNullOrEmpty() -> parsedGuestProfilesRaw.map {
+                if (it.phone.isNotBlank()) "${it.name} (${it.phone})" else it.name
+            }
+            else -> defaults.confirmedGuests
         }
 
         HostSettings(
@@ -143,8 +145,8 @@ class HostPreferencesRepository(private val context: Context) {
             hostIntroduction = prefs[Keys.HOST_INTRODUCTION] ?: defaults.hostIntroduction,
             barName = prefs[Keys.BAR_NAME] ?: defaults.barName,
             barItems = parsedBarItems,
-            confirmedGuests = syncedConfirmedGuests,
-            confirmedGuestProfiles = parsedGuestProfiles,
+            confirmedGuests = effectiveConfirmedGuests,
+            confirmedGuestProfiles = parsedGuestProfilesRaw.orEmpty(),
             billboardShowNowPlaying = prefs[Keys.BILLBOARD_SHOW_NOW_PLAYING] ?: defaults.billboardShowNowPlaying,
             billboardShowUpNext = prefs[Keys.BILLBOARD_SHOW_UP_NEXT] ?: defaults.billboardShowUpNext,
             billboardShowMenu = prefs[Keys.BILLBOARD_SHOW_MENU] ?: defaults.billboardShowMenu,
@@ -155,8 +157,14 @@ class HostPreferencesRepository(private val context: Context) {
             billboardAllowWalkUpWishes = prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] ?: defaults.billboardAllowWalkUpWishes,
             billboardShowAttentionSms = prefs[Keys.BILLBOARD_SHOW_ATTENTION_SMS] ?: defaults.billboardShowAttentionSms,
             billboardShowDrinkToast = prefs[Keys.BILLBOARD_SHOW_DRINK_TOAST] ?: defaults.billboardShowDrinkToast,
-            useRecordedVoiceOverride = prefs[Keys.USE_RECORDED_VOICE_OVERRIDE] ?: defaults.useRecordedVoiceOverride
-        )
+            useRecordedVoiceOverride = prefs[Keys.USE_RECORDED_VOICE_OVERRIDE] ?: defaults.useRecordedVoiceOverride,
+            billboardTheme = prefs[Keys.BILLBOARD_THEME] ?: defaults.billboardTheme,
+            billboardDarkMode = prefs[Keys.BILLBOARD_DARK_MODE] ?: defaults.billboardDarkMode,
+            isPrePartyPreparationComplete = prefs[Keys.IS_PRE_PARTY_PREPARATION_COMPLETE] ?: defaults.isPrePartyPreparationComplete,
+            venueRulesAndGuidance = prefs[Keys.VENUE_RULES_AND_GUIDANCE] ?: defaults.venueRulesAndGuidance,
+            billboardShowVenueRules = prefs[Keys.BILLBOARD_SHOW_VENUE_RULES] ?: defaults.billboardShowVenueRules,
+            isBillboardActivated = prefs[Keys.IS_BILLBOARD_ACTIVATED] ?: defaults.isBillboardActivated
+        ).withSyncedGuestProfiles()
     }
 
     val spotifyAuthFlow: Flow<StoredSpotifyAuth> = context.djDataStore.data.map { prefs ->
@@ -174,41 +182,48 @@ class HostPreferencesRepository(private val context: Context) {
     }
 
     suspend fun saveHostSettings(settings: HostSettings) {
+        val synced = settings.withSyncedGuestProfiles()
         context.djDataStore.edit { prefs ->
-            prefs[Keys.PARTY_TITLE] = settings.partyTitle
-            prefs[Keys.HOST_NAME] = settings.hostName
-            prefs[Keys.HOST_PHONE] = settings.hostPhoneNumber
-            prefs[Keys.START_TIME] = settings.startTime
-            prefs[Keys.END_TIME] = settings.endTime
-            prefs[Keys.SPOTIFY_CLIENT_ID] = settings.spotifyClientId
-            prefs[Keys.LIVE_SMS_ENABLED] = settings.liveSmsEnabled
-            prefs[Keys.USE_CONTACTS_LOOKUP] = settings.useContactsLookup
-            prefs[Keys.ALLOW_GUEST_DJ_DECK] = settings.allowGuestDjDeck
-            prefs[Keys.DINNER_ENABLED] = settings.dinnerEnabled
-            prefs[Keys.DINNER_START_TIME] = settings.dinnerStartTime
-            prefs[Keys.DINNER_END_TIME] = settings.dinnerEndTime
-            prefs[Keys.DINNER_TRACK_QUERY] = settings.dinnerTrackQuery
-            prefs[Keys.DINNER_DURATION_MINUTES] = settings.dinnerDurationMinutes
-            prefs[Keys.WELCOME_TRACK_QUERY] = settings.welcomeTrackQuery
-            prefs[Keys.WRAP_UP_TRACK_QUERY] = settings.wrapUpTrackQuery
-            prefs[Keys.TONIGHT_MENU] = settings.tonightMenu
-            prefs[Keys.SCHEDULED_SPEECHES] = settings.scheduledSpeeches
-            prefs[Keys.HOST_INTRODUCTION] = settings.hostIntroduction
-            prefs[Keys.BAR_NAME] = settings.barName
-            prefs[Keys.BAR_ITEMS_JSON] = runCatching { barItemsAdapter.toJson(settings.barItems) }.getOrDefault("[]")
-            prefs[Keys.CONFIRMED_GUESTS_JSON] = runCatching { confirmedGuestsAdapter.toJson(settings.confirmedGuests) }.getOrDefault("[]")
-            prefs[Keys.CONFIRMED_GUEST_PROFILES_JSON] = runCatching { guestProfilesAdapter.toJson(settings.confirmedGuestProfiles) }.getOrDefault("[]")
-            prefs[Keys.BILLBOARD_SHOW_NOW_PLAYING] = settings.billboardShowNowPlaying
-            prefs[Keys.BILLBOARD_SHOW_UP_NEXT] = settings.billboardShowUpNext
-            prefs[Keys.BILLBOARD_SHOW_MENU] = settings.billboardShowMenu
-            prefs[Keys.BILLBOARD_SHOW_SCHEDULE] = settings.billboardShowSchedule
-            prefs[Keys.BILLBOARD_SHOW_HOST_NUMBER] = settings.billboardShowHostNumber
-            prefs[Keys.BILLBOARD_SHOW_SHOUTOUT] = settings.billboardShowShoutout
-            prefs[Keys.BILLBOARD_SHOW_BAR] = settings.billboardShowBar
-            prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] = settings.billboardAllowWalkUpWishes
-            prefs[Keys.BILLBOARD_SHOW_ATTENTION_SMS] = settings.billboardShowAttentionSms
-            prefs[Keys.BILLBOARD_SHOW_DRINK_TOAST] = settings.billboardShowDrinkToast
-            prefs[Keys.USE_RECORDED_VOICE_OVERRIDE] = settings.useRecordedVoiceOverride
+            prefs[Keys.PARTY_TITLE] = synced.partyTitle
+            prefs[Keys.HOST_NAME] = synced.hostName
+            prefs[Keys.HOST_PHONE] = synced.hostPhoneNumber
+            prefs[Keys.START_TIME] = synced.startTime
+            prefs[Keys.END_TIME] = synced.endTime
+            prefs[Keys.SPOTIFY_CLIENT_ID] = synced.spotifyClientId
+            prefs[Keys.LIVE_SMS_ENABLED] = synced.liveSmsEnabled
+            prefs[Keys.USE_CONTACTS_LOOKUP] = synced.useContactsLookup
+            prefs[Keys.ALLOW_GUEST_DJ_DECK] = synced.allowGuestDjDeck
+            prefs[Keys.DINNER_ENABLED] = synced.dinnerEnabled
+            prefs[Keys.DINNER_START_TIME] = synced.dinnerStartTime
+            prefs[Keys.DINNER_END_TIME] = synced.dinnerEndTime
+            prefs[Keys.DINNER_TRACK_QUERY] = synced.dinnerTrackQuery
+            prefs[Keys.DINNER_DURATION_MINUTES] = synced.dinnerDurationMinutes
+            prefs[Keys.WELCOME_TRACK_QUERY] = synced.welcomeTrackQuery
+            prefs[Keys.WRAP_UP_TRACK_QUERY] = synced.wrapUpTrackQuery
+            prefs[Keys.TONIGHT_MENU] = synced.tonightMenu
+            prefs[Keys.SCHEDULED_SPEECHES] = synced.scheduledSpeeches
+            prefs[Keys.HOST_INTRODUCTION] = synced.hostIntroduction
+            prefs[Keys.BAR_NAME] = synced.barName
+            prefs[Keys.BAR_ITEMS_JSON] = runCatching { barItemsAdapter.toJson(synced.barItems) }.getOrDefault("[]")
+            prefs[Keys.CONFIRMED_GUESTS_JSON] = runCatching { confirmedGuestsAdapter.toJson(synced.confirmedGuests) }.getOrDefault("[]")
+            prefs[Keys.CONFIRMED_GUEST_PROFILES_JSON] = runCatching { guestProfilesAdapter.toJson(synced.confirmedGuestProfiles) }.getOrDefault("[]")
+            prefs[Keys.BILLBOARD_SHOW_NOW_PLAYING] = synced.billboardShowNowPlaying
+            prefs[Keys.BILLBOARD_SHOW_UP_NEXT] = synced.billboardShowUpNext
+            prefs[Keys.BILLBOARD_SHOW_MENU] = synced.billboardShowMenu
+            prefs[Keys.BILLBOARD_SHOW_SCHEDULE] = synced.billboardShowSchedule
+            prefs[Keys.BILLBOARD_SHOW_HOST_NUMBER] = synced.billboardShowHostNumber
+            prefs[Keys.BILLBOARD_SHOW_SHOUTOUT] = synced.billboardShowShoutout
+            prefs[Keys.BILLBOARD_SHOW_BAR] = synced.billboardShowBar
+            prefs[Keys.BILLBOARD_ALLOW_WALK_UP_WISHES] = synced.billboardAllowWalkUpWishes
+            prefs[Keys.BILLBOARD_SHOW_ATTENTION_SMS] = synced.billboardShowAttentionSms
+            prefs[Keys.BILLBOARD_SHOW_DRINK_TOAST] = synced.billboardShowDrinkToast
+            prefs[Keys.USE_RECORDED_VOICE_OVERRIDE] = synced.useRecordedVoiceOverride
+            prefs[Keys.BILLBOARD_THEME] = synced.billboardTheme
+            prefs[Keys.BILLBOARD_DARK_MODE] = synced.billboardDarkMode
+            prefs[Keys.IS_PRE_PARTY_PREPARATION_COMPLETE] = synced.isPrePartyPreparationComplete
+            prefs[Keys.VENUE_RULES_AND_GUIDANCE] = synced.venueRulesAndGuidance
+            prefs[Keys.BILLBOARD_SHOW_VENUE_RULES] = synced.billboardShowVenueRules
+            prefs[Keys.IS_BILLBOARD_ACTIVATED] = synced.isBillboardActivated
         }
     }
 

@@ -1,5 +1,20 @@
 package com.example.dj_ms.ui.screen
 
+/**
+ * =============================================================================
+ * 🏢 FILE ARCHITECTURE & PURPOSE: PartyRecapScreen.kt
+ * =============================================================================
+ * Role: End-of-Party Celebration Summary & Post-Party Guest Data Cleanup
+ *
+ * 🏬 APARTMENT COMPLEX VISUAL BREAKDOWN:
+ * ├── 👑 PENTHOUSE (Header): Party title, host badge & DJ-MS logo
+ * ├── 🏆 3rd FLOOR (Stats & Top Requesters): Wishes, songs, drinks & MVP guests
+ * ├── 🎵 2nd FLOOR (Highlights): Requested tracks, shoutouts & mic moments
+ * ├── 🧹 1st FLOOR (Actions): Prepare next party & friendly guest data cleanup
+ * └── ⚓ BASEMENT (Dialogs): Confirmation dialog before clearing app guest data
+ * =============================================================================
+ */
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,47 +49,47 @@ fun PartyRecapScreen(
     appLanguage: GuestLanguage,
     onPrepareNextParty: () -> Unit,
     barOrders: List<BarOrderLog> = emptyList(),
-    onPurgeGdprData: () -> Unit = {},
+    onClearGuestData: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
     val isDanish = appLanguage == GuestLanguage.DANISH
-    var showGdprConfirmDialog by remember { mutableStateOf(false) }
+    var showClearDataConfirmDialog by remember { mutableStateOf(false) }
 
-    if (showGdprConfirmDialog) {
+    if (showClearDataConfirmDialog) {
         AlertDialog(
-            onDismissRequest = { showGdprConfirmDialog = false },
+            onDismissRequest = { showClearDataConfirmDialog = false },
             icon = {
-                Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+                Icon(Icons.Rounded.CleaningServices, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
             },
             title = {
                 Text(
-                    text = if (isDanish) "🔒 GDPR Rengøring — Slet gæstedata?" else "🔒 GDPR Erasure — Delete Guest Data?",
+                    text = if (isDanish) "🧹 Ryd gæstedata efter festen?" else "🧹 Clear Guest Data After Party?",
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = if (isDanish) {
-                        "Dette sletter permanent alle gæstenavne, telefonnumre, SMS-logs og bar-bestillinger fra selve appen. (Dine personlige kontakter i telefonens adressebog berøres IKKE)."
+                        "Dette rydder midlertidige gæstenavne, telefonnumre, SMS-logs og bar-noter fra appen, så alt er friskt til næste fest. (Dine egne kontakter i telefonens adressebog berøres ikke)."
                     } else {
-                        "This permanently deletes all guest names, phone numbers, SMS logs, and bar orders from the app DataStore. (Your personal phone contacts remain unaffected)."
+                        "This clears temporary guest names, phone numbers, SMS logs, and bar notes from the app so everything is fresh for your next party. (Your personal phone contacts remain untouched)."
                     }
                 )
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onPurgeGdprData()
-                        showGdprConfirmDialog = false
+                        onClearGuestData()
+                        showClearDataConfirmDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text(if (isDanish) "Slet gæstedata i appen" else "Purge App Guest Data")
+                    Text(if (isDanish) "Ryd gæstedata i appen" else "Clear App Guest Data")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showGdprConfirmDialog = false }) {
+                TextButton(onClick = { showClearDataConfirmDialog = false }) {
                     Text(if (isDanish) "Annuller" else "Cancel")
                 }
             }
@@ -479,19 +494,19 @@ fun PartyRecapScreen(
                 }
             }
 
-            // GDPR Compliance Data Erasure Button
+            // Post-Party Guest Data Cleanup Button
             item {
                 OutlinedButton(
-                    onClick = { showGdprConfirmDialog = true },
+                    onClick = { showClearDataConfirmDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.CleaningServices, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isDanish) "🔒 Slet gæstedata fra appen (GDPR Compliance)" else "🔒 Purge guest data from app (GDPR)",
+                        text = if (isDanish) "🧹 Ryd gæstedata efter festen" else "🧹 Clear guest data after party",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 }

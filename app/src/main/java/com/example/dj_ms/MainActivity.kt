@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,13 +17,26 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.EventNote
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +54,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.sync.BillboardClientConnectionState
 import com.example.dj_ms.ui.components.BillboardLinkDialog
 import com.example.dj_ms.ui.components.LanguageSelectionScreen
@@ -90,15 +105,24 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: DjPartyViewModel by viewModels()
 
+    private fun isTabletScreen(): Boolean = resources.configuration.smallestScreenWidthDp >= 600
+
+    private fun enforceDeviceOrientation() {
+        requestedOrientation = if (isTabletScreen()) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleIntent(intent)
 
-        val smallestWidthDp = resources.configuration.smallestScreenWidthDp
-        val isTablet = smallestWidthDp >= 500
-        if (isTablet) {
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        val isTabletDevice = isTabletScreen()
+        enforceDeviceOrientation()
+        if (isTabletDevice) {
             viewModel.setTabletBillboardMode()
         }
 
@@ -113,15 +137,23 @@ class MainActivity : ComponentActivity() {
                     val spotifyState by viewModel.spotifyState.collectAsStateWithLifecycle()
                     val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
                     val activityWindow = (context as? Activity)?.window
-                    DisposableEffect(activeSession) {
-                        if (activeSession != null) {
-                            activityWindow?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    val activity = context as? Activity
+
+                    DisposableEffect(isTabletDevice, activeSession) {
+                        if (isTabletDevice) {
+                            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                         } else {
-                            activityWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                         }
-                        onDispose {
-                            activityWindow?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+                        // Always force 100% maximum screen brightness and keep screen awake while using DJ-MS
+                        activityWindow?.let { win ->
+                            val lp = win.attributes
+                            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+                            win.attributes = lp
+                            win.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                         }
+                        onDispose { }
                     }
                     val isWithinScheduledWindow by viewModel.isWithinScheduledWindow.collectAsStateWithLifecycle()
                     val activeSpeaker by viewModel.activeSpeaker.collectAsStateWithLifecycle()
@@ -159,6 +191,9 @@ class MainActivity : ComponentActivity() {
                     val isWifiConnected by viewModel.isWifiConnected.collectAsStateWithLifecycle()
                     val wifiLocalIp by viewModel.wifiLocalIp.collectAsStateWithLifecycle()
                     val barOrders by viewModel.barOrders.collectAsStateWithLifecycle()
+                    val crowdVibe by viewModel.crowdVibe.collectAsStateWithLifecycle()
+                    val activeBeverageSpotlight by viewModel.activeBeverageSpotlight.collectAsStateWithLifecycle()
+                    val beverageIntelligence by viewModel.beverageIntelligence.collectAsStateWithLifecycle()
 
                     var showSpeakerDialog by remember { mutableStateOf(false) }
                     var showBillboardLinkDialog by remember { mutableStateOf(false) }
@@ -211,7 +246,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val configuration = LocalConfiguration.current
-                    val isTablet = configuration.smallestScreenWidthDp >= 500
+                    val isTablet = configuration.smallestScreenWidthDp >= 600
                     val initialRoute = if (isTablet) BillboardRoute else HomeRoute
                     val backStack = rememberNavBackStack(initialRoute)
                     val coroutineScope = rememberCoroutineScope()
@@ -225,16 +260,84 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    val currentRoute = backStack.lastOrNull() ?: HomeRoute
                     val currentRecap = lastPartyRecap
-                    if (currentRecap != null) {
-                        PartyRecapScreen(
-                            recap = currentRecap,
-                            appLanguage = appLanguage,
-                            onPrepareNextParty = { viewModel.dismissRecapAndPrepareNextParty() },
-                            barOrders = barOrders,
-                            onPurgeGdprData = { viewModel.purgeGuestDataForGdpr() }
-                        )
-                    } else if (showLanguagePicker) {
+                    val showBottomBar = !isTablet && currentRoute != BillboardRoute && !showLanguagePicker && !showSetupWizard && !showPrePartyNotes && currentRecap == null
+
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        bottomBar = {
+                            if (showBottomBar) {
+                                NavigationBar(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    tonalElevation = 6.dp
+                                ) {
+                                    NavigationBarItem(
+                                        selected = currentRoute is HomeRoute,
+                                        onClick = {
+                                            while (backStack.size > 1) { backStack.removeLastOrNull() }
+                                        },
+                                        icon = { Icon(Icons.Rounded.Home, contentDescription = null) },
+                                        label = { Text(if (appLanguage == GuestLanguage.DANISH) "Hjem" else "Home") }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute is PrePartyPlannerRoute,
+                                        onClick = {
+                                            if (currentRoute !is PrePartyPlannerRoute) {
+                                                while (backStack.size > 1) { backStack.removeLastOrNull() }
+                                                backStack.add(PrePartyPlannerRoute)
+                                            }
+                                        },
+                                        icon = { Icon(Icons.Rounded.EventNote, contentDescription = null) },
+                                        label = { Text(if (appLanguage == GuestLanguage.DANISH) "Planlægger" else "Planner") }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute is DjMixDeckRoute,
+                                        onClick = {
+                                            if (currentRoute !is DjMixDeckRoute) {
+                                                while (backStack.size > 1) { backStack.removeLastOrNull() }
+                                                backStack.add(DjMixDeckRoute)
+                                            }
+                                        },
+                                        icon = { Icon(Icons.Rounded.Album, contentDescription = null) },
+                                        label = { Text("DJ Deck") }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute is GuestListRoute,
+                                        onClick = {
+                                            if (currentRoute !is GuestListRoute) {
+                                                while (backStack.size > 1) { backStack.removeLastOrNull() }
+                                                backStack.add(GuestListRoute)
+                                            }
+                                        },
+                                        icon = { Icon(Icons.Rounded.People, contentDescription = null) },
+                                        label = { Text(if (appLanguage == GuestLanguage.DANISH) "Gæster" else "Guests") }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute is SetupRoute || currentRoute is DeviceWizardRoute,
+                                        onClick = {
+                                            if (currentRoute !is SetupRoute) {
+                                                while (backStack.size > 1) { backStack.removeLastOrNull() }
+                                                backStack.add(SetupRoute)
+                                            }
+                                        },
+                                        icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                                        label = { Text(if (appLanguage == GuestLanguage.DANISH) "Styring af fremviser" else "Setup of infoscreen") }
+                                    )
+                                }
+                            }
+                        }
+                    ) { innerPadding ->
+                        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                            if (currentRecap != null) {
+                                PartyRecapScreen(
+                                    recap = currentRecap,
+                                    appLanguage = appLanguage,
+                                    onPrepareNextParty = { viewModel.dismissRecapAndPrepareNextParty() },
+                                    barOrders = barOrders,
+                                    onClearGuestData = { viewModel.clearGuestDataAfterParty() }
+                                )
+                            } else if (showLanguagePicker) {
                         LanguageSelectionScreen(
                             isPreparingNewParty = isPreparingNewPartyPrompt,
                             onSelectLanguage = { viewModel.selectAppLanguage(it) }
@@ -388,7 +491,15 @@ class MainActivity : ComponentActivity() {
                                             onOpenDjMixDeck = {
                                                 backStack.add(DjMixDeckRoute)
                                             },
-                                            barOrders = barOrders
+                                            barOrders = barOrders,
+                                            crowdVibe = crowdVibe,
+                                            onQueueVibeRecommendation = { rec ->
+                                                viewModel.queueVibeRecommendation(rec)
+                                            },
+                                            beverageIntelligence = beverageIntelligence,
+                                            onTriggerHighDemandSpotlight = { viewModel.triggerHighDemandSpotlightNow() },
+                                            onTriggerDrinkSpotlight = { item -> viewModel.triggerPopularDrinkSpotlight(item) },
+                                            onDismissSpotlight = { viewModel.dismissBeverageSpotlight() }
                                         )
                                     }
 
@@ -529,7 +640,11 @@ class MainActivity : ComponentActivity() {
                                                     backStack.removeLastOrNull()
                                                 }
                                             },
-                                            appLanguage = appLanguage
+                                            appLanguage = appLanguage,
+                                            beverageIntelligence = beverageIntelligence,
+                                            onTriggerHighDemandSpotlight = { viewModel.triggerHighDemandSpotlightNow() },
+                                            onTriggerDrinkSpotlight = { item -> viewModel.triggerPopularDrinkSpotlight(item) },
+                                            onDismissSpotlight = { viewModel.dismissBeverageSpotlight() }
                                         )
                                     }
 
@@ -578,6 +693,11 @@ class MainActivity : ComponentActivity() {
                                                         if (diff <= 0L) 0 else ((diff + 59_999L) / 60_000L).toInt()
                                                     }
                                                 }
+                                            },
+                                            activeBeverageSpotlight = if (isCompanionMode) {
+                                                remote?.activeBeverageSpotlight
+                                            } else {
+                                                activeBeverageSpotlight
                                             },
                                             isPartyWrappingUpSoon = if (isCompanionMode) {
                                                 remote?.isPartyWrappingUpSoon ?: false
@@ -736,7 +856,12 @@ class MainActivity : ComponentActivity() {
                                                     backStack.removeLastOrNull()
                                                 }
                                             },
-                                            appLanguage = appLanguage
+                                            appLanguage = appLanguage,
+                                            onOpenSpeakerSwitcher = { showSpeakerDialog = true },
+                                            crowdVibe = crowdVibe,
+                                            onQueueVibeRecommendation = { rec ->
+                                                viewModel.queueVibeRecommendation(rec)
+                                            }
                                         )
                                     }
 
@@ -809,7 +934,27 @@ class MainActivity : ComponentActivity() {
                                     runCatching { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
                                 }
                             },
-                            onDismiss = { showSpeakerDialog = false }
+                            onDismiss = { showSpeakerDialog = false },
+                            onRouteMusicToHeadset = {
+                                viewModel.routeMusicToPhoneHeadset(
+                                    playImmediately = true,
+                                    onWakeLocalSpotify = { trackUri ->
+                                        runCatching {
+                                            val spotifyIntent = if (!trackUri.isNullOrBlank()) {
+                                                Intent(Intent.ACTION_VIEW, trackUri.toUri()).apply {
+                                                    setPackage("com.spotify.music")
+                                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                }
+                                            } else {
+                                                context.packageManager.getLaunchIntentForPackage("com.spotify.music")
+                                            }
+                                            if (spotifyIntent != null) {
+                                                context.startActivity(spotifyIntent)
+                                            }
+                                        }
+                                    }
+                                )
+                            }
                         )
                     }
 
@@ -861,9 +1006,21 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
+                        }
+                    }
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        enforceDeviceOrientation()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enforceDeviceOrientation()
     }
 
     override fun onNewIntent(intent: Intent) {

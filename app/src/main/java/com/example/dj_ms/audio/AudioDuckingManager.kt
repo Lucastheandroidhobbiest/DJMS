@@ -161,6 +161,25 @@ class AudioDuckingManager(
     }
 
     /**
+     * Checks if any headset or headphones (Bluetooth headset/A2DP, USB headset, 3.5mm AUX/Wired headset)
+     * is currently connected to the device to protect surroundings during testing.
+     */
+    fun isHeadsetConnected(): Boolean {
+        val outputs = runCatching {
+            audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        }.getOrNull().orEmpty()
+        return outputs.any { dev ->
+            dev.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                dev.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                dev.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                dev.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && dev.type == AudioDeviceInfo.TYPE_USB_HEADSET) ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    (dev.type == AudioDeviceInfo.TYPE_BLE_HEADSET || dev.type == AudioDeviceInfo.TYPE_BLE_SPEAKER))
+        }
+    }
+
+    /**
      * Detects the currently connected local audio output (Bluetooth speaker, USB-C/USB audio,
      * wired headset/AUX, or built-in device speaker).
      */
@@ -175,17 +194,17 @@ class AudioDuckingManager(
                     (dev.type == AudioDeviceInfo.TYPE_BLE_SPEAKER || dev.type == AudioDeviceInfo.TYPE_BLE_HEADSET))
         }
         if (bluetooth != null) {
-            val name = bluetooth.productName?.toString()?.trim().orEmpty().ifBlank { "Bluetooth Speaker" }
+            val name = bluetooth.productName?.toString()?.trim().orEmpty().ifBlank { "Bluetooth Headset / Speaker" }
             return LocalAudioOutputInfo(LocalOutputType.BLUETOOTH, name)
         }
 
         val usb = outputs.firstOrNull { dev ->
             dev.type == AudioDeviceInfo.TYPE_USB_DEVICE ||
-                dev.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
-                dev.type == AudioDeviceInfo.TYPE_USB_ACCESSORY
+                dev.type == AudioDeviceInfo.TYPE_USB_ACCESSORY ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && dev.type == AudioDeviceInfo.TYPE_USB_HEADSET)
         }
         if (usb != null) {
-            val name = usb.productName?.toString()?.trim().orEmpty().ifBlank { "USB Audio Speaker" }
+            val name = usb.productName?.toString()?.trim().orEmpty().ifBlank { "USB Headset / Audio" }
             return LocalAudioOutputInfo(LocalOutputType.USB, name)
         }
 
@@ -196,7 +215,7 @@ class AudioDuckingManager(
                 dev.type == AudioDeviceInfo.TYPE_AUX_LINE
         }
         if (wired != null) {
-            val name = wired.productName?.toString()?.trim().orEmpty().ifBlank { "Wired / AUX Speaker" }
+            val name = wired.productName?.toString()?.trim().orEmpty().ifBlank { "Headset / AUX Output" }
             return LocalAudioOutputInfo(LocalOutputType.WIRED_HEADSET, name)
         }
 

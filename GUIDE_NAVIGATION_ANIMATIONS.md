@@ -52,8 +52,8 @@ app/src/main/java/com/example/dj_ms/
 │   │   ├── GuestListScreen.kt           # Permitted phone numbers & SMS approvals
 │   │   ├── HomeScreen.kt                # Master controller home screen & live shortcuts
 │   │   ├── HostDashboardScreen.kt       # Master host dashboard & settings
-│   │   ├── PartyRecapScreen.kt          # Event summary recap & GDPR data purging
-│   │   ├── PracticalPrePartyNotesScreen.kt # Event preparation notes & guest privacy info
+│   │   ├── PartyRecapScreen.kt          # Event summary recap & post-party guest data cleanup
+│   │   ├── PracticalPrePartyNotesScreen.kt # Event preparation notes & friendly guest info
 │   │   └── PrePartyPlannerScreen.kt     # Pre-party master planner
 │   └── strings/
 │       └── DjStrings.kt                 # Danish & English string definitions

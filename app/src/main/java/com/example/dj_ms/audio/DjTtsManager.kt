@@ -80,6 +80,11 @@ interface DjVoiceSpeaker {
         language: GuestLanguage = GuestLanguage.DANISH,
         isManualTrigger: Boolean = false
     )
+    suspend fun announcePopularBeverageSpotlight(
+        calloutText: String,
+        language: GuestLanguage = GuestLanguage.DANISH,
+        isManualTrigger: Boolean = false
+    ) {}
     fun shutdown()
 }
 
@@ -129,6 +134,12 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
             if (status == TextToSpeech.SUCCESS) {
                 val tts = textToSpeech
                 if (tts != null) {
+                    val speechAttrs = android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                    tts.setAudioAttributes(speechAttrs)
+
                     val daAvail = tts.isLanguageAvailable(danishLocale)
                     isDanishVoiceAvailable = daAvail >= TextToSpeech.LANG_AVAILABLE
 
@@ -437,6 +448,15 @@ class DjTtsManager(context: Context, val hostVoiceRecorder: HostVoiceRecorder = 
             "That's a wrap for $partyTitle! This has been DJ-MS on behalf of $cleanHost. Thanks for partying with us tonight!"
         }
         speak(text, language, isManualTrigger)
+    }
+
+    override suspend fun announcePopularBeverageSpotlight(
+        calloutText: String,
+        language: GuestLanguage,
+        isManualTrigger: Boolean
+    ) {
+        if (calloutText.isBlank()) return
+        speak(calloutText, language, isManualTrigger)
     }
 
     override fun shutdown() {

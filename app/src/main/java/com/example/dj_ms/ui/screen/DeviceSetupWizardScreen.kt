@@ -239,9 +239,16 @@ fun DeviceSetupWizardScreen(
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
+            containerColor = Color(0xFF0C0C12),
             topBar = {
                 Column {
                     TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color(0xFF0C0C12),
+                            titleContentColor = Color.White,
+                            navigationIconContentColor = Color.White,
+                            actionIconContentColor = Color.White
+                        ),
                         navigationIcon = {
                             IconButton(onClick = goBack) {
                                 Icon(
@@ -254,6 +261,7 @@ fun DeviceSetupWizardScreen(
                             Text(
                                 text = s.wizardTitle,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -261,14 +269,14 @@ fun DeviceSetupWizardScreen(
                         actions = {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.primaryContainer,
+                                color = Color(0xFF1E1E2C),
                                 modifier = Modifier.padding(end = 12.dp)
                             ) {
                                 Text(
                                     text = s.wizardStepCounter(stepIndex, totalSteps),
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = Color.White
                                 )
                             }
                         }
@@ -278,14 +286,17 @@ fun DeviceSetupWizardScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp),
-                        color = if (isPrimaryNextReady) WizardGreen else MaterialTheme.colorScheme.primary
+                        color = WizardGreen,
+                        trackColor = Color(0xFF1E1E2C)
                     )
                 }
             },
             bottomBar = {
                 Surface(
-                    tonalElevation = 3.dp,
-                    shadowElevation = 6.dp
+                    color = Color(0xFF14141F),
+                    tonalElevation = 6.dp,
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, Color(0xFF2B2B3E))
                 ) {
                     Row(
                         modifier = Modifier
@@ -298,7 +309,11 @@ fun DeviceSetupWizardScreen(
                         OutlinedButton(
                             onClick = goBack,
                             modifier = Modifier.height(54.dp),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, Color(0xFF3E3E54)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = Color.White
+                            )
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -318,7 +333,9 @@ fun DeviceSetupWizardScreen(
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = WizardGreen,
-                                contentColor = Color.White
+                                contentColor = Color.White,
+                                disabledContainerColor = WizardGreen.copy(alpha = 0.35f),
+                                disabledContentColor = Color.White.copy(alpha = 0.5f)
                             )
                         ) {
                             Text(
@@ -825,8 +842,9 @@ fun DeviceSetupWizardScreen(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 shape = RoundedCornerShape(18.dp),
                                                 colors = CardDefaults.cardColors(
-                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                                )
+                                                    containerColor = Color(0xFF161622)
+                                                ),
+                                                border = BorderStroke(1.dp, Color(0xFF2B2B3E))
                                             ) {
                                                 if (isTabletScreen) {
                                                     Row(
@@ -839,9 +857,17 @@ fun DeviceSetupWizardScreen(
                                                         OutlinedTextField(
                                                             value = manualAddress,
                                                             onValueChange = { manualAddress = it },
-                                                            label = { Text(s.billboardManualIpLabel) },
-                                                            placeholder = { Text("192.168.1.42:8765") },
+                                                            label = { Text(s.billboardManualIpLabel, color = Color.LightGray) },
+                                                            placeholder = { Text("192.168.1.42:8765", color = Color.Gray) },
                                                             singleLine = true,
+                                                            colors = OutlinedTextFieldDefaults.colors(
+                                                                focusedTextColor = Color.White,
+                                                                unfocusedTextColor = Color.White,
+                                                                focusedBorderColor = Color(0xFF1DB954),
+                                                                unfocusedBorderColor = Color(0xFF3E3E54),
+                                                                focusedContainerColor = Color(0xFF1C1C2A),
+                                                                unfocusedContainerColor = Color(0xFF1C1C2A)
+                                                            ),
                                                             modifier = Modifier.weight(1f),
                                                             shape = RoundedCornerShape(14.dp)
                                                         )
@@ -866,9 +892,17 @@ fun DeviceSetupWizardScreen(
                                                         OutlinedTextField(
                                                             value = manualAddress,
                                                             onValueChange = { manualAddress = it },
-                                                            label = { Text(s.billboardManualIpLabel) },
-                                                            placeholder = { Text("192.168.1.42:8765") },
+                                                            label = { Text(s.billboardManualIpLabel, color = Color.LightGray) },
+                                                            placeholder = { Text("192.168.1.42:8765", color = Color.Gray) },
                                                             singleLine = true,
+                                                            colors = OutlinedTextFieldDefaults.colors(
+                                                                focusedTextColor = Color.White,
+                                                                unfocusedTextColor = Color.White,
+                                                                focusedBorderColor = Color(0xFF1DB954),
+                                                                unfocusedBorderColor = Color(0xFF3E3E54),
+                                                                focusedContainerColor = Color(0xFF1C1C2A),
+                                                                unfocusedContainerColor = Color(0xFF1C1C2A)
+                                                            ),
                                                             modifier = Modifier.fillMaxWidth(),
                                                             shape = RoundedCornerShape(14.dp)
                                                         )
@@ -914,14 +948,14 @@ private fun WizardStepHeader(
     ) {
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
+            color = Color(0xFF1E1E2C),
             modifier = Modifier.size(64.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = WizardGreen,
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -929,12 +963,13 @@ private fun WizardStepHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+            color = Color.White,
             textAlign = TextAlign.Center
         )
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Color(0xFFB0B0C4),
             textAlign = TextAlign.Center
         )
     }
@@ -1025,7 +1060,8 @@ private fun WizardWaitingCard(
 ) {
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = Color(0xFF161622),
+        border = BorderStroke(1.dp, Color(0xFF2B2B3E)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -1037,12 +1073,13 @@ private fun WizardWaitingCard(
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
-                strokeWidth = 2.8.dp
+                strokeWidth = 2.8.dp,
+                color = Color(0xFF1DB954)
             )
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = Color.White,
                 modifier = Modifier.weight(1f)
             )
             trailingAction?.invoke()
@@ -1060,21 +1097,21 @@ private fun WizardRoleCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accent = if (isSelected) WizardGreen else MaterialTheme.colorScheme.primary
+    val accent = if (isSelected) WizardGreen else Color(0xFF8E8EA8)
     Card(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) {
-                WizardGreen.copy(alpha = 0.13f)
+                WizardGreen.copy(alpha = 0.18f)
             } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
+                Color(0xFF161622)
             }
         ),
         border = BorderStroke(
             width = if (isSelected) 2.2.dp else 1.dp,
-            color = if (isSelected) WizardGreen else MaterialTheme.colorScheme.outlineVariant
+            color = if (isSelected) WizardGreen else Color(0xFF2D2D40)
         )
     ) {
         Column(
@@ -1132,12 +1169,13 @@ private fun WizardRoleCard(
 
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color.White
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = Color(0xFFC0C0D4)
             )
         }
     }

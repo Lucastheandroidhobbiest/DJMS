@@ -1,5 +1,20 @@
 package com.example.dj_ms.ui.screen
 
+/**
+ * =============================================================================
+ * 🏢 FILE ARCHITECTURE & PURPOSE: DjMixDeckScreen.kt
+ * =============================================================================
+ * Role: Interactive DJ Mix Deck, Crowd Drop Pad, AI Vibe Transitions & Queue
+ *
+ * 🏬 APARTMENT COMPLEX VISUAL BREAKDOWN:
+ * ├── 👑 PENTHOUSE (Top Bar): DJ Mix Deck title, Back & Speaker Output switcher
+ * ├── 🎛️ 3rd FLOOR (Now Playing & Drop Pad): Live track banner + Hold-to-Mute HEY! pad
+ * ├── 🔊 2nd FLOOR (Mixer Controls): Master volume slider & playback transport controls
+ * ├── ✨ 1st FLOOR (AI Crowd Vibe Match): Smart seamless transitions with 1-tap Queue
+ * └── ⚓ BASEMENT (Up Next Queue): Track reordering arrows & Play Now buttons
+ * =============================================================================
+ */
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -34,8 +49,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.dj_ms.model.CrowdVibeSnapshot
 import com.example.dj_ms.model.GuestLanguage
 import com.example.dj_ms.model.QueueTrack
+import com.example.dj_ms.model.VibeTrackRecommendation
+import com.example.dj_ms.ui.components.CrowdVibeMatchCard
 import com.example.dj_ms.ui.strings.djStrings
 import com.example.dj_ms.ui.theme.Dj_MSTheme
 import kotlin.math.roundToInt
@@ -59,7 +77,9 @@ fun DjMixDeckScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     appLanguage: GuestLanguage = GuestLanguage.ENGLISH,
-    onOpenSpeakerSwitcher: () -> Unit = {}
+    onOpenSpeakerSwitcher: () -> Unit = {},
+    crowdVibe: CrowdVibeSnapshot? = null,
+    onQueueVibeRecommendation: (VibeTrackRecommendation) -> Unit = {}
 ) {
     val s = remember(appLanguage) { djStrings(appLanguage) }
     val haptic = LocalHapticFeedback.current
@@ -527,6 +547,16 @@ fun DjMixDeckScreen(
                             }
                         }
                     }
+                }
+            }
+
+            if (crowdVibe != null) {
+                item {
+                    CrowdVibeMatchCard(
+                        snapshot = crowdVibe,
+                        appLanguage = appLanguage,
+                        onQueueRecommendation = onQueueVibeRecommendation
+                    )
                 }
             }
 

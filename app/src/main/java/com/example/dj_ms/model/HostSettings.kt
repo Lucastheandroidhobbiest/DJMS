@@ -65,4 +65,53 @@ data class HostSettings(
     val venueRulesAndGuidance: String = "",
     val billboardShowVenueRules: Boolean = true,
     val isBillboardActivated: Boolean = false
-)
+) {
+    /**
+     * Keeps [confirmedGuests] and [confirmedGuestProfiles] strictly synchronized so guest profiles
+     * added via GuestListScreen, SMS check-in, or Tablet Kiosk always appear immediately in the
+     * "I Trust You Bar" corner and dinner/music flows while preserving profile IDs & original names.
+     */
+    fun withSyncedGuestProfiles(): HostSettings {
+        val existingByPhone = confirmedGuestProfiles
+            .filter { it.phone.filter(Char::isDigit).length >= 6 }
+            .associateBy { it.phone.filter(Char::isDigit).takeLast(8) }
+        val existingByName = confirmedGuestProfiles
+            .filter { it.name.isNotBlank() }
+            .associateBy { it.name.lowercase(java.util.Locale.ROOT) }
+
+        val reconciledProfiles = confirmedGuests
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .map { guestEntry ->
+                val cleanName = guestEntry.substringBefore("(").trim().ifBlank { guestEntry }
+                val phoneMatch = Regex("\\((.*?)\\)").find(guestEntry)?.groupValues?.get(1)?.trim().orEmpty()
+                val phoneDigits = phoneMatch.filter(Char::isDigit)
+                val existing = (if (phoneDigits.length >= 6) existingByPhone[phoneDigits.takeLast(8)] else null)
+                    ?: existingByName[cleanName.lowercase(java.util.Locale.ROOT)]
+
+                if (existing != null) {
+                    existing.copy(
+                        name = cleanName,
+                        phone = phoneMatch.ifBlank { existing.phone }
+                    )
+                } else {
+                    GuestProfile(
+                        id = if (phoneDigits.length >= 6) phoneDigits else "guest_${cleanName.lowercase(java.util.Locale.ROOT)}",
+                        name = cleanName,
+                        originalName = cleanName,
+                        phone = phoneMatch
+                    )
+                }
+            }
+
+        val normalizedStrings = reconciledProfiles.map { profile ->
+            if (profile.phone.isNotBlank()) "${profile.name} (${profile.phone})" else profile.name
+        }
+
+        return copy(
+            confirmedGuests = normalizedStrings,
+            confirmedGuestProfiles = reconciledProfiles
+        )
+    }
+}
